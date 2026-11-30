@@ -4,16 +4,16 @@
 "type": "table_display",
 "i18n": {"en": {
     "HOSTS_hostname": "Host", "HOSTS_hostaddress": "Address", "HOSTS_cores": "CPU (Cores)", "HOSTS_memory": "Memory (GB)", "HOSTS_disk": "Disk (GB)", "HOSTS_processorarchitecture": "Processor Architecture", "HOSTS_status_label": "Status",
-    "HOSTSConsole": "Console", "HOSTSVMs": "VMs", "HOSTSMigrateVM": "Migrate VMs", "HOSTSReboot": "Reboot", "HOSTSEvict": "Evict host"
+    "HOSTSConsole": "Console", "HOSTSVMs": "Virtual Machines", "HOSTSMigrateVM": "Live Migrate", "HOSTSReboot": "Reboot", "HOSTSEvict": "Evict host"
 }, "hi": {
     "HOSTS_hostname": "Host", "HOSTS_hostaddress": "Address", "HOSTS_cores": "CPU (Cores)", "HOSTS_memory": "Memory (GB)", "HOSTS_disk": "Disk (GB)", "HOSTS_processorarchitecture": "Processor Architecture", "HOSTS_status_label": "Status",
-    "HOSTSConsole": "Console", "HOSTSVMs": "VMs", "HOSTSMigrateVM": "Migrate VMs", "HOSTSReboot": "Reboot", "HOSTSEvict": "Evict host"
+    "HOSTSConsole": "Console", "HOSTSVMs": "Virtual Machines", "HOSTSMigrateVM": "Live Migrate", "HOSTSReboot": "Reboot", "HOSTSEvict": "Evict host"
 }, "ja": {
     "HOSTS_hostname": "Host", "HOSTS_hostaddress": "Address", "HOSTS_cores": "CPU (Cores)", "HOSTS_memory": "Memory (GB)", "HOSTS_disk": "Disk (GB)", "HOSTS_processorarchitecture": "Processor Architecture", "HOSTS_status_label": "Status",
-    "HOSTSConsole": "Console", "HOSTSVMs": "VMs", "HOSTSMigrateVM": "Migrate VMs", "HOSTSReboot": "Reboot", "HOSTSEvict": "Evict host"
+    "HOSTSConsole": "Console", "HOSTSVMs": "Virtual Machines", "HOSTSMigrateVM": "Live Migrate", "HOSTSReboot": "Reboot", "HOSTSEvict": "Evict host"
 }, "zh": {
     "HOSTS_hostname": "Host", "HOSTS_hostaddress": "Address", "HOSTS_cores": "CPU (Cores)", "HOSTS_memory": "Memory (GB)", "HOSTS_disk": "Disk (GB)", "HOSTS_processorarchitecture": "Processor Architecture", "HOSTS_status_label": "Status",
-    "HOSTSConsole": "Console", "HOSTSVMs": "VMs", "HOSTSMigrateVM": "Migrate VMs", "HOSTSReboot": "Reboot", "HOSTSEvict": "Evict host"
+    "HOSTSConsole": "Console", "HOSTSVMs": "Virtual Machines", "HOSTSMigrateVM": "Live Migrate", "HOSTSReboot": "Reboot", "HOSTSEvict": "Evict host"
 }},
 "tabledef": {
     "popupform": {

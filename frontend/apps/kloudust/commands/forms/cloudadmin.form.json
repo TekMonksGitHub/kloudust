@@ -11,7 +11,7 @@
     {"id": "deleteimage", "label": "{{{i18n.DeleteImage}}}", "logo": "img/deleteimage.svg"},
     {"id": "livemigrate", "label": "{{{i18n.LiveMigrate}}}", "logo": "img/migratevm.svg"},
     {"id": "customcmd", "label": "{{{i18n.CustomCmd}}}", "logo": "img/customcmd.svg"},
-    {"id": "hosts", "label": "{{{i18n.Hosts}}}", "logo": "img/hosts.svg"}
+    {"id": "managehosts", "label": "{{{i18n.ManageHosts}}}", "logo": "img/hosts.svg"}
 ],
 "orgadmin": [
     {"id": "addimage", "label": "{{{i18n.AddImage}}}", "logo": "img/addimage.svg"},
@@ -27,7 +27,7 @@
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
     "CustomCmd": "Admin command",
-    "Hosts": "Hosts"
+    "ManageHosts": "Manage Hosts"
 },
 
 "hi": {
@@ -37,7 +37,7 @@
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
     "CustomCmd": "Admin command",
-    "Hosts": "Hosts"
+    "ManageHosts": "Manage Hosts"
 },
 
 "ja": {
@@ -47,7 +47,7 @@
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
     "CustomCmd": "Admin command",
-    "Hosts": "Hosts"
+    "ManageHosts": "Manage Hosts"
 },
 
 "zh": {
@@ -57,7 +57,7 @@
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
     "CustomCmd": "Admin command",
-    "Hosts": "Hosts"
+    "ManageHosts": "Manage Hosts"
 }
 }
 }

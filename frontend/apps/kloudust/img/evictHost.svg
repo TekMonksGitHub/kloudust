@@ -1,1 +1,12 @@
-<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve" fill="#bc5205" stroke="#bc5205" color="rgb(188, 82, 5)"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"><!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools --> <g transform="translate(1)"> <g> <polygon style="fill:#bc5205;" points="365.933,145.067 365.933,8.533 7.533,8.533 7.533,366.933 144.067,366.933 144.067,145.067 "></polygon> <polygon style="fill:#bc5205;" points="365.933,145.067 365.933,366.933 144.067,366.933 144.067,503.467 502.467,503.467 502.467,145.067 "></polygon> </g> <polygon style="fill:#ffffff;" points="144.067,366.933 365.933,366.933 365.933,145.067 144.067,145.067 "></polygon> <path d="M511,512H135.533V375.467H-1V0h375.467v136.533H511V512z M152.6,494.933h341.333V153.6H357.4V17.067H16.067V358.4H152.6 V494.933z"></path> <path d="M374.467,375.467H135.533V136.533h238.933V375.467z M152.6,358.4h204.8V153.6H152.6V358.4z"></path> </g> </g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#C8692C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Evict host">
+  <!-- host box, open on the right where the arrow leaves -->
+  <path d="M31 15 V9.5 A2.5 2.5 0 0 0 28.5 7 H8.5 A2.5 2.5 0 0 0 6 9.5 V38.5 A2.5 2.5 0 0 0 8.5 41 H28.5 A2.5 2.5 0 0 0 31 38.5 V33"/>
+  <!-- server slots -->
+  <line x1="11" y1="14" x2="20" y2="14"/>
+  <circle cx="25" cy="14" r="0.9" fill="#C8692C" stroke="none"/>
+  <line x1="11" y1="34" x2="20" y2="34"/>
+  <circle cx="25" cy="34" r="0.9" fill="#C8692C" stroke="none"/>
+  <!-- evict arrow -->
+  <line x1="17" y1="24" x2="42" y2="24"/>
+  <polyline points="36,18 42,24 36,30"/>
+</svg>
