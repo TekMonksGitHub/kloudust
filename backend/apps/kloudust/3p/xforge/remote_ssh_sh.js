@@ -8,6 +8,7 @@
 const os = require("os");
 const fs = require("fs");
 const path = require("path");
+const net = require("net");
 const spawn = require("child_process").spawn;
 const {ShellCommandClient} = require(`${KLOUD_CONSTANTS.THIRD_PARTY_DIR}/pyshell/pyshellclient.js`);
 
@@ -22,6 +23,7 @@ const agentConf = {
 const DEFAULT_PYSHELL_POLL_FREQUENCY = 500, DEFAULT_PYSHELL_PORT_INCREMENT = 2, 
     DEFAULT_PYSHELL_PROCESS_TIMEOUT = 1800, HIGHEST_PYSHELL_PORT = 64998;
 const DEFAULT_KDHOST_FIREWALL_TABLE = "kdhostfirewall";
+const SSH_PRECHECK_TIMEOUT_MS = 3000;
 
 let ACTIVE_DEPLOYMENTS = {};
 
@@ -44,6 +46,12 @@ let ACTIVE_DEPLOYMENTS = {};
  */
 exports.runRemoteSSHScript = async (conf, remote_script, extra_params, streamer, callback, forceSSH) => {
     const script = path.normalize(`${__dirname}/ssh_cmd.${process.platform == "win32"?"bat":"sh"}`);
+
+    if (!await _isSSHReachable(conf.host, conf.port||22)) {
+        const error = `Cannot connect to ${conf.host}:${conf.port||22}.`;
+        if (streamer) streamer.LOGWARN(`[SSH_CMD] ${error} Remote execution was skipped.`);
+        callback(1, '', error); return;
+    }
 
     const expandResult = await _expandExtraParams(extra_params, remote_script);
     if (expandResult.err) {callback(1, '', err.toString()); return;}
@@ -162,4 +170,16 @@ function _replaceAll(str, find, replace) {
     const newfind = find.replace(/([.*+?^=!:${}()|\[\]\/\\])/g, "\\$1");
     const newstr = str.replace(new RegExp(newfind, 'g'), replace);
     return newstr;
+}
+
+function _isSSHReachable(host, port) {
+    if (!host || !port || port < 1 || port > 65535) return Promise.resolve(false);
+    return new Promise(resolve => {
+        const socket = net.createConnection({host, port});
+        const done = result => { socket.destroy(); resolve(result); };
+        socket.setTimeout(SSH_PRECHECK_TIMEOUT_MS);
+        socket.once("connect", _ => done(true));
+        socket.once("timeout", _ => done(false));
+        socket.once("error", _ => done(false));
+    });
 }
