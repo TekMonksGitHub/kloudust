@@ -17,7 +17,7 @@
     "load_javascript": [
         "const {cmdmanager} = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
         "const hostname = APP_CONSTANTS.ENV._hostvms_hostname||''; delete APP_CONSTANTS.ENV._hostvms_hostname;",
-        "const result = await cmdmanager.kdcmd('listVMsForHost', ['hostname'], {hostname}, undefined, true);",
+        "const result = await cmdmanager.kdcmd('listVMsForHost', ['hostname', 'vmtypes', 'verifyhost'], {hostname, vmtypes: 'vm', verifyhost: 'verifyhost'}, undefined, true);",
         "for (const vm of result.vms||[]) { vm.memory = Math.round(Number(vm.memory||0)/1048576); vm.disk = (vm.disks||[]).filter(d => d.attached !== false).reduce((total, disk) => total + Number(disk.size||0), 0)/1073741824; vm.project = vm.projectid?.replace(new RegExp(`_${vm.org}$`, 'i'), '') || ''; }",
         "return {keys:['name_raw','cpus','memory','disk','os','project','org'], table:result.vms||[]};"
     ]
