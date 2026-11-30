@@ -116,14 +116,22 @@ if ! printf "[Unit]\nRequiresMountsFor=$SHARED\n" | sudo tee /etc/systemd/system
 if ! sudo systemctl daemon-reload; then exitFailed; fi
 
 
-if command -v virsh > /dev/null; then    # an existing hypervisor, a new host gets this from addHost.sh
+if command -v virsh > /dev/null; then
+    RESTART_LIBVIRTD=""
     if ! sudo grep -qE '^\s*lock_manager\s*=\s*"lockd"' /etc/libvirt/qemu.conf; then
         echo "WARNING!! virtlockd was not enabled on this host, enabling it now. These running VMs hold no disk lock until they are restarted: `sudo virsh list --name | xargs`"
         if ! echo 'lock_manager = "lockd"' | sudo tee -a /etc/libvirt/qemu.conf > /dev/null; then exitFailed "Unable to enable virtlockd."; fi
         if ! sudo systemctl enable --now virtlockd.socket; then exitFailed "Unable to enable virtlockd."; fi
-        if ! sudo systemctl restart libvirtd; then exitFailed "Unable to restart libvirtd."; fi  # running VMs are not affected
+        RESTART_LIBVIRTD=1
     fi
-
+    LOCKSPACE=$SHARED/.lockspace LOCKD_CONF=/etc/libvirt/qemu-lockd.conf
+    if [ "$NAS_TYPE" == "cifs" ] && ! sudo grep -qxF "file_lockspace_dir = \"$LOCKSPACE\"" $LOCKD_CONF 2>/dev/null; then
+        if ! sudo mkdir -p $LOCKSPACE || ! sudo touch $LOCKD_CONF || ! sudo sed -i '/^\s*file_lockspace_dir\s*=/d' $LOCKD_CONF ||
+            ! echo "file_lockspace_dir = \"$LOCKSPACE\"" | sudo tee -a $LOCKD_CONF > /dev/null; then exitFailed "Unable to set up the virtlockd lock files."; fi
+        echo "WARNING!! These running VMs keep locking their disks directly, shut them down and start them again: `sudo virsh list --name | xargs`"
+        RESTART_LIBVIRTD=1
+    fi
+    if [ -n "$RESTART_LIBVIRTD" ] && ! sudo systemctl restart libvirtd; then exitFailed "Unable to restart libvirtd."; fi  # running VMs are not affected
 fi
 
 
