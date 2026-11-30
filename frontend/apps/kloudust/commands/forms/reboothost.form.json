@@ -2,7 +2,7 @@
 "id": "reboothost",
 "command": "rebootHost",
 "type": "kloudust_cmdline",
-"kloudust_cmdline_params": ["hostname"],
+"kloudust_cmdline_params": ["hostname", "rebootwait"],
 
 "title": "{{{i18n.RebootHostTitle}}}",
 
@@ -12,6 +12,7 @@
         "RebootHostTitle": "Reboot Host",
         "RebootHostDescription": "Reboot the selected physical host. The host will be evicted from VM placement while it restarts.",
         "HostName": "Host name",
+        "RebootWait": "Wait after reboot",
         "RebootHostSubmitLabel": "Reboot"
     },
     "hi": {
@@ -19,6 +20,7 @@
         "RebootHostTitle": "Reboot Host",
         "RebootHostDescription": "Reboot the selected physical host. The host will be evicted from VM placement while it restarts.",
         "HostName": "Host name",
+        "RebootWait": "Wait after reboot",
         "RebootHostSubmitLabel": "Reboot"
     },
     "ja": {
@@ -26,6 +28,7 @@
         "RebootHostTitle": "Reboot Host",
         "RebootHostDescription": "Reboot the selected physical host. The host will be evicted from VM placement while it restarts.",
         "HostName": "Host name",
+        "RebootWait": "Wait after reboot",
         "RebootHostSubmitLabel": "Reboot"
     },
     "zh": {
@@ -33,6 +36,7 @@
         "RebootHostTitle": "Reboot Host",
         "RebootHostDescription": "Reboot the selected physical host. The host will be evicted from VM placement while it restarts.",
         "HostName": "Host name",
+        "RebootWait": "Wait after reboot",
         "RebootHostSubmitLabel": "Reboot"
     }
 },
@@ -41,13 +45,24 @@
     "description": "{{{i18n.RebootHostDescription}}}",
     "required_label": "{{{i18n.Required}}}",
     "required_fields": [
-        {"id": "hostname", "type": "text", "placeholder": "{{{i18n.HostName}}}", "required": true, "readonly": true}
+        {"id": "hostname", "type": "text", "placeholder": "{{{i18n.HostName}}}", "required": true, "readonly": true},
+        {"id": "rebootwait", "multioption": true, "type": "select", "label": "{{{i18n.RebootWait}}}", "options": [
+            {"value": "60", "label": "1 min"},
+            {"value": "90", "label": "1.5 min"},
+            {"value": "120", "label": "2 min"},
+            {"value": "150", "label": "2.5 min"},
+            {"value": "180", "label": "3 min"}
+        ]}
     ],
     "load_javascript": [
         "const form = arguments[0]||{};",
         "form.reboothost_hostname = APP_CONSTANTS.ENV._reboothost_hostname||''; delete APP_CONSTANTS.ENV._reboothost_hostname;",
         "form.required_fields.find(field => field.id == 'hostname').value = form.reboothost_hostname;",
         "return form;"
+    ],
+    "rendered_javascript": [
+        "arguments[0]._form_shadowroot.querySelector('#rebootwait').value = '90';",
+        "return true;"
     ],
     "submit_javascript": [
         "const values = arguments[0], form = arguments[1];",
