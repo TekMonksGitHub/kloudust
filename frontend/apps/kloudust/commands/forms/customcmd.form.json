@@ -3,6 +3,7 @@
 "command": "customCmd",
 "type": "kloudust_cmdline",
 "kloudust_cmdline_params": ["sql", "hostname", "hostcommand"],
+"keep_open_on_submit": true,
 
 "title": "{{{i18n.RunCloudAdminCommand}}}",
 
@@ -61,7 +62,9 @@
         "options":[]},
     {"id": "hostcommand", "inputtype": "textarea", "type": "text", "placeholder": "{{{i18n.HostCommand}}}", 
         "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}", 
-        "style":"height: 35vh; font-family: monospace; font-size: larger; background-color: #212121;"}
+        "style":"height: 35vh; font-family: monospace; font-size: larger; background-color: #212121;"},
+    {"id": "commandoutput", "inputtype": "textarea", "type": "text", "readonly": true, "placeholder": "Command output",
+        "style":"height: 35vh; font-family: monospace; font-size: larger; background-color: #111; color: #DCDCDC;"}
     ],
 
     "load_javascript": [
@@ -69,9 +72,22 @@
         "const form = arguments[0]||{};",
         "const hostsResult = await cmdmanager.kdcmd('listHosts', [], {}, undefined, true);",
         "if (hostsResult.result) for (const host of hostsResult.resources) { ",
-        "   const hostNameObject = form.required_fields[form.required_fields.length-2];",
+        "   const hostNameObject = form.required_fields.find(field => field.id == 'hostname');",
         "   hostNameObject.options.push({value: host.hostname, label: host.hostname}); }",
         "return form;"
+    ],
+
+    "submit_javascript": [
+        "const values = arguments[0], form = arguments[1];",
+        "values._alert_id = form.console_alert_id; form._form_shadowroot.querySelector('#commandoutput').value = '';",
+        "return true;"
+    ],
+
+    "rendered_javascript": [
+        "const form = arguments[0], {cmdmanager} = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
+        "const output = form._form_shadowroot.querySelector('#commandoutput'); form.console_alert_id = Date.now()+Math.random();",
+        "let removeListener; removeListener = cmdmanager.addAlertListener(({id, alert}) => { if (!form._form_host_element.isConnected) { removeListener(); return; } if (id != form.console_alert_id) return; output.value += (output.value ? '\\n' : '') + alert.message; output.scrollTop = output.scrollHeight; });",
+        "return true;"
     ],
 
     "submitlabel": "{{{i18n.CloudAdminCommandRun}}}"

@@ -13,7 +13,7 @@ const REGISTERED_COMMANDS = {}, KLOUDUST_CMDLINE = "kloudust_cmdline", AUTOMATIO
     ALERT_ERROR = "error", ALERT_INFO = "info", RAW_COMMANDLINE_COMMAND = "RAW_COMMANDLINE", 
     TABLE_DISPLAY = "table_display", apiman = $$.libapimanager;
 
-const cmd_stack = [];
+const cmd_stack = [], alertListeners = new Set();
 
 /**
  * Registers the given command object.
@@ -53,9 +53,8 @@ function reloadForm() {
 }
 
 async function formSubmitted(id, values) {
-    closeForm();    // close the form
-
     const form = await $$.requireJSON(`${APP_CONSTANTS.FORMS_PATH}/${id}.form.json`); 
+    if (!form.keep_open_on_submit) closeForm();
 
     if (form.type == AUTOMATION_CMDLINE) {
         const automationModule = (await import(`${APP_CONSTANTS.AUTOMATIONS_PATH}/${form.command}.mjs`))[form.command];
@@ -72,6 +71,12 @@ function addAlert(id, text, isError) {
     alertObject[id] = thisAlertStack;
     $$.libsession.set(ALERT_OBJECT_KEY, alertObject);
     try {blackboard.broadcastMessage("kd-alert", {id, alert: formattedAlert});} catch (err) {LOG.error(`Alert listener failed: ${err}`);}
+    for (const listener of alertListeners) try {listener({id, alert: formattedAlert});} catch (err) {LOG.error(`Alert listener failed: ${err}`);}
+}
+
+function addAlertListener(listener) {
+    alertListeners.add(listener);
+    return _ => alertListeners.delete(listener);
 }
 
 function getAlerts() {
@@ -90,7 +95,7 @@ async function kdcmd(formCommand, formKloudust_cmdline_params, values, projectOv
     command = command.trim();
     
     const project = projectOverride || $$.libsession.get(APP_CONSTANTS.ACTIVE_PROJECT, APP_CONSTANTS.DEFAULT_PROJECT);
-    const alertID = Date.now();
+    const alertID = values._alert_id||Date.now();
     if (!disableAlertsAndSSE) _processCommandOutput(alertID, `Running command for project ${project} - ${command}`, false);
     const clientid = `${$$.libsession.get(APP_CONSTANTS.USERID)}_${$$.libsession.get(APP_CONSTANTS.USERORG)}`;
     const cmdResult = await apiman.rest({url: APP_CONSTANTS.API_KLOUDUSTCMD, type: "POST", 
@@ -137,5 +142,5 @@ async function _getFormHTML(formJSON) {
     return html;
 }
 
-export const cmdmanager = {registerCommand, cmdClicked, formSubmitted, closeForm, addAlert, getAlerts, clearAlerts,
+export const cmdmanager = {registerCommand, cmdClicked, formSubmitted, closeForm, addAlert, addAlertListener, getAlerts, clearAlerts,
     reloadForm, isCloudAdminLoggedIn: roleman.isCloudAdminLoggedIn, ALERT_ERROR, ALERT_INFO, kdcmd};
