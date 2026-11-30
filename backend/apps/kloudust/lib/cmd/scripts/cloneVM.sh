@@ -6,8 +6,6 @@ function exitFailed() {
 }
 
 printf "Cloning VM {1} to {2}\n"
-# --auto-clone alone names data disks <original>_<disk>-clone.qcow2, so name every disk <clone>_<disk>.qcow2 like
-# createVM and resizeVM expect. virt-clone takes the --file paths in order, for each disk it copies (CD-ROMs are shared)
 FILES=""
 for F in `sudo virsh domblklist {1} --details | awk '$2=="disk" && $4!="-" {print $4}'`; do
     B=`basename $F`
