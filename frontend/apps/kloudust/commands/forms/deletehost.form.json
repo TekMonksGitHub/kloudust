@@ -1,0 +1,72 @@
+{
+"id": "deletehost",
+"command": "deleteHost",
+"type": "kloudust_cmdline",
+"kloudust_cmdline_params": ["hostname", "migrateVMs"],
+"title": "{{{i18n.DeleteHostTitle}}}",
+"i18n": {
+    "en": {
+        "DeleteHostTitle": "Delete Host",
+        "DeleteHostDescription": "Evict the host first. By default, VMs are live-migrated and deletion stops if migration fails. Turn migration off to destroy and undefine all VMs. Kloudust data, including files under /kloudust, is removed and the host shuts down.",
+        "HostName": "Host name",
+        "MigrateVMs": "Migrate VMs before deletion",
+        "MigrateVMsYes": "Migrate (abort if migration fails)",
+        "MigrateVMsNo": "Destroy all VMs",
+        "DeleteHostSubmitLabel": "Delete Host"
+    },
+    "hi": {
+        "DeleteHostTitle": "Delete Host",
+        "DeleteHostDescription": "Evict the host first. By default, VMs are live-migrated and deletion stops if migration fails. Turn migration off to destroy and undefine all VMs. Kloudust data, including files under /kloudust, is removed and the host shuts down.",
+        "HostName": "Host name",
+        "MigrateVMs": "Migrate VMs before deletion",
+        "MigrateVMsYes": "Migrate (abort if migration fails)",
+        "MigrateVMsNo": "Destroy all VMs",
+        "DeleteHostSubmitLabel": "Delete Host"
+    },
+    "ja": {
+        "DeleteHostTitle": "Delete Host",
+        "DeleteHostDescription": "Evict the host first. By default, VMs are live-migrated and deletion stops if migration fails. Turn migration off to destroy and undefine all VMs. Kloudust data, including files under /kloudust, is removed and the host shuts down.",
+        "HostName": "Host name",
+        "MigrateVMs": "Migrate VMs before deletion",
+        "MigrateVMsYes": "Migrate (abort if migration fails)",
+        "MigrateVMsNo": "Destroy all VMs",
+        "DeleteHostSubmitLabel": "Delete Host"
+    },
+    "zh": {
+        "DeleteHostTitle": "Delete Host",
+        "DeleteHostDescription": "Evict the host first. By default, VMs are live-migrated and deletion stops if migration fails. Turn migration off to destroy and undefine all VMs. Kloudust data, including files under /kloudust, is removed and the host shuts down.",
+        "HostName": "Host name",
+        "MigrateVMs": "Migrate VMs before deletion",
+        "MigrateVMsYes": "Migrate (abort if migration fails)",
+        "MigrateVMsNo": "Destroy all VMs",
+        "DeleteHostSubmitLabel": "Delete Host"
+    }
+},
+"form": {
+    "description": "{{{i18n.DeleteHostDescription}}}",
+    "required_label": "Required",
+    "required_fields": [
+        {"id": "hostname", "inputtype": "hidden", "type": "text", "value": ""},
+        {"id": "migrateVMs", "multioption": true, "type": "select", "label": "{{{i18n.MigrateVMs}}}", "options": [
+            {"value": "true", "label": "{{{i18n.MigrateVMsYes}}}"},
+            {"value": "false", "label": "{{{i18n.MigrateVMsNo}}}"}
+        ]}
+    ],
+    "load_javascript": [
+        "const form = arguments[0]||{}, hostname = APP_CONSTANTS.ENV._deletehost_hostname||''; delete APP_CONSTANTS.ENV._deletehost_hostname;",
+        "form.required_fields.find(field => field.id == 'hostname').value = hostname;",
+        "return form;"
+    ],
+    "rendered_javascript": [
+        "const form = arguments[0], shadowroot = form._form_shadowroot;",
+        "shadowroot.querySelector('select#migrateVMs').value = 'true';",
+        "return true;"
+    ],
+    "submit_javascript": [
+        "const values = arguments[0]||{};",
+        "if (!values.migrateVMs) values.migrateVMs = 'true';",
+        "return true;"
+    ],
+    "submitlabel": "{{{i18n.DeleteHostSubmitLabel}}}"
+}
+}
