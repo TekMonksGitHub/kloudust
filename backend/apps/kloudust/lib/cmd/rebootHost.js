@@ -33,12 +33,10 @@ module.exports.exec = async function(params) {
     if (!evictionResult.result) return evictionResult;
 
     const vms = await dbAbstractor.listVMsForCloudAdmin(["*"], hostname) || [];
-    const vmsToRestart = [];
     for (const vm of vms) {
         params.consoleHandlers.LOGINFO(`Requesting graceful shutdown of VM ${vm.name_raw}.`);
         try {
             const stopResult = await _stopVM(vm, hostInfo, params.consoleHandlers);
-            if (stopResult.result) vmsToRestart.push(vm);
             if (!stopResult.result) params.consoleHandlers.LOGWARN(
                 `Could not gracefully stop VM ${vm.name_raw}; the host reboot will continue. ${stopResult.err||""}`.trim());
         } catch (err) { params.consoleHandlers.LOGWARN(
@@ -58,17 +56,7 @@ module.exports.exec = async function(params) {
     }
 
     const results = await xforge(xforgeArgs);
-    if (results.result) {
-        await new Promise(resolve => setTimeout(resolve, rebootWaitTime));
-        for (const vm of vmsToRestart) {
-            params.consoleHandlers.LOGINFO(`Starting VM ${vm.name_raw} after host reboot.`);
-            try {
-                const startResult = await _startVM(vm, hostInfo, params.consoleHandlers);
-                if (!startResult.result) params.consoleHandlers.LOGWARN(
-                    `Could not start VM ${vm.name_raw} after host reboot. ${startResult.err||""}`.trim());
-            } catch (err) { params.consoleHandlers.LOGWARN(`Could not start VM ${vm.name_raw} after host reboot. ${err}`); }
-        }
-    }
+    if (results.result) await new Promise(resolve => setTimeout(resolve, rebootWaitTime));
 
     const unevictParams = [hostname, false, false]; unevictParams.consoleHandlers = params.consoleHandlers;
     const unevictionResult = await evictHost.exec(unevictParams);
@@ -79,10 +67,6 @@ module.exports.exec = async function(params) {
 /** Performs the same graceful virsh shutdown used by the VM stop operation. */
 async function _stopVM(vm, hostInfo, consoleHandlers) {
     return _powerOpVM(vm, hostInfo, consoleHandlers, "shutdown");
-}
-
-async function _startVM(vm, hostInfo, consoleHandlers) {
-    return _powerOpVM(vm, hostInfo, consoleHandlers, "start");
 }
 
 async function _powerOpVM(vm, hostInfo, consoleHandlers, operation) {

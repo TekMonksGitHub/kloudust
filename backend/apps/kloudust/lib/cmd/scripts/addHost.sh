@@ -259,6 +259,29 @@ EOF
 if [ $? -ne 0 ]; then exitFailed; fi
 if ! sudo chmod +x /kloudust/system/hostinit/010-start-$DEFAULT_KD_NET-net; then exitFailed; fi  
 
+# Start guest VMs using Kloudust's boot sequence instead of libvirt's autostart.
+# Existing libvirt autostart settings are disabled here so subsequent host boots are
+# controlled by this script as well.
+sudo tee "/kloudust/system/hostinit/020-start-vms" > /dev/null <<EOF
+#!/bin/bash
+VIRSH=\`command -v virsh\`
+if [ -z "\$VIRSH" ]; then exit 0; fi
+
+\$VIRSH list --all --name | while IFS= read -r VM_NAME; do
+    [ -n "\$VM_NAME" ] || continue
+    \$VIRSH autostart --disable "\$VM_NAME" > /dev/null 2>&1 || true
+    if \$VIRSH domstate "\$VM_NAME" 2>/dev/null | grep -q "shut off"; then
+        if \$VIRSH start "\$VM_NAME"; then
+            echo "\$(date '+%Y-%m-%d %H:%M:%S') VM \$VM_NAME started by KD hostinit." >> /kloudust/temp/kdlog
+        else
+            echo "\$(date '+%Y-%m-%d %H:%M:%S') VM \$VM_NAME could not be started by KD hostinit." >> /kloudust/temp/kdlog
+        fi
+    fi
+done
+EOF
+if [ $? -ne 0 ]; then exitFailed; fi
+if ! sudo chmod +x /kloudust/system/hostinit/020-start-vms; then exitFailed; fi
+
 printf "\n\nSetting up IPVS kernel modules\n"
 sudo tee "/etc/modules-load.d/ipvs.conf" > /dev/null <<EOF
 ip_vs
