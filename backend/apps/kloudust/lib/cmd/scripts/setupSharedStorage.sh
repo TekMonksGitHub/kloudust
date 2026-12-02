@@ -137,7 +137,7 @@ elif [ "$NAS_TYPE" == "iscsi" ]; then
     joinISCSIDisk
     DISK_UUID=`sudo blkid -p -o value -s UUID $ISCSI_DISK`
     if [ -z "$DISK_UUID" ]; then exitFailed "Unable to read the UUID of $ISCSI_DISK."; fi
-    FSTAB_LINE="UUID=$DISK_UUID $SHARED ocfs2 _netdev,nofail,x-systemd.requires=open-iscsi.service,x-systemd.requires=o2cb.service 0 0"
+    FSTAB_LINE="UUID=$DISK_UUID $SHARED ocfs2 _netdev,x-systemd.requires=open-iscsi.service,x-systemd.requires=o2cb.service 0 0"
 else
     # NFS v4.1 has working byte range locks, which virtlockd needs to stop two hosts running the same VM
     FSTAB_LINE="$NAS_ADDRESS:$NAS_PATH $SHARED nfs vers=4.1,hard,_netdev,nofail 0 0"

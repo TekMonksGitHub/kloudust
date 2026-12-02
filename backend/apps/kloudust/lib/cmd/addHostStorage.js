@@ -86,7 +86,7 @@ async function _joinOCFS2Cluster(hostname, hostaddress, rootid, rootpw, hostkey,
     if (!/^\d+\.\d+\.\d+\.\d+$/.test(hostaddress)) return _error(`OCFS2 needs hosts added by IPv4 address, ${hostname} is at ${hostaddress}.`);
 
     const nameResults = await _runScript(hostaddress, rootid, rootpw, hostkey, port, "getHostName.sh", [], consoleHandlers, agent_config);
-    const nodename = ((nameResults.stdout||"").match(/KD_HOST_NAME=([A-Za-z0-9.\-]+)\s/)||[])[1];
+    const nodename = ((nameResults.stdout||"").match(/^KD_HOST_NAME=([A-Za-z0-9.\-]+)$/m)||[])[1];
     if (!nameResults.result || !nodename) return _error(`Unable to read the system name of ${hostname}, OCFS2 knows hosts by it.`);
 
     const nodes = await dbAbstractor.getISCSIStorageNodes();
