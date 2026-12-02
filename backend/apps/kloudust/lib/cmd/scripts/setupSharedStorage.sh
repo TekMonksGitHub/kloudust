@@ -7,17 +7,19 @@
 # once copied. Safe to re-run, already moved resources are skipped.
 #
 # Params
-# {1} Storage type - nfs or cifs
+# {1} Storage type - nfs, cifs or iscsi
 # {2} Storage server IP or DNS
-# {3} NFS export path or CIFS share name
-# {4} CIFS user ID (CIFS only)
-# {5} CIFS password, base64 encoded (CIFS only)
+# {3} NFS export path, CIFS share name or iSCSI target IQN
+# {4} CIFS user ID, or iSCSI CHAP user ID (optional)
+# {5} CIFS or iSCSI CHAP password, base64 encoded
+# {6} iSCSI only - every iSCSI host as OCFS2 node number:system name:IP, comma separated, this host included
 
 NAS_TYPE="{1}"
 NAS_ADDRESS="{2}"
 NAS_PATH="{3}"
 NAS_USER="{4}"
 NAS_PASSWORD_B64="{5}"
+OCFS2_NODES="{6}"
 SHARED=/kloudust/shared
 SHARED_DIRS="catalog disks metadata snapshots recyclebin"
 CIFS_CREDS=/etc/kloudust/nas.cred
@@ -68,13 +70,58 @@ function copyLocalToShared() {
     rm -f $EXCLUDES
 }
 
+# iSCSI gives every host the same raw disk, the OCFS2 cluster filesystem lets them all mount it. OCFS2 needs every
+# host to list every other one ($OCFS2_NODES) and reach it on TCP 7777 (addHost.sh opens it). Logs in to the disk,
+# formats it if it is blank and sets ISCSI_DISK to it.
+function joinISCSIDisk() {
+    local NODES=`tr , '\n' <<< "$OCFS2_NODES"` CONF=/etc/ocfs2/cluster.conf PORTAL ISCSI DISKS SIGNATURES
+    if ! awk -F: -v n="`uname -n`" '$2==n {f=1} END {exit !f}' <<< "$NODES"; then exitFailed "This host (`uname -n`) is not in the OCFS2 node list."; fi
+
+    if ! sudo mkdir -p /etc/ocfs2 || ! { printf "cluster:\n\tnode_count = %s\n\theartbeat_mode = local\n\tname = kloudust\n" `wc -l <<< "$NODES"`
+        while IFS=: read NUM NAME IP; do
+            printf "\nnode:\n\tip_port = 7777\n\tip_address = %s\n\tnumber = %s\n\tname = %s\n\tcluster = kloudust\n" $IP $NUM $NAME
+        done <<< "$NODES"; } | sudo tee $CONF > /dev/null; then exitFailed "Unable to write $CONF."; fi
+    if ! sudo touch /etc/default/o2cb || ! sudo sed -i '/^O2CB_ENABLED=/d; /^O2CB_BOOTCLUSTER=/d' /etc/default/o2cb ||
+        ! printf "O2CB_ENABLED=true\nO2CB_BOOTCLUSTER=kloudust\n" | sudo tee -a /etc/default/o2cb > /dev/null; then exitFailed "Unable to write /etc/default/o2cb."; fi
+    # register-cluster adds new nodes to a running cluster too, but it can't drop or renumber one
+    if ! sudo systemctl enable --now o2cb || ! sudo o2cb register-cluster kloudust; then exitFailed "Unable to start the OCFS2 cluster."; fi
+    for NAME in `cut -d: -f2 <<< "$NODES"`; do if [ ! -d /sys/kernel/config/cluster/kloudust/node/$NAME ]; then
+        exitFailed "The running OCFS2 cluster did not take $NAME, its number may have belonged to a deleted host. Stop the VMs, unmount $SHARED and run systemctl restart o2cb, then retry."; fi; done
+
+    PORTAL=`getent ahostsv4 $NAS_ADDRESS | awk '{print $1; exit}'`
+    if [ -z "$PORTAL" ]; then exitFailed "Unable to resolve $NAS_ADDRESS."; fi
+    ISCSI="sudo iscsiadm -m node -T $NAS_PATH -p $PORTAL"
+    if ! sudo iscsiadm -m discovery -t sendtargets -p $PORTAL > /dev/null || ! $ISCSI -o update -n node.startup -v automatic; then
+        exitFailed "iSCSI target $NAS_PATH not found on $NAS_ADDRESS."; fi
+    if [ -n "$NAS_USER" ] && { ! $ISCSI -o update -n node.session.auth.authmethod -v CHAP || ! $ISCSI -o update -n node.session.auth.username -v "$NAS_USER" ||
+        ! $ISCSI -o update -n node.session.auth.password -v "`echo "$NAS_PASSWORD_B64" | base64 -d`"; }; then exitFailed "Unable to set the iSCSI CHAP login."; fi
+    if ! sudo iscsiadm -m session 2>/dev/null | awk -v t=$NAS_PATH '$4==t {f=1} END {exit !f}' && ! $ISCSI --login; then
+        exitFailed "iSCSI login to $NAS_PATH failed, check the CHAP user and password."; fi
+    for T in 1 2 3 4 5 6 7 8 9 10; do   # the disk shows up shortly after the login
+        DISKS=`ls /dev/disk/by-path/ 2>/dev/null | grep -F -- "-iscsi-$NAS_PATH-lun-" | grep -v -- -part`
+        if [ -n "$DISKS" ]; then break; else sleep 1; fi
+    done
+    if [ `wc -w <<< "$DISKS"` != 1 ]; then exitFailed "iSCSI target $NAS_PATH must export exactly one LUN, found: `echo $DISKS`"; fi
+    ISCSI_DISK=`readlink -f /dev/disk/by-path/$DISKS`
+
+    if ! SIGNATURES=`sudo wipefs --no-act --noheadings --output TYPE $ISCSI_DISK`; then exitFailed "Unable to read $ISCSI_DISK."; fi
+    if [ -z "$SIGNATURES" ]; then
+        echo Formatting the blank iSCSI disk $ISCSI_DISK with OCFS2
+        # shortcut: 16 slots, so at most 16 hosts mount the disk at once. Raise it with tunefs.ocfs2 -N when the cloud grows.
+        if ! sudo mkfs.ocfs2 -T vmstore -N 16 -L kloudust $ISCSI_DISK; then exitFailed "Unable to format $ISCSI_DISK."; fi
+    elif [ "$SIGNATURES" != "ocfs2" ]; then exitFailed "The iSCSI disk already holds data (`echo $SIGNATURES`), not formatting it."; fi
+}
+
 
 printf "Checking storage client software\n"    # installed by addHost.sh, hosts added before need it installed by hand
-if [ "$NAS_TYPE" == "cifs" ]; then MOUNT_HELPER=mount.cifs; else MOUNT_HELPER=mount.nfs; fi
-for C in $MOUNT_HELPER rsync; do
+if [ "$NAS_TYPE" == "cifs" ]; then TOOLS=mount.cifs; elif [ "$NAS_TYPE" == "iscsi" ]; then TOOLS="iscsiadm o2cb mkfs.ocfs2"; else TOOLS=mount.nfs; fi
+for C in $TOOLS rsync; do
     if ! PATH=$PATH:/sbin:/usr/sbin command -v $C > /dev/null; then
-        exitFailed "$C is missing, install nfs-utils (RHEL) or nfs-common (Ubuntu), cifs-utils and rsync on this host."; fi
+        exitFailed "$C is missing, install nfs-utils (RHEL) or nfs-common (Ubuntu), cifs-utils, open-iscsi and ocfs2-tools (Ubuntu only) and rsync on this host."; fi
 done
+if [ "$NAS_TYPE" == "iscsi" ] && ! sudo modinfo ocfs2 > /dev/null 2>&1; then exitFailed "The ocfs2 kernel module is missing, install linux-modules-extra-`uname -r`."; fi
+if ! sudo grep -qxF "file_lockspace_dir = \"$SHARED/.lockspace\"" /etc/libvirt/qemu-lockd.conf 2>/dev/null; then
+    exitFailed "This host was added before shared storage support, prepare it by hand the way addHost.sh does: virtlockd with its lock files in $SHARED/.lockspace, libvirtd waiting for $SHARED, TCP 7777 open (iSCSI) and SELinux virt_use_nfs and virt_use_samba (RHEL)."; fi
 
 
 printf "\n\nMounting the shared storage at $SHARED\n"
@@ -86,6 +133,11 @@ if [ "$NAS_TYPE" == "cifs" ]; then
     # shortcut: noperm skips client side permission checks as libvirt can't chown on CIFS, any local user on the host
     # can read the VM disks. Upgrade to NFS, or CIFS with unix extensions, if hosts are not dedicated to Kloudust.
     FSTAB_LINE="//$NAS_ADDRESS/$NAS_PATH $SHARED cifs credentials=$CIFS_CREDS,vers=3.0,noperm,file_mode=0660,dir_mode=0770,_netdev,nofail 0 0"
+elif [ "$NAS_TYPE" == "iscsi" ]; then
+    joinISCSIDisk
+    DISK_UUID=`sudo blkid -p -o value -s UUID $ISCSI_DISK`
+    if [ -z "$DISK_UUID" ]; then exitFailed "Unable to read the UUID of $ISCSI_DISK."; fi
+    FSTAB_LINE="UUID=$DISK_UUID $SHARED ocfs2 _netdev,nofail,x-systemd.requires=open-iscsi.service,x-systemd.requires=o2cb.service 0 0"
 else
     # NFS v4.1 has working byte range locks, which virtlockd needs to stop two hosts running the same VM
     FSTAB_LINE="$NAS_ADDRESS:$NAS_PATH $SHARED nfs vers=4.1,hard,_netdev,nofail 0 0"
@@ -104,35 +156,7 @@ sudo rm -f $TESTFILE
 if [ ! -f $SHARED/.kloudust_storage_id ] && ! cat /proc/sys/kernel/random/uuid | sudo tee $SHARED/.kloudust_storage_id > /dev/null; then
     exitFailed "Unable to write the storage ID."; fi
 
-if command -v selinuxenabled > /dev/null && selinuxenabled; then
-    if [ "$NAS_TYPE" == "cifs" ]; then SEBOOL=virt_use_samba; else SEBOOL=virt_use_nfs; fi
-    if ! sudo setsebool -P $SEBOOL 1; then exitFailed "Unable to allow VMs on shared storage in SELinux."; fi
-fi
-
-
-printf "\n\nMaking the hypervisor wait for the shared storage on boot\n"
-if ! sudo mkdir -p /etc/systemd/system/libvirtd.service.d; then exitFailed; fi
-if ! printf "[Unit]\nRequiresMountsFor=$SHARED\n" | sudo tee /etc/systemd/system/libvirtd.service.d/kloudust-shared.conf > /dev/null; then exitFailed; fi
-if ! sudo systemctl daemon-reload; then exitFailed; fi
-
-
-if command -v virsh > /dev/null; then
-    RESTART_LIBVIRTD=""
-    if ! sudo grep -qE '^\s*lock_manager\s*=\s*"lockd"' /etc/libvirt/qemu.conf; then
-        echo "WARNING!! virtlockd was not enabled on this host, enabling it now. These running VMs hold no disk lock until they are restarted: `sudo virsh list --name | xargs`"
-        if ! echo 'lock_manager = "lockd"' | sudo tee -a /etc/libvirt/qemu.conf > /dev/null; then exitFailed "Unable to enable virtlockd."; fi
-        if ! sudo systemctl enable --now virtlockd.socket; then exitFailed "Unable to enable virtlockd."; fi
-        RESTART_LIBVIRTD=1
-    fi
-    LOCKSPACE=$SHARED/.lockspace LOCKD_CONF=/etc/libvirt/qemu-lockd.conf
-    if [ "$NAS_TYPE" == "cifs" ] && ! sudo grep -qxF "file_lockspace_dir = \"$LOCKSPACE\"" $LOCKD_CONF 2>/dev/null; then
-        if ! sudo mkdir -p $LOCKSPACE || ! sudo touch $LOCKD_CONF || ! sudo sed -i '/^\s*file_lockspace_dir\s*=/d' $LOCKD_CONF ||
-            ! echo "file_lockspace_dir = \"$LOCKSPACE\"" | sudo tee -a $LOCKD_CONF > /dev/null; then exitFailed "Unable to set up the virtlockd lock files."; fi
-        echo "WARNING!! These running VMs keep locking their disks directly, shut them down and start them again: `sudo virsh list --name | xargs`"
-        RESTART_LIBVIRTD=1
-    fi
-    if [ -n "$RESTART_LIBVIRTD" ] && ! sudo systemctl restart libvirtd; then exitFailed "Unable to restart libvirtd."; fi  # running VMs are not affected
-fi
+if ! sudo mkdir -p $SHARED/.lockspace; then exitFailed "Unable to create $SHARED/.lockspace."; fi
 
 
 printf "\n\nPointing the shared Kloudust folders to the shared storage\n"
