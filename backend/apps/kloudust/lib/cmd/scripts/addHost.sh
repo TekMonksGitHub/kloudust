@@ -95,7 +95,7 @@ else
     if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install fail2ban; then exitFailed; fi
     if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install sshpass; then exitFailed; fi
     if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install jq; then exitFailed; fi
-    if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install rsync nfs-common cifs-utils; then exitFailed; fi
+    if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install rsync nfs-common cifs-utils open-iscsi ocfs2-tools; then exitFailed; fi
     if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install ipvsadm; then exitFailed; fi
     if [ "$ENCRYPT_INTER_HOST_TRAFFIC" == "true" ] && ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install strongswan; then exitFailed; fi
     if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install net-tools iptables-persistent; then exitFailed; fi
@@ -141,7 +141,16 @@ printf "\n\nEnabling virtlockd so a VM disk can only be used by one running VM a
 if ! sudo grep -qE '^\s*lock_manager\s*=\s*"lockd"' /etc/libvirt/qemu.conf; then
     if ! echo 'lock_manager = "lockd"' | sudo tee -a /etc/libvirt/qemu.conf > /dev/null; then exitFailed; fi
 fi
+# lock small files on the shared storage (a local folder without one) instead of the disks, CIFS fails every read of a
+# locked disk. setupSharedStorage.sh checks for this line.
+if ! sudo mkdir -p /kloudust/shared/.lockspace || ! sudo touch /etc/libvirt/qemu-lockd.conf ||
+    ! sudo sed -i '/^\s*file_lockspace_dir\s*=/d' /etc/libvirt/qemu-lockd.conf ||
+    ! echo 'file_lockspace_dir = "/kloudust/shared/.lockspace"' | sudo tee -a /etc/libvirt/qemu-lockd.conf > /dev/null; then exitFailed; fi
 if ! sudo systemctl enable --now virtlockd.socket; then exitFailed; fi
+# for the shared storage, harmless without one: libvirtd waits for it on boot, SELinux lets VMs use NFS and CIFS files
+if ! sudo mkdir -p /etc/systemd/system/libvirtd.service.d || ! printf "[Unit]\nRequiresMountsFor=/kloudust/shared\n" |
+    sudo tee /etc/systemd/system/libvirtd.service.d/kloudust-shared.conf > /dev/null || ! sudo systemctl daemon-reload; then exitFailed; fi
+if command -v selinuxenabled > /dev/null && selinuxenabled && ! sudo setsebool -P virt_use_nfs=1 virt_use_samba=1; then exitFailed; fi
 if ! sudo systemctl restart libvirtd; then exitFailed; fi
 
 
@@ -312,6 +321,7 @@ if ! sudo nft add rule inet kdhostfirewall input ct state established,related ac
 if ! sudo nft add rule inet kdhostfirewall input tcp dport $NEW_SSH_PORT accept; then exitFailed; fi
 if ! sudo nft add rule inet kdhostfirewall input tcp dport $AGENT_PORT accept; then exitFailed; fi          #Agent port
 if ! sudo nft add rule inet kdhostfirewall input udp dport 8472 accept; then exitFailed; fi   # VxLAN port
+if ! sudo nft add rule inet kdhostfirewall input tcp dport 7777 accept; then exitFailed; fi   # OCFS2 between iSCSI hosts, it drops hosts not in its node list
 if [ "$ENCRYPT_INTER_HOST_TRAFFIC" == "true" ]; then
     if ! sudo nft add rule inet kdhostfirewall input udp dport 500 accept; then exitFailed; fi
     if ! sudo nft add rule inet kdhostfirewall input udp dport 4500 accept; then exitFailed; fi
