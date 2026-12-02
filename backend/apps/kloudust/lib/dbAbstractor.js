@@ -89,21 +89,35 @@ exports.deleteHostFromDB = async (hostname) => {
 /**
  * Adds or replaces the shared storage (NAS) entry for the given host. Only cloud admin can do this.
  * @param {string} hostname The hostname
- * @param {string} type The storage type - nfs or cifs
+ * @param {string} type The storage type - nfs, cifs or iscsi
  * @param {string} address The storage server IP or DNS
- * @param {string} path The export path (NFS) or share name (CIFS)
- * @param {string} userid The storage login ID (CIFS only)
- * @param {string} password The storage password (CIFS only), stored encrypted
+ * @param {string} path The export path (NFS), share name (CIFS) or target IQN (iSCSI)
+ * @param {string} userid The storage login ID (CIFS, or iSCSI CHAP)
+ * @param {string} password The storage password (CIFS, or iSCSI CHAP), stored encrypted
  * @param {number} disk Optional, the storage size in bytes, saved as the host's disk size as its VMs now use the storage
+ * @param {number} nodenum Optional, the host's OCFS2 node number (iSCSI only)
+ * @param {string} nodename Optional, the host's system name, its OCFS2 node name (iSCSI only)
  * @return true on success or false otherwise
  */
-exports.addHostStorageToDB = async (hostname, type, address, path, userid, password, disk) => {
+exports.addHostStorageToDB = async (hostname, type, address, path, userid, password, disk, nodenum, nodename) => {
     if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {_logUnauthorized(); return false;}
 
     if (disk && !await _db().runCmd("update hosts set disk = ? where hostname = ? collate nocase", [disk, hostname])) return false;
 
-    const query = "replace into hoststorage(hostname, type, address, path, userid, password) values (?,?,?,?,?,?)";
-    return await _db().runCmd(query, [hostname, type, address, path, userid||"", password ? crypt.encrypt(password) : ""]);
+    const query = "replace into hoststorage(hostname, type, address, path, userid, password, nodenum, nodename) values (?,?,?,?,?,?,?,?)";
+    return await _db().runCmd(query, [hostname, type, address, path, userid||"", password ? crypt.encrypt(password) : "",
+        nodenum ?? null, nodename || null]);
+}
+
+/**
+ * Returns the hosts on iSCSI shared storage, they share its disk as one OCFS2 cluster
+ * @return [{hostname, hostaddress, nodenum, nodename}] or false on errors
+ */
+exports.getISCSIStorageNodes = async _ => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_cloud_resource_for_project)) {_logUnauthorized(); return false; }
+
+    return await _db().getQuery(`select s.hostname, h.hostaddress, s.nodenum, s.nodename from hoststorage s
+        join hosts h on h.hostname = s.hostname collate nocase where s.type = 'iscsi'`, []);
 }
 
 /**
