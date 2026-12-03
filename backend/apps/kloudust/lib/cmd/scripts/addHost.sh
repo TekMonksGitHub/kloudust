@@ -71,7 +71,7 @@ if [ -f "`which yum`" ]; then
     if ! sudo yum -y install fail2ban; then exitFailed; fi
     if ! sudo yum -y install sshpass; then exitFailed; fi
     if ! sudo yum -y install jq; then exitFailed; fi
-    if ! sudo yum -y ipvsadm jq; then exitFailed; fi
+    if ! sudo yum -y install ipvsadm jq; then exitFailed; fi
     if [ "$ENCRYPT_INTER_HOST_TRAFFIC" == "true" ] && ! sudo yum -y install strongswan; then exitFailed; fi
     if ! sudo yum -y install qemu-kvm libvirt virt-top bridge-utils libguestfs-tools virt-install tuned genisoimage; then exitFailed; fi
     if ! sudo yum -y install python3-websockify; then exitFailed; fi
