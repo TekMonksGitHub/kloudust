@@ -60,18 +60,23 @@ module.exports.exec = async function(params) {
         params.consoleHandlers.LOGERROR("Bad resource name or resource not found"); return CMD_CONSTANTS.FALSE_RESULT();
     }
 
-    const forceHostByAdmin = hostname && hostname.trim().length && roleman.isCloudAdminLoggedIn();
-    const hostInfo = forceHostByAdmin ? await dbAbstractor.getHostEntry(hostname) : 
-        await dbAbstractor.getAvailableHostInfo(cores, memory*1024*1024, disk, kdResource.processorarchitecture, 
-            {cpu_factor: KLOUD_CONSTANTS.CONF.VCPU_TO_PHYSICAL_CPU_FACTOR, 
-                mem_factor: KLOUD_CONSTANTS.CONF.VMEM_TO_PHYSICAL_MEM_FACTOR}); 
-    if (!hostInfo) {params.consoleHandlers.LOGERROR("Unable to find a suitable host."); return CMD_CONSTANTS.FALSE_RESULT();}
-
     const extrainfoSplits = kdResource.extrainfo?kdResource.extrainfo.split(":"):[null,null];
     let ostype = extrainfoSplits[0], imgtype = extrainfoSplits[1];
     if (!ostype) {
         params.consoleHandlers.LOGWARN("Missing OS type in resource definition, assuming generic Linux");
         ostype = "linux2018";
+    }
+
+    const factors = {cpu_factor: KLOUD_CONSTANTS.CONF.VCPU_TO_PHYSICAL_CPU_FACTOR, mem_factor: KLOUD_CONSTANTS.CONF.VMEM_TO_PHYSICAL_MEM_FACTOR};
+    const forceHostByAdmin = hostname && hostname.trim().length && roleman.isCloudAdminLoggedIn();
+    const reserve = host => dbAbstractor.addOrUpdateVMToDB(vm_name, vm_description, host, kdResource.processorarchitecture, ostype, cores, memory*1024*1024,
+        [{diskname: exports.DEFAULT_DISK, size: disk}], ["createVM ", ...params].join(" "), vm_name_raw, vmtype, undefined, undefined, undefined, CMD_CONSTANTS.VM_POWER_STATES.BOOTING, true);
+    const forcedHostInfo = forceHostByAdmin ? await dbAbstractor.getHostEntry(hostname) : null;
+    const hostInfo = forceHostByAdmin ? (forcedHostInfo && await reserve(hostname) ? forcedHostInfo : null) :
+        await dbAbstractor.getAvailableHostInfo(cores, memory*1024*1024, disk, kdResource.processorarchitecture, factors, vm_name, reserve);
+    if (!hostInfo) {
+        const error = await dbAbstractor.getVM(vm_name) ? `VM with the name ${vm_name_raw} exists already for this project` : "Unable to find a suitable host.";
+        params.consoleHandlers.LOGERROR(error); return CMD_CONSTANTS.FALSE_RESULT(error);
     }
 
     const fromCloudImg = imgtype?.toLowerCase().endsWith("iso") ? "false": "true";  // only ISOs are installable disks
@@ -122,9 +127,10 @@ module.exports.exec = async function(params) {
         }
         else {  // adding to DB failed, cleanup and return false
             await deleteVM.deleteVMFromHost(vm_name, hostInfo, params.consoleHandlers);
+            await dbAbstractor.deleteVM(vm_name, undefined, undefined, true);
             params.consoleHandlers.LOGERROR("DB failed"); return {...results, result: false};
         }
-    } else return results;  // creating the VM on the host itself failed
+    } else {await dbAbstractor.deleteVM(vm_name, undefined, undefined, true); return results;}  // creating the VM on the host itself failed
 }
 
 /** @return The internal VM name for the given raw VM name or null on error */

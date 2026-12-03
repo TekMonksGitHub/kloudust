@@ -282,11 +282,24 @@ exports.getHostEntry = async hostname => {
  * @param {object} factors - Overcommit multiplication factors
  * @param {number} [factors.cpu_factor=1] - CPU overcommit factor (e.g. 1.5 = 50% overcommit)
  * @param {number} [factors.mem_factor=1] - Memory overcommit factor
+ * @param {string} vm_name Optional: The VM name, needed with reserve
+ * @param {function} reserve Optional: async hostname => true if the VM row was saved on that host, false otherwise (e.g. the VM exists).
+ *                           If given, the VM is first saved on the chosen host and the host is checked again, counting only VMs saved
+ *                           up to this one. If it is full by then, the reservation is rolled back and the next host is tried.
  * @returns {Promise<{host_info_object}|null>} Best matching host or null if none found
  */
-exports.getAvailableHostInfo = async (vcpu, ram, disk, arch, factors) => {
-    const host = await exports.getAvailableHost(vcpu, ram, disk, arch, factors);
-    if (host) return exports.getHostEntry(host.hostname); else return null;
+exports.getAvailableHostInfo = async (vcpu, ram, disk, arch, factors, vm_name, reserve) => {
+    if (!reserve) {const host = await exports.getAvailableHost(vcpu, ram, disk, arch, factors); return host ? exports.getHostEntry(host.hostname) : null;}
+    const project = roleman.getNormalizedProject(KLOUD_CONSTANTS.env.prj()), org = roleman.getNormalizedOrg(KLOUD_CONSTANTS.env.org());
+    for (const host of (await exports.getAvailableHosts(vcpu, ram, disk, arch, factors)) || []) {
+        if (!(await reserve(host.hostname))) return null;
+        const r = (await _db().getQuery(`select h.cores*? as cpu, h.memory*? as ram, h.disk as disk, sum(v.cpus) as ucpu, sum(v.memory) as uram,
+            sum(v.disk) as udisk from hosts h join vms v on v.hostname = h.hostname where h.hostname = ? and v.rowid <= (select rowid from vms where id = ?)`,
+            [factors.cpu_factor||1, factors.mem_factor||1, host.hostname, `${org}_${project}_${vm_name}`]))?.[0];
+        if (r?.ucpu != null && r.ucpu <= r.cpu && r.uram <= r.ram && r.udisk <= r.disk) return exports.getHostEntry(host.hostname);
+        await exports.deleteVM(vm_name, project, org, true);
+    }
+    return null;
 }
 
 /**
@@ -376,10 +389,11 @@ exports.getAvailableHosts = async (vcpu, ram, disk, arch, factors) => {
  * @param {string} project The project, if skipped is auto picked from the environment
  * @param {string} org The org, if skipped is auto picked from the environment
  * @param {string} powerstate The power state for a new VM row, one of CMD_CONSTANTS.VM_POWER_STATES, default is UNKNOWN. Ignored on update.
+ * @param {boolean} insertOnly If true, fails if the VM exists already instead of updating it
  * @return true on success or false otherwise
  */
 exports.addOrUpdateVMToDB = async (name, description, hostname, arch, os, cpus, memory, disks, creation_cmd="undefined",
-        name_raw, vmtype, ips='', project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CONSTANTS.env.org(), powerstate=CMD_CONSTANTS.VM_POWER_STATES.UNKNOWN) => {
+        name_raw, vmtype, ips='', project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CONSTANTS.env.org(), powerstate=CMD_CONSTANTS.VM_POWER_STATES.UNKNOWN, insertOnly=false) => {
 
     if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {_logUnauthorized(); return false;}
     project = roleman.getNormalizedProject(project); org = roleman.getNormalizedOrg(org);
@@ -387,12 +401,12 @@ exports.addOrUpdateVMToDB = async (name, description, hostname, arch, os, cpus, 
     let totaldisk = 0; for (const disk of disks) totaldisk += disk.size;
 
     const id = `${org}_${project}_${name}`;
-    const query = "insert into vms (id, name, description, hostname, arch, org, projectid, os, cpus, memory, disk, disksjson, creationcmd, name_raw, vmtype, ips, powerstate, pslastchecked) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) \
+    const query = "insert into vms (id, name, description, hostname, arch, org, projectid, os, cpus, memory, disk, disksjson, creationcmd, name_raw, vmtype, ips, powerstate, pslastchecked) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)" + (insertOnly ? "" : " \
         on conflict(id) do update set name=excluded.name, description=excluded.description, hostname=excluded.hostname, \
         arch=excluded.arch, org=excluded.org, projectid=excluded.projectid, os=excluded.os, cpus=excluded.cpus, memory=excluded.memory, \
         disk=excluded.disk, disksjson=excluded.disksjson, creationcmd=excluded.creationcmd, name_raw=excluded.name_raw, \
-        vmtype=excluded.vmtype, ips=excluded.ips";
-    return await _db().runCmd(query, [id, name, description, hostname, arch, org, _getProjectID(project, org), 
+        vmtype=excluded.vmtype, ips=excluded.ips");
+    return await _db().runCmd(query, [id, name, description, hostname, arch, org, _getProjectID(project, org),
         os, cpus, memory, totaldisk, JSON.stringify(disks), creation_cmd, name_raw, vmtype, ips, powerstate, Date.now()]);
 }
 
@@ -538,9 +552,10 @@ exports.renameVM = async (name, newname, newname_raw, project=KLOUD_CONSTANTS.en
  * @param {string} name The VM Name
  * @param {string} project The project, if skipped is auto picked from the environment
  * @param {string} org The org, if skipped is auto picked from the environment
+ * @param {boolean} noRecycleBin If true, the VM is not added to the recycle bin
  * @return true on success or false otherwise
  */
-exports.deleteVM = async (name, project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CONSTANTS.env.org()) => {
+exports.deleteVM = async (name, project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CONSTANTS.env.org(), noRecycleBin=false) => {
     if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {_logUnauthorized(); return false;}
     project = roleman.getNormalizedProject(project); org = roleman.getNormalizedOrg(org);
 
@@ -548,7 +563,7 @@ exports.deleteVM = async (name, project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CON
 
     const vmid = `${org}_${project}_${name}`;
     const deletionResult = await _db().runCmd("delete from vms where id = ? collate nocase", [vmid]);
-    if (deletionResult) if (!await this.addObjectToRecycleBin(vmid, vm, project, org)) 
+    if (deletionResult && !noRecycleBin) if (!await this.addObjectToRecycleBin(vmid, vm, project, org))
         KLOUD_CONSTANTS.LOGWARN(`Unable to add VM ${name} to the recycle bin.`);
     return deletionResult;
 }
