@@ -229,7 +229,7 @@ CLOUDINIT_USERDATA="$CLOUDINIT_USERDATA"
 ORG="$ORG"
 PROJECT="$PROJECT"
 EOF
-if ! virsh dumpxml $NAME > /kloudust/metadata/$NAME.xml; then exitFailed; fi
+if ! virsh dumpxml --inactive --security-info $NAME > /kloudust/metadata/$NAME.xml; then exitFailed; fi
 
 # this seems to stop cloudinit - we can't really do this - reason was that first
 # reboot doesn't auto restart VM - the solution is to add a wait in reboot command
