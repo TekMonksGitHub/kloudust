@@ -7,6 +7,7 @@
 "cloudadmin": [
     {"id": "addhost", "label": "{{{i18n.AddHost}}}", "logo": "img/addhost.svg"},
     {"id": "addip", "label": "{{{i18n.AddIP}}}", "logo": "img/addip.svg"},
+    {"id": "addhoststorage", "label": "{{{i18n.AddHostStorage}}}", "logo": "img/addhoststorage.svg"},
     {"id": "addimage", "label": "{{{i18n.AddImage}}}", "logo": "img/addimage.svg"},
     {"id": "deleteimage", "label": "{{{i18n.DeleteImage}}}", "logo": "img/deleteimage.svg"},
     {"id": "livemigrate", "label": "{{{i18n.LiveMigrate}}}", "logo": "img/migratevm.svg"},
@@ -22,6 +23,7 @@
 "en": {
     "AddHost": "Add host",
     "AddIP": "Add ip",
+    "AddHostStorage": "Add shared storage",
     "AddImage": "Add image",
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
@@ -31,6 +33,7 @@
 "hi": {
     "AddHost": "Add host",
     "AddIP": "Add ip",
+    "AddHostStorage": "Add shared storage",
     "AddImage": "Add image",
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
@@ -40,6 +43,7 @@
 "ja": {
     "AddHost": "Add host",
     "AddIP": "Add ip",
+    "AddHostStorage": "Add shared storage",
     "AddImage": "Add image",
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
@@ -49,10 +53,11 @@
 "zh": {
     "AddHost": "Add host",
     "AddIP": "Add ip",
+    "AddHostStorage": "Add shared storage",
     "AddImage": "Add image",
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
     "CustomCmd": "Admin command"
 }
 }
-}
+}

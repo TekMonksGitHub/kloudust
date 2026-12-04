@@ -6,7 +6,13 @@ function exitFailed() {
 }
 
 printf "Cloning VM {1} to {2}\n"
-if ! sudo virt-clone --original {1} --auto-clone --name {2}; then exitFailed; fi
+FILES=""
+for F in `sudo virsh domblklist {1} --details | awk '$2=="disk" && $4!="-" {print $4}'`; do
+    B=`basename $F`
+    if [[ $B == {1}.* ]] || [[ $B == {1}_* ]]; then B={2}${B#{1}}; else B={2}_$B; fi
+    FILES="$FILES --file `dirname $F`/$B"
+done
+if ! sudo virt-clone --original {1} --auto-clone $FILES --name {2}; then exitFailed; fi
 
 printf "\n\nResetting clone identity\n"
 if ! sudo virt-sysprep --domain {2} --hostname "{3}" \
