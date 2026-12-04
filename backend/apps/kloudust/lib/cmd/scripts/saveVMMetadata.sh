@@ -13,7 +13,7 @@ function diskSizeGB() {
     echo $((${BYTES:-0}/1073741824))
 }
 
-XML=`virsh dumpxml --inactive $NAME`
+XML=`virsh dumpxml --inactive --security-info $NAME`
 if [ -z "$XML" ]; then echo "Error: unable to read the config of VM $NAME."; echo Failed; exit 1; fi
 echo "$XML" > $META.xml
 
