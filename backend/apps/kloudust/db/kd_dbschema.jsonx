@@ -38,7 +38,7 @@
         timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)), \
         org varchar default '*', projectid varchar default '*')",
 
-    // shared storage (NAS) mounted at /kloudust/shared on a host, all hosts mount the same storage
+    // shared storage (NAS or SAN) mounted at /kloudust/shared on a host, all hosts mount the same storage
     "CREATE TABLE hoststorage(hostname varchar not null primary key, type varchar not null, \
         address varchar not null, path varchar not null, userid varchar, password varchar, \
         nodenum integer, nodename varchar, \

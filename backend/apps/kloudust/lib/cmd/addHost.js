@@ -35,7 +35,7 @@ module.exports.exec = async function(params) {
     if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {params.consoleHandlers.LOGUNAUTH(); return CMD_CONSTANTS.FALSE_RESULT();}
 
     const [hostname, hostip, ostype, adminid, adminpass, hostsshkey, oldsshport_raw, cores, memory, disk, netspeed, 
-        processor, processorarchitecture, sockets, nochangepassword="", encrypt_inter_host_traffic=false, nastype, nasaddress, naspath, nasuser, naspass] = [...params];
+        processor, processorarchitecture, sockets, nochangepassword="", encrypt_inter_host_traffic=false, storagetype, storageaddress, storagepath, storageuser, storagepass] = [...params];
     const oldsshport = oldsshport_raw && oldsshport_raw.trim() != "" ? oldsshport_raw : 22;
     const newsshport = Math.floor(Math.random() * (KLOUD_CONSTANTS.CONF.SSH_RANGE.MAX - KLOUD_CONSTANTS.CONF.SSH_RANGE.MIN + 1) + KLOUD_CONSTANTS.CONF.SSH_RANGE.MIN);
 
@@ -52,8 +52,8 @@ module.exports.exec = async function(params) {
         const error = "INTER_HOST_TRAFFIC_PSK must be configured before enabling inter-host traffic encryption.";
         params.consoleHandlers.LOGERROR(error); return CMD_CONSTANTS.FALSE_RESULT(error);
     }
-    const storage = nastype && !["", "none"].includes(nastype.trim().toLowerCase()) ? 
-        addHostStorage.normalizeStorage(nastype, nasaddress, naspath, nasuser, naspass) : null;
+    const storage = storagetype && !["", "none"].includes(storagetype.trim().toLowerCase()) ? 
+        addHostStorage.normalizeStorage(storagetype, storageaddress, storagepath, storageuser, storagepass) : null;
     const storageError = storage ? addHostStorage.validateStorage(storage) : undefined;
     if (storageError) {params.consoleHandlers.LOGERROR(storageError); return CMD_CONSTANTS.FALSE_RESULT(storageError);}
 

@@ -4,23 +4,23 @@
     "type": "kloudust_cmdline",
     "kloudust_cmdline_params": [
         "hostname",
-        "nastype",
-        "nasaddress",
-        "naspath",
-        "nasuser",
-        "naspass"
+        "storagetype",
+        "storageaddress",
+        "storagepath",
+        "storageuser",
+        "storagepass"
     ],
     "title": "{{{i18n.AddStorageTitle}}}",
     "i18n": {
         "en": {
             "AddStorageTitle": "Add shared storage",
-            "AddStorageDescription": "Mount the cloud's shared storage (NAS) on a host. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime. All hosts must use the same storage.",
+            "AddStorageDescription": "Mount the cloud's shared storage (NAS or SAN) on a host. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime. All hosts must use the same storage.",
             "Hostname": "Cloud name of the host",
-            "NASType": "Storage type",
-            "NASAddress": "Shared storage server IP or DNS",
-            "NASPath": "NFS export path, CIFS share name or iSCSI target IQN",
-            "NASUser": "CIFS user ID or iSCSI CHAP user ID",
-            "NASPassword": "CIFS or iSCSI CHAP password",
+            "StorageType": "Storage type",
+            "StorageAddress": "Shared storage server IP or DNS",
+            "StoragePath": "NFS export path, CIFS share name or iSCSI target IQN",
+            "StorageUser": "CIFS user ID or iSCSI CHAP user ID",
+            "StoragePassword": "CIFS or iSCSI CHAP password",
             "AddStorageSubmitLabel": "Add",
             "FieldValidationErrorGeneric": "Validation error",
             "Advanced": "Optional",
@@ -28,13 +28,13 @@
         },
         "hi": {
             "AddStorageTitle": "Add shared storage",
-            "AddStorageDescription": "Mount the cloud's shared storage (NAS) on a host. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime. All hosts must use the same storage.",
+            "AddStorageDescription": "Mount the cloud's shared storage (NAS or SAN) on a host. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime. All hosts must use the same storage.",
             "Hostname": "Cloud name of the host",
-            "NASType": "Storage type",
-            "NASAddress": "Shared storage server IP or DNS",
-            "NASPath": "NFS export path, CIFS share name or iSCSI target IQN",
-            "NASUser": "CIFS user ID or iSCSI CHAP user ID",
-            "NASPassword": "CIFS or iSCSI CHAP password",
+            "StorageType": "Storage type",
+            "StorageAddress": "Shared storage server IP or DNS",
+            "StoragePath": "NFS export path, CIFS share name or iSCSI target IQN",
+            "StorageUser": "CIFS user ID or iSCSI CHAP user ID",
+            "StoragePassword": "CIFS or iSCSI CHAP password",
             "AddStorageSubmitLabel": "Add",
             "FieldValidationErrorGeneric": "Validation error",
             "Advanced": "Optional",
@@ -42,13 +42,13 @@
         },
         "ja": {
             "AddStorageTitle": "Add shared storage",
-            "AddStorageDescription": "Mount the cloud's shared storage (NAS) on a host. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime. All hosts must use the same storage.",
+            "AddStorageDescription": "Mount the cloud's shared storage (NAS or SAN) on a host. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime. All hosts must use the same storage.",
             "Hostname": "Cloud name of the host",
-            "NASType": "Storage type",
-            "NASAddress": "Shared storage server IP or DNS",
-            "NASPath": "NFS export path, CIFS share name or iSCSI target IQN",
-            "NASUser": "CIFS user ID or iSCSI CHAP user ID",
-            "NASPassword": "CIFS or iSCSI CHAP password",
+            "StorageType": "Storage type",
+            "StorageAddress": "Shared storage server IP or DNS",
+            "StoragePath": "NFS export path, CIFS share name or iSCSI target IQN",
+            "StorageUser": "CIFS user ID or iSCSI CHAP user ID",
+            "StoragePassword": "CIFS or iSCSI CHAP password",
             "AddStorageSubmitLabel": "Add",
             "FieldValidationErrorGeneric": "Validation error",
             "Advanced": "Optional",
@@ -56,13 +56,13 @@
         },
         "zh": {
             "AddStorageTitle": "Add shared storage",
-            "AddStorageDescription": "Mount the cloud's shared storage (NAS) on a host. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime. All hosts must use the same storage.",
+            "AddStorageDescription": "Mount the cloud's shared storage (NAS or SAN) on a host. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime. All hosts must use the same storage.",
             "Hostname": "Cloud name of the host",
-            "NASType": "Storage type",
-            "NASAddress": "Shared storage server IP or DNS",
-            "NASPath": "NFS export path, CIFS share name or iSCSI target IQN",
-            "NASUser": "CIFS user ID or iSCSI CHAP user ID",
-            "NASPassword": "CIFS or iSCSI CHAP password",
+            "StorageType": "Storage type",
+            "StorageAddress": "Shared storage server IP or DNS",
+            "StoragePath": "NFS export path, CIFS share name or iSCSI target IQN",
+            "StorageUser": "CIFS user ID or iSCSI CHAP user ID",
+            "StoragePassword": "CIFS or iSCSI CHAP password",
             "AddStorageSubmitLabel": "Add",
             "FieldValidationErrorGeneric": "Validation error",
             "Advanced": "Optional",
@@ -82,10 +82,10 @@
                 "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"
             },
             {
-                "id": "nastype",
+                "id": "storagetype",
                 "multioption": true,
                 "type": "select",
-                "label": "{{{i18n.NASType}}}",
+                "label": "{{{i18n.StorageType}}}",
                 "options": [
                     {
                         "value": "nfs",
@@ -102,17 +102,17 @@
                 ]
             },
             {
-                "id": "nasaddress",
+                "id": "storageaddress",
                 "type": "text",
-                "placeholder": "{{{i18n.NASAddress}}}",
+                "placeholder": "{{{i18n.StorageAddress}}}",
                 "required": true,
                 "pattern": "\\s*[A-Za-z0-9\\.\\-]+\\s*",
                 "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"
             },
             {
-                "id": "naspath",
+                "id": "storagepath",
                 "type": "text",
-                "placeholder": "{{{i18n.NASPath}}}",
+                "placeholder": "{{{i18n.StoragePath}}}",
                 "required": true,
                 "pattern": "\\s*[A-Za-z0-9\\._/:\\-]+\\s*",
                 "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"
@@ -121,15 +121,15 @@
         "optional_label": "{{{i18n.Advanced}}}",
         "optional_fields": [
             {
-                "id": "nasuser",
+                "id": "storageuser",
                 "type": "text",
-                "placeholder": "{{{i18n.NASUser}}}",
+                "placeholder": "{{{i18n.StorageUser}}}",
                 "pattern": "\\s*[A-Za-z0-9\\._@\\-]+\\s*"
             },
             {
-                "id": "naspass",
+                "id": "storagepass",
                 "type": "password",
-                "placeholder": "{{{i18n.NASPassword}}}"
+                "placeholder": "{{{i18n.StoragePassword}}}"
             }
         ],
         "submitlabel": "{{{i18n.AddStorageSubmitLabel}}}"

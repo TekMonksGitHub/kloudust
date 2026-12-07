@@ -87,7 +87,7 @@ exports.deleteHostFromDB = async (hostname) => {
 }
 
 /**
- * Adds or replaces the shared storage (NAS) entry for the given host. Only cloud admin can do this.
+ * Adds or replaces the shared storage (NAS or SAN) entry for the given host. Only cloud admin can do this.
  * @param {string} hostname The hostname
  * @param {string} type The storage type - nfs, cifs or iscsi
  * @param {string} address The storage server IP or DNS
@@ -121,7 +121,7 @@ exports.getISCSIStorageNodes = async _ => {
 }
 
 /**
- * Returns the shared storage (NAS) entry for the given host.
+ * Returns the shared storage (NAS or SAN) entry for the given host.
  * @param {string} hostname The hostname
  * @return {hostname, type, address, path, userid, password} or null if the host has no shared storage
  */
