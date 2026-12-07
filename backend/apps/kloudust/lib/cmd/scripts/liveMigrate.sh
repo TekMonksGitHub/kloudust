@@ -106,7 +106,7 @@ if [ "$SHARED_STORAGE" != "true" ]; then    # on shared storage it is the same f
 fi
 
 echo Dumping fresh VM XML on destination
-if ! remoteSSH "virsh dumpxml $DOMAIN > /kloudust/metadata/$DOMAIN.xml"; then
+if ! remoteSSH "virsh dumpxml --inactive --security-info $DOMAIN > /kloudust/metadata/$DOMAIN.xml"; then
     exitFailed "Unable to create VM XML on destination."
 fi
 
