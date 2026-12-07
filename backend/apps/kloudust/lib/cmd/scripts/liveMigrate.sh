@@ -89,7 +89,7 @@ if ! remoteSCPTo "/kloudust/metadata/$DOMAIN.metadata" "$HOSTTOID@$HOSTTO:/kloud
 fi
 
 echo Dumping fresh VM XML on destination
-if ! remoteSSH "virsh dumpxml $DOMAIN > /kloudust/metadata/$DOMAIN.xml"; then
+if ! remoteSSH "virsh dumpxml --inactive --security-info $DOMAIN > /kloudust/metadata/$DOMAIN.xml"; then
     exitFailed "Unable to create VM XML on destination."
 fi
 
