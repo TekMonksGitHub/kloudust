@@ -8,9 +8,10 @@
  *
  * The chains below are ordered oldest to newest and each entry is a superset of
  * the entries before it, so a higher index can always run a lower index model.
- * Models which break the chain (Opteron_G*, Cooperlake, client only and E-core
- * parts) are left out on purpose, such hosts simply pick the best chain entry
- * they can run.
+ * Models which break the chain (Opteron_G2-G5, Cooperlake, DiamondRapids,
+ * client-only and E-core parts) are left out on purpose, such hosts simply
+ * pick the best chain entry they can run. The non-IBRS Westmere and SandyBridge
+ * models are also excluded because they drop spec-ctrl from the preceding model.
  *
  * (C) 2026 TekMonks. All rights reserved.
  * License: See enclosed LICENSE file.
@@ -21,10 +22,10 @@ const {xforge} = require(`${KLOUD_CONSTANTS.THIRD_PARTY_DIR}/xforge/xforge`);
 const CMD_CONSTANTS = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/cmdconstants.js`);
 
 const CPU_MODEL_CHAINS = {
-    intel: ["Nehalem-IBRS", "Westmere-IBRS", "SandyBridge-IBRS", "IvyBridge-IBRS", "Haswell-noTSX-IBRS",
-        "Broadwell-noTSX-IBRS", "Skylake-Client-noTSX-IBRS", "Skylake-Server-noTSX-IBRS", "Cascadelake-Server-noTSX",
-        "Icelake-Server-noTSX", "SapphireRapids", "GraniteRapids"],
-    amd: ["EPYC-IBPB", "EPYC-Rome", "EPYC-Milan", "EPYC-Genoa", "EPYC-Turin"]
+    intel: ["Conroe", "Penryn", "Nehalem", "Nehalem-IBRS", "Westmere-IBRS", "SandyBridge-IBRS", "IvyBridge-IBRS", 
+        "Haswell-noTSX-IBRS", "Broadwell-noTSX-IBRS", "Skylake-Client-noTSX-IBRS", "Skylake-Server-noTSX-IBRS", 
+        "Cascadelake-Server-noTSX", "Icelake-Server-noTSX", "SapphireRapids", "GraniteRapids"],
+    amd: ["Opteron_G1", "EPYC-IBPB", "EPYC-Rome", "EPYC-Milan", "EPYC-Genoa", "EPYC-Turin"]
 };
 
 exports.HOST_MODEL = "host-model";              // x86 host with no usable chain model
