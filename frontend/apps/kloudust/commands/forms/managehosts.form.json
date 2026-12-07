@@ -20,7 +20,7 @@
         "rolelist": {
             "*": [
                 {"id": "hostvms", "label": "{{{i18n.HOSTSVMs}}}", "logo": "img/hostvms.svg"},
-                {"id": "hostcommand", "label": "{{{i18n.HOSTSConsole}}}", "logo": "img/console.svg"},
+                {"id": "hostconsole", "label": "{{{i18n.HOSTSConsole}}}", "logo": "img/console.svg"},
                 {"id": "livemigrate", "label": "{{{i18n.HOSTSMigrateVM}}}", "logo": "img/migratehostvm.svg"},
                 {"id": "reboothost", "label": "{{{i18n.HOSTSReboot}}}", "logo": "img/poweropvm.svg"},
                 {"id": "evicthost", "label": "{{{i18n.HOSTSEvict}}}", "logo": "img/evictHost.svg"},
@@ -39,7 +39,7 @@
         "const tabledef = arguments[0];",
         "const hostsResult = await cmdmanager.kdcmd('listHosts', [], {}, undefined, true);",
         "const selected = () => APP_CONSTANTS.ENV._hosts_form_data;",
-        "APP_CONSTANTS.ENV._hostsConsole = () => { APP_CONSTANTS.ENV._hostcommand_hostname = selected().hostname; monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager.cmdClicked('hostcommand'); };",
+        "APP_CONSTANTS.ENV._hostsConsole = () => { APP_CONSTANTS.ENV._hostconsole_hostname = selected().hostname; monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager.cmdClicked('hostconsole'); };",
         "APP_CONSTANTS.ENV._hostsListVMs = () => { APP_CONSTANTS.ENV._hostvms_hostname = selected().hostname; monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager.cmdClicked('hostvms'); };",
         "APP_CONSTANTS.ENV._hostsMigrateVM = () => { APP_CONSTANTS.ENV._livemigrate_source_host = selected().hostname; monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager.cmdClicked('livemigrate'); };",
         "APP_CONSTANTS.ENV._hostsReboot = () => { APP_CONSTANTS.ENV._reboothost_hostname = selected().hostname; monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager.cmdClicked('reboothost'); };",
@@ -47,7 +47,7 @@
         "APP_CONSTANTS.ENV._hostsDelete = () => { APP_CONSTANTS.ENV._deletehost_hostname = selected().hostname; monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager.cmdClicked('deletehost'); };",
         "const modIconList = await import(`${APP_CONSTANTS.FORM_MODULES_PATH}/iconlist.mjs`);",
         "const html = (await modIconList.iconlist.getHTML(tabledef.popupform, monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager))",
-        "   .replace(\"window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].iconlist.cmdClicked('hostcommand')\", 'APP_CONSTANTS.ENV._hostsConsole()')",
+        "   .replace(\"window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].iconlist.cmdClicked('hostconsole')\", 'APP_CONSTANTS.ENV._hostsConsole()')",
         "   .replace(\"window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].iconlist.cmdClicked('hostvms')\", 'APP_CONSTANTS.ENV._hostsListVMs()')",
         "   .replace(\"window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].iconlist.cmdClicked('livemigrate')\", 'APP_CONSTANTS.ENV._hostsMigrateVM()')",
         "   .replace(\"window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].iconlist.cmdClicked('reboothost')\", 'APP_CONSTANTS.ENV._hostsReboot()')",

@@ -10,7 +10,8 @@
     {"id": "addimage", "label": "{{{i18n.AddImage}}}", "logo": "img/addimage.svg"},
     {"id": "deleteimage", "label": "{{{i18n.DeleteImage}}}", "logo": "img/deleteimage.svg"},
     {"id": "livemigrate", "label": "{{{i18n.LiveMigrate}}}", "logo": "img/migratevm.svg"},
-    {"id": "customcmd", "label": "{{{i18n.CustomCmd}}}", "logo": "img/customcmd.svg"},
+    {"id": "hostconsole", "label": "{{{i18n.HostConsole}}}", "logo": "img/hostconsole.svg"},
+    {"id": "sqlconsole", "label": "{{{i18n.SQLConsole}}}", "logo": "img/sqlconsole.svg"},
     {"id": "managehosts", "label": "{{{i18n.ManageHosts}}}", "logo": "img/hosts.svg"}
 ],
 "orgadmin": [
@@ -26,7 +27,8 @@
     "AddImage": "Add image",
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
-    "CustomCmd": "Admin command",
+    "HostConsole": "Host console",
+    "SQLConsole": "SQL console",
     "ManageHosts": "Manage Hosts"
 },
 
@@ -36,7 +38,8 @@
     "AddImage": "Add image",
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
-    "CustomCmd": "Admin command",
+    "HostConsole": "Host console",
+    "SQLConsole": "SQL console",
     "ManageHosts": "Manage Hosts"
 },
 
@@ -46,7 +49,8 @@
     "AddImage": "Add image",
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
-    "CustomCmd": "Admin command",
+    "HostConsole": "Host console",
+    "SQLConsole": "SQL console",
     "ManageHosts": "Manage Hosts"
 },
 
@@ -56,7 +60,8 @@
     "AddImage": "Add image",
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
-    "CustomCmd": "Admin command",
+    "HostConsole": "Host console",
+    "SQLConsole": "SQL console",
     "ManageHosts": "Manage Hosts"
 }
 }
