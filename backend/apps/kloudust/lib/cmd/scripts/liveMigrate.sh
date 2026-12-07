@@ -130,8 +130,5 @@ if [ "$FIREWALL_SCRIPT" = "1" ]; then
     fi
 fi
 
-# On shared storage liveMigrate.js does not run deleteVM on this host (it would recycle the shared disks), clean up here
-if [ "$SHARED_STORAGE" == "true" ]; then rm -f /kloudust/system/firewall/fw_${DOMAIN}_*.sh; fi
-
 printf "\n\nVM migrated successfully\n"
 exit 0
