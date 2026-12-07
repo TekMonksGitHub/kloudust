@@ -4,12 +4,16 @@
  * Params - 0 - VM Name, 1 - Operation - start, stop, reboot, 
  *  forcestop, autostart, noautostart, pause, resume, hardboot
  * 
+ * Before every start the VM's CPU model is checked against the host and switched
+ * to the host's CPU model family if it can't run there (eg after a cold migration).
+ * 
  * (C) 2020 TekMonks. All rights reserved.
  * License: See enclosed LICENSE file.
  */
 
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
 const createVM = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/createVM.js`);
+const cpumodels = require(`${KLOUD_CONSTANTS.LIBDIR}/cpumodels.js`);
 const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
 const {xforge} = require(`${KLOUD_CONSTANTS.THIRD_PARTY_DIR}/xforge/xforge`);
 const CMD_CONSTANTS = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/cmdconstants.js`);
@@ -41,6 +45,7 @@ module.exports.exec = async function(params) {
     
     const hostInfo = await dbAbstractor.getHostEntry(vm.hostname); 
     if (!hostInfo) {params.consoleHandlers.LOGERROR("Bad hostname or host not found"); return CMD_CONSTANTS.FALSE_RESULT();}
+    const hostCPUModel = await cpumodels.getHostCPUModel(hostInfo, params.consoleHandlers);
 
     const xforgeArgs = {
         colors: KLOUD_CONSTANTS.COLORED_OUT, 
@@ -49,7 +54,7 @@ module.exports.exec = async function(params) {
         other: [
             hostInfo.hostaddress, hostInfo.rootid, hostInfo.rootpw, hostInfo.hostkey, hostInfo.port,
             `${KLOUD_CONSTANTS.LIBDIR}/cmd/scripts/powerOpVM.sh`,
-            vm_name, POWER_OP_PARAMS_MAP[power_op]
+            vm_name, POWER_OP_PARAMS_MAP[power_op], hostCPUModel
         ] 
     }
 
