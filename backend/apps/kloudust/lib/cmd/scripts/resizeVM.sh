@@ -35,8 +35,7 @@ function testDiskNameProvided() {
 
 function nextFreeDevice() {
     local XML=`virsh dumpxml $NAME`
-    # VMs that were running when the host moved to shared storage run from /kloudust/shared/disks until restarted
-    local PREFIX=`echo "$XML" | grep -Pzo "<disk(.|\n)*?/kloudust/(shared/)?disks(.|\n)*?</disk>" | tr '\0' '\n' | grep -oP "<target.*?dev='\K[a-z][a-z]" | head -n1`
+    local PREFIX=`echo "$XML" | grep -Pzo "<disk(.|\n)*?/disks/(.|\n)*?</disk>" | tr '\0' '\n' | grep -oP "<target.*?dev='\K[a-z][a-z]" | head -n1`
     local USED=`echo "$XML" | grep -Pzo "<disk(.|\n)*?</disk>" | tr '\0' '\n' | grep -oP "<target.*?dev='\K\w+"`
     if [ -z "$PREFIX" ]; then return; fi
     for L in {a..z}; do grep -qx "$PREFIX$L" <<< "$USED" || { echo "$PREFIX$L"; return; }; done

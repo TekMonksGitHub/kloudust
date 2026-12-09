@@ -35,8 +35,7 @@ fi
 
 printf "WARNING!! VM $NAME will be deleted permanently at the end of this operation.\n"
 
-# VMs that were running when the host moved to shared storage run from /kloudust/shared/disks until restarted
-VM_DISKS=(`virsh dumpxml $NAME | grep -oP "source\sfile=\s*'\K\/kloudust\/(shared\/)?disks\/$NAME.+?(?=')"`)
+VM_DISKS=(`virsh dumpxml --inactive $NAME | grep -oP "source\sfile=\s*'\K\/kloudust\/disks\/$NAME.+?(?=')"`)
 if [ -z $VM_DISKS ]; then
     echo Error!! Unable to find VM disk. 
     exitFailed
