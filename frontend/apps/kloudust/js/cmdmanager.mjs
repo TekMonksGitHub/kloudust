@@ -14,6 +14,16 @@ const REGISTERED_COMMANDS = {}, KLOUDUST_CMDLINE = "kloudust_cmdline", AUTOMATIO
     TABLE_DISPLAY = "table_display", apiman = $$.libapimanager;
 
 const cmd_stack = [];
+const COMPONENT_RENDERED_TOPIC = "__org_monkshu_component_rendered", pendingComponentRenders = new Map();
+let formOpening = false;
+
+blackboard.registerListener(COMPONENT_RENDERED_TOPIC, componentNameAndID => {
+    const waiters = pendingComponentRenders.get(componentNameAndID);
+    if (waiters) {
+        pendingComponentRenders.delete(componentNameAndID);
+        for (const resolve of waiters) resolve();
+    }
+});
 
 /**
  * Registers the given command object.
@@ -32,14 +42,49 @@ function registerCommand(cmdObject) {
  * @returns The command output
  */
 async function cmdClicked(id) {
+    if (formOpening) return;
     const command = REGISTERED_COMMANDS[id]; if (!command) {LOG.error(`Commands ${id} not found.`); return;}
 
+    const main = monkshu_env.apps[APP_CONSTANTS.APP_NAME].main;
+    let loadingShown = false, renderWait;
+    formOpening = true;
     try {
+        loadingShown = main.showFormLoading();
         const formJSON = await $$.requireJSON(`${APP_CONSTANTS.FORMS_PATH}/${id}.form.json`, APP_CONSTANTS.INSECURE_DEVELOPMENT_MODE?true:undefined);
         const html = await _getFormHTML(formJSON);
-        monkshu_env.apps[APP_CONSTANTS.APP_NAME].main.showContent(html, true);
+        const formType = formJSON.type.toLowerCase();
+        const componentName = formType == KLOUDUST_CMDLINE || formType == AUTOMATION_CMDLINE ? "form-runner" :
+            formType == TABLE_DISPLAY ? "table-list" : null;
+        if (componentName) renderWait = _waitForComponentRendered(`${componentName}#${formJSON.id}`);
+        main.showContent(html, true);
         if (!cmd_stack.length) cmd_stack.push(id); else if (cmd_stack[cmd_stack.length-1] != id) cmd_stack.push(id);
+        if (renderWait) await renderWait.promise;
+        else await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     } catch (err) {LOG.error(`Error loading command files for ${id}: ${err}`); return;}
+    finally {
+        if(renderWait) renderWait.cancel();
+        if (loadingShown) main.hideFormLoading();
+        formOpening = false;
+    }
+}
+
+function _waitForComponentRendered(componentNameAndID) {
+    let resolve;
+    const promise = new Promise(done => {resolve = done;});
+    const waiters = pendingComponentRenders.get(componentNameAndID)||[];
+    waiters.push(resolve);
+    pendingComponentRenders.set(componentNameAndID, waiters);
+
+    return {
+        promise,
+        cancel: () => {
+            const currentWaiters = pendingComponentRenders.get(componentNameAndID);
+            if (!currentWaiters) return;
+            const index = currentWaiters.indexOf(resolve);
+            if (index >= 0) currentWaiters.splice(index, 1);
+            if (!currentWaiters.length) pendingComponentRenders.delete(componentNameAndID);
+        }
+    };
 }
 
 function closeForm() {

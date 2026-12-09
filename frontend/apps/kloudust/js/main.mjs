@@ -10,7 +10,41 @@ import {cmdmanager as cmdman} from "./cmdmanager.mjs";
 const LEFTBAR_COMMANDS = `${APP_CONSTANTS.FORMS_PATH}/main_leftbar.json`, 
     MAIN_COMMANDS = `${APP_CONSTANTS.FORMS_PATH}/main_content.json`;
 
-let _hostingDiv, _initialContentTemplate, _closingClass, _animationWait;
+let _hostingDiv, _initialContentTemplate, _closingClass, _animationWait, _formLoadingOverlay, _formLoadingVisible = false;
+
+function showFormLoading() {
+    if (!_hostingDiv) {
+        LOG.error("Cannot show form loading indicator before the content area is registered.");
+        return false;
+    }
+
+    if (!_formLoadingOverlay) {
+        _formLoadingOverlay = document.createElement("div");
+        _formLoadingOverlay.setAttribute("role", "status");
+        _formLoadingOverlay.setAttribute("aria-label", "Loading form");
+        _formLoadingOverlay.style.cssText = "position:absolute;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:transparent;pointer-events:none";
+        const loadingImage = document.createElement("img");
+        loadingImage.src = `${APP_CONSTANTS.APP_PATH}/img/apiWaitLoader.svg`;
+        loadingImage.alt = "Loading";
+        loadingImage.style.cssText = "width:64px;height:64px";
+        _formLoadingOverlay.appendChild(loadingImage);
+    }
+
+    _formLoadingVisible = true;
+    if (_formLoadingOverlay.parentElement != _hostingDiv) _hostingDiv.appendChild(_formLoadingOverlay);
+    _formLoadingOverlay.style.display = "flex";
+    return true;
+}
+
+function hideFormLoading() {
+    if (!_formLoadingVisible) {
+        LOG.error("Form loading indicator was hidden without a matching show.");
+        return;
+    }
+
+    _formLoadingVisible = false;
+    _formLoadingOverlay.style.display = "none";
+}
 
 /**
  * Registers the hosting DIV which will host all content
@@ -38,6 +72,7 @@ function showContent(contentNode, disableAnimation=false) {
         const content = contentNode ? (typeof contentNode === "string" ? _getHTMLNodesToInsert(contentNode) : contentNode) : 
             _initialContentTemplate.content.cloneNode(true);
         _hostingDiv.appendChild(content);
+        if (_formLoadingVisible && _formLoadingOverlay) _hostingDiv.appendChild(_formLoadingOverlay);
         if (_closingClass && (!disableAnimation)) _hostingDiv.classList.remove(_closingClass);
     }
     if (_animationWait && (!disableAnimation)) setTimeout(_refreshWithNewContent, _animationWait); else _refreshWithNewContent();
@@ -81,4 +116,5 @@ function _getHTMLNodesToInsert(htmlContent) {
 }
 
 export const main = {interceptPageLoadData, registerHostingDivAndInitialContentTemplate, showContent,
-    cmdClicked: (_element, id) => cmdman.cmdClicked(id), hideOpenContent, activeProjectChanged};
+    cmdClicked: (_element, id) => cmdman.cmdClicked(id), hideOpenContent, activeProjectChanged,
+    showFormLoading, hideFormLoading};
