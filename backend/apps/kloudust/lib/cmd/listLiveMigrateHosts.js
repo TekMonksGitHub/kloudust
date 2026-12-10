@@ -24,7 +24,7 @@ module.exports.exec = async function(params) {
         return CMD_CONSTANTS.FALSE_RESULT("Missing VM name");
     }
 
-    const results = await liveMigrateHostHelper.getCompatibleHostsForLiveMigration(vm_name_raw);
+    const results = await liveMigrateHostHelper.getCompatibleHostsForLiveMigration(vm_name_raw, params.consoleHandlers);
     if (!results.result) {
         params.consoleHandlers.LOGERROR(results.error || "Unable to locate compatible live migration hosts");
         return CMD_CONSTANTS.FALSE_RESULT(results.error || "Unable to locate compatible live migration hosts");
@@ -34,5 +34,5 @@ module.exports.exec = async function(params) {
     params.consoleHandlers.LOGINFO(out);
 
     return {result: true, err: "",stderr: "", out, stdout: out, resources: results.hosts, hosts: results.hosts, 
-        sourceHost: results.sourceHost?.hostname, sourceVendor: results.sourceVendor};
+        sourceHost: results.sourceHost?.hostname, sourceVendor: results.sourceVendor, sourceCPUModel: results.sourceCPUModel};
 }

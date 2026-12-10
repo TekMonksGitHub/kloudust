@@ -1,15 +1,18 @@
 /**
  * liveMigrateHostHelper.js - Finds compatible destination hosts for live migration.
- * Uses the generic available-host chooser first, then applies live-migration-specific filters.
+ * Uses the generic available-host chooser first, then applies live-migration-specific filters:
+ * the target must be the same CPU vendor with the same or a higher CPU model family than the
+ * source host, see cpumodels.js.
  * 
  * (C) 2026 TekMonks. All rights reserved.
  * License: See enclosed LICENSE file.
  */
 
 const createVM = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/createVM.js`);
+const cpumodels = require(`${KLOUD_CONSTANTS.LIBDIR}/cpumodels.js`);
 const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
 
-exports.getCompatibleHostsForLiveMigration = async function(vm_name_raw) {
+exports.getCompatibleHostsForLiveMigration = async function(vm_name_raw, consoleHandlers) {
     const vm_name = createVM.resolveVMName(vm_name_raw);
     const vm = await dbAbstractor.getVM(vm_name);
     if (!vm) return {result: false, error: "Bad VM name or VM not found"};
@@ -17,8 +20,9 @@ exports.getCompatibleHostsForLiveMigration = async function(vm_name_raw) {
     const sourceHost = await dbAbstractor.getHostEntry(vm.hostname);
     if (!sourceHost) return {result: false, error: "Bad hostname for the VM or host not found"};
 
-    const sourceVendor = _getProcessorVendor(sourceHost.processor);
+    const sourceVendor = cpumodels.getVendor(sourceHost.processor);
     if (!sourceVendor) return {result: false, error: `Unknown CPU vendor for source host ${sourceHost.hostname}`};
+    const sourceCPUModel = await cpumodels.getHostCPUModel(sourceHost, consoleHandlers);
 
     const availableHosts = await dbAbstractor.getAvailableHosts(vm.cpus, vm.memory, vm.disk, vm.arch, {
         cpu_factor: KLOUD_CONSTANTS.CONF.VCPU_TO_PHYSICAL_CPU_FACTOR,
@@ -33,8 +37,9 @@ exports.getCompatibleHostsForLiveMigration = async function(vm_name_raw) {
         const hostInfo = await dbAbstractor.getHostEntry(availableHost.hostname);
         if (!hostInfo) continue;
 
-        const targetVendor = _getProcessorVendor(hostInfo.processor);
-        if (targetVendor != sourceVendor) continue;
+        if (cpumodels.getVendor(hostInfo.processor) != sourceVendor) continue;   // skip the SSH backfill for other vendors
+        await cpumodels.getHostCPUModel(hostInfo, consoleHandlers);
+        if (!cpumodels.canLiveMigrate(sourceHost, hostInfo)) continue;
 
         compatibleHosts.push({
             ...hostInfo,
@@ -44,14 +49,5 @@ exports.getCompatibleHostsForLiveMigration = async function(vm_name_raw) {
         });
     }
 
-    return {result: true, vm, sourceHost, sourceVendor, hosts: compatibleHosts};
-}
-
-function _getProcessorVendor(processor="") {
-    const processor_lc = processor.toLowerCase();
-
-    if (processor_lc.includes("intel") || processor_lc.includes("genuineintel")) return "intel";
-    if (processor_lc.includes("amd") || processor_lc.includes("authenticamd")) return "amd";
-
-    return "";
+    return {result: true, vm, sourceHost, sourceVendor, sourceCPUModel, hosts: compatibleHosts};
 }

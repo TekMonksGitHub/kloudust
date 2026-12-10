@@ -40,7 +40,7 @@ module.exports.exec = async function(params) {
     const hostToInfo = await dbAbstractor.getHostEntry(hostToName); 
     if (!hostToInfo) {params.consoleHandlers.LOGERROR("Bad hostname for host to."); return CMD_CONSTANTS.FALSE_RESULT();}
 
-    const compatibleHostsResult = await liveMigrateHostHelper.getCompatibleHostsForLiveMigration(vm_name_raw);
+    const compatibleHostsResult = await liveMigrateHostHelper.getCompatibleHostsForLiveMigration(vm_name_raw, params.consoleHandlers);
     if (!compatibleHostsResult.result) {
         params.consoleHandlers.LOGERROR(compatibleHostsResult.error || "Unable to locate compatible hosts for live migration");
         return CMD_CONSTANTS.FALSE_RESULT(compatibleHostsResult.error || "Unable to locate compatible hosts for live migration");

@@ -37,6 +37,8 @@ function printConfig() {
     ROOTDISKTOTAL=`df -B1 /kloudust | tail -n+2 | tr -s " " | cut -d" " -f2`
     NETSPEED=$((1073741824*$(networkctl status `networkctl | grep routable | grep ether | head -n1 | xargs | cut -d" " -f2` | grep -i speed | xargs | cut -d" " -f2 | cut -d"G" -f1)))
     OSRELEASE=$(printf "$(cat /etc/issue)" | head -n1 | xargs)
+    # CPU models libvirt says this host can run, Kloudust picks the highest family from these
+    CPUMODELS=`sudo virsh domcapabilities --virttype kvm | grep -o "<model usable='yes'[^>]*>[^<]*</model>" | sed -E 's/.*>([^<]+)<\/model>/\1/' | paste -sd, -`
 
 cat <<ENDJSON
 $1
@@ -48,6 +50,8 @@ $1
     "processor": "$PROCESSORMAKER:$PROCESSORNAME:$PROCESSORMODEL:$PROCESSORSPEED",
     "processorarchitecture": "$PROCESSORARCH",
     "sockets": "$SOCKETS",
+    "cpuvendor": "$PROCESSORMAKER",
+    "cpumodels": "$CPUMODELS",
     "ostype": "$OSRELEASE",
     "sshport": "$NEW_SSH_PORT"
 }
