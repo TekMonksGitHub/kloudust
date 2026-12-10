@@ -61,16 +61,33 @@ exports.getHosts = async _ => {
  * @param {string} processor The processor
  * @param {string} processor The processor architecture eg amd64
  * @param {number} sockets The sockets
+ * @param {boolean} encrypt_inter_host_traffic Encrypt inter-host traffic
+ * @param {string} cpumodel The highest CPU model family the host can run, see cpumodels.js
  * @return true on success or false otherwise
  */
 exports.addHostToDB = async (hostname, hostaddress, type, rootid, rootpw, hostkey, port, cores, memory, disk, networkspeed, 
-        processor, processor_architecture, sockets, encrypt_inter_host_traffic=false) => {
+        processor, processor_architecture, sockets, encrypt_inter_host_traffic=false, cpumodel="") => {
     if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {_logUnauthorized(); return false;}
 
     const rootpw_encrypted = crypt.encrypt(rootpw);
-    const query = "replace into hosts(hostname, hostaddress, type, rootid, rootpw, hostkey, port, cores, memory, disk, networkspeed, processor, processorarchitecture, sockets, encryptinterhosttraffic) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+    const query = "replace into hosts(hostname, hostaddress, type, rootid, rootpw, hostkey, port, cores, memory, disk, networkspeed, processor, processorarchitecture, sockets, encryptinterhosttraffic, cpumodel) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
     return await _db().runCmd(query, [hostname, hostaddress, type, rootid, rootpw_encrypted, hostkey, port, cores, memory, 
-        disk, networkspeed, processor, processor_architecture, sockets, encrypt_inter_host_traffic ? 1 : 0]);
+        disk, networkspeed, processor, processor_architecture, sockets, encrypt_inter_host_traffic ? 1 : 0, cpumodel]);
+}
+
+/**
+ * Records the detected CPU model family for a host. Used to backfill hosts added
+ * before CPU models were tracked. Project level lookup access is enough as the
+ * value always comes from detecting the host hardware, never from user input.
+ * @param {string} hostname The hostname
+ * @param {string} cpumodel The CPU model family
+ * @return true on success or false otherwise
+ */
+exports.updateHostCPUModel = async (hostname, cpumodel) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_cloud_resource_for_project)) {_logUnauthorized(); return false; }
+
+    const query = "update hosts set cpumodel = ? where hostname = ? collate nocase";
+    return await _db().runCmd(query, [cpumodel, hostname]);
 }
 
 /**
@@ -1959,7 +1976,15 @@ async function _initMonkshuGlobalAndGetDBModuleAsync() {
     const monkshuDBWrapped = await monkshubridge.initMonkshuGlobalAndGetModuleAsync("db");
     const dbDriverMonkshu = await monkshuDBWrapped.getDBDriver("sqlite", KLOUDUST_MAIN_DBFILE, dbschema);
     const monkshuDBDriverWrapped = kdutils.wrapObjectInNewContext(dbDriverMonkshu, {CONSTANTS, LOG});
-    const db = monkshuDBDriverWrapped; await db.init(); return db;
+    const db = monkshuDBDriverWrapped; await db.init(); 
+    await _addHostCPUModelColumnIfMissing(db); return db;
+}
+
+/** Existing databases predate the hosts.cpumodel column, add it once if missing */
+async function _addHostCPUModelColumnIfMissing(db) {
+    const columns = await db.getQuery("PRAGMA table_info(hosts)", []);
+    for (const column of columns) if (column.name == "cpumodel") return;
+    await db.runCmd("ALTER TABLE hosts ADD COLUMN cpumodel varchar default ''", []);
 }
 
 const _db = _ => KLOUD_CONSTANTS.env.db;

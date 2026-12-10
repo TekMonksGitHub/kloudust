@@ -16,6 +16,7 @@
 
 const vnet = require(`${KLOUD_CONSTANTS.LIBDIR}/vnet.js`);
 const kdutils = require(`${KLOUD_CONSTANTS.LIBDIR}/utils.js`);
+const cpumodels = require(`${KLOUD_CONSTANTS.LIBDIR}/cpumodels.js`);
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
 const deleteVM = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/deleteVM.js`);
 const addVMVnet = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/addVMVnet.js`);
@@ -77,16 +78,8 @@ module.exports.exec = async function(params) {
     const fromCloudImg = imgtype?.toLowerCase().endsWith("iso") ? "false": "true";  // only ISOs are installable disks
     if (!fromCloudImg) params.consoleHandlers.LOGWARN("Not a cloud capable image, VM will probably not work");
 
-    // Detect CPU vendor from host info and set appropriate model arg
-    let cpu_model_arg = "";
-    const processor = (hostInfo.processor || "").toLowerCase();
-    if (processor.includes("intel") || processor.includes("genuineintel")) {
-        cpu_model_arg = "--cpu IvyBridge,match=exact";
-    } else if (processor.includes("amd") || processor.includes("authenticamd")) {
-        cpu_model_arg = "--cpu EPYC-Rome,match=exact";
-    } else {
-        params.consoleHandlers.LOGWARN(`Unknown CPU arch '${arch}', no --cpu flag will be set`);
-    }
+    // Use the CPU model family recorded for the host, it is always one the host can run
+    const cpu_model_arg = cpumodels.getVirtInstallCPUArg(await cpumodels.getHostCPUModel(hostInfo, params.consoleHandlers));
 
     const vmNanoID = kdutils.nanoid("v"), dontCacheImage = orgResource ? true : false;
     const xforgeArgs = {

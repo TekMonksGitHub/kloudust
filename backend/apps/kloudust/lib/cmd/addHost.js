@@ -18,6 +18,7 @@
  * License: See enclosed LICENSE file.
  */
 const cryptoMod = require("crypto");
+const cpumodels = require(`${KLOUD_CONSTANTS.LIBDIR}/cpumodels.js`);
 const vnet = require(`${KLOUD_CONSTANTS.LIBDIR}/vnet.js`);
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
 const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
@@ -84,11 +85,13 @@ module.exports.exec = async function(params) {
             realDisk = parseInt(hostConfig.disk||disk), realNetspeed = parseInt(netspeed||hostConfig.netspeed), 
             realProcessor = hostConfig.processor||processor, 
             realProcessorArchitecture = hostConfig.processorarchitecture||processorarchitecture, 
-            realSockets = parseInt(hostConfig.sockets||sockets);
+            realSockets = parseInt(hostConfig.sockets||sockets), 
+            cpumodel = cpumodels.pickHighestCPUModel(hostConfig.cpuvendor||realProcessor, hostConfig.cpumodels);
+        params.consoleHandlers.LOGINFO(`Host ${hostname} CPU model family is ${cpumodel}`);
 
         if (await dbAbstractor.addHostToDB(hostname, hostip, ostype.toLowerCase(), adminid, newPassword, 
             hostsshkey, newsshport, realCores, realMemory, realDisk, realNetspeed, realProcessor, 
-            realProcessorArchitecture, realSockets, encryptInterHostTraffic)) {
+            realProcessorArchitecture, realSockets, encryptInterHostTraffic, cpumodel)) {
             let storageResults = {result: true};
             if (storage) {  // addHost.sh skipped its reboot, mount the storage through the agent that is still running, then reboot
                 storageResults = await addHostStorage.addStorageToHost(hostname, hostip, adminid, newPassword, hostsshkey,
@@ -97,7 +100,7 @@ module.exports.exec = async function(params) {
                     `Host ${hostname} was added without its shared storage, fix the error and run Add shared storage.`);
                 await _rebootHost(hostip, adminid, newPassword, hostsshkey, newsshport, agentconfig, params.consoleHandlers);
             }
-            return {result: storageResults.result, stdout: scriptOutChunks[0], out: scriptOutChunks[0], err: results.stderr, stderr: results.stderr};
+            return {result: storageResults.result, stdout: scriptOutChunks[0], out: scriptOutChunks[0], err: results.stderr, stderr: results.stderr, cpumodel};
         } else {
             if (storage) await _rebootHost(hostip, adminid, newPassword, hostsshkey, newsshport, agentconfig, params.consoleHandlers);  // addHost.sh skipped it
             _showError("Database error in adding the host.", hostip, newPassword, adminid, adminpass, oldsshport, newsshport, params.consoleHandlers||KLOUD_CONSTANTS.LOG); 

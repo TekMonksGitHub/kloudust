@@ -20,7 +20,7 @@
 # {17} No guest agent - By default QEMU Guest Agent is enabled, if this is true it is disabled
 # {18} Network name - By default vnet.KD_DEFAULT_HOST_NETWORK variable is used, set to none if no default network should be used
 # {19} VM Nano ID - The ID for the VM which should be unique, used to create vnet connections - max 10 characters
-# {20} CPU model to be used for VM creation based on host processor architecture
+# {20} The virt-install --cpu argument, built from the CPU model family recorded for the host
 
 NAME="{1}"
 DESCRIPTION="{2}"
