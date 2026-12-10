@@ -1,32 +1,37 @@
 #!/bin/bash
 
-# Mounts the cloud's shared storage (NAS or SAN) at /kloudust/shared, every Kloudust host mounts the same storage
-# at the same path. Then moves the shared Kloudust folders (disks, metadata, snapshots, catalog, recyclebin) onto it:
-#   1. Each /kloudust/<dir> becomes a symlink to /kloudust/shared/<dir>, so all other scripts keep working
-#   2. The local files are moved to the shared storage
-#   3. The disks of running VMs are moved live with virsh blockcopy, no VM is stopped
-# Safe to re-run, resources already moved are skipped.
-#
-# Params
-# {1} Storage type - nfs, cifs or iscsi
-# {2} Storage server IP or DNS
-# {3} NFS export path, CIFS share name or iSCSI target IQN
-# {4} CIFS user ID, or iSCSI CHAP user ID (optional)
-# {5} CIFS or iSCSI CHAP password, base64 encoded
-# {6} iSCSI only - every iSCSI host as OCFS2 node number:system name:IP, comma separated, this host included
+# Moves this host onto shared storage that every Kloudust host mounts at the same place: /kloudust/shared.
+
+# What it does
+#   1. checks the needed tools are installed
+#   2. mounts the shared storage (NFS, CIFS or iSCSI)
+#   3. checks we can write to it
+#   4. turns /kloudust/<folder> into a shortcut (symlink) to /kloudust/shared/<folder>
+#   5. moves the local files across, except the disks running VMs have open
+#   6. moves those disks live, without stopping the VMs
+
+# Parameters
+#   {1} storage type: nfs, cifs or iscsi
+#   {2} storage server IP or DNS name
+#   {3} NFS export path, CIFS share name, or iSCSI target name (IQN)
+#   {4} CIFS user or iSCSI CHAP user (optional)
+#   {5} password for that user, base64 encoded
+#   {6} iSCSI only: every host as number:hostname:IP, comma separated, this host included
 
 STORAGE_TYPE="{1}"
-STORAGE_ADDRESS="{2}"
-STORAGE_PATH="{3}"
-STORAGE_USER="{4}"
-STORAGE_PASSWORD_B64="{5}"
-OCFS2_NODES="{6}"
-NODES=`tr , '\n' <<< "$OCFS2_NODES"`      # one number:name:IP per line
-SHARED=/kloudust/shared
-SHARED_DIRS="catalog disks metadata snapshots recyclebin"
-CIFS_CREDS=/etc/kloudust/nas.cred
-EPOCH=`date +%s`
-if [ -f "`which yum 2>/dev/null`" ]; then KVM_GROUP=qemu; else KVM_GROUP=libvirt; fi
+STORAGE_SERVER="{2}"
+STORAGE_SHARE="{3}"
+STORAGE_USERNAME="{4}"
+STORAGE_PASSWORD=$(echo "{5}" | base64 -d)
+ISCSI_HOST_LINES=$(tr , '\n' <<< "{6}")       # one number:hostname:IP per line
+
+SHARED_MOUNT=/kloudust/shared
+SHARED_FOLDERS="catalog disks metadata snapshots recyclebin"
+OLD_LOCAL_FOLDER=/kloudust/local              # old local files wait here until they are moved
+CIFS_LOGIN_FILE=/etc/kloudust/nas.cred
+
+# the group that owns VM files has a different name on RedHat and Ubuntu
+if command -v yum > /dev/null 2>&1; then VM_GROUP=qemu; else VM_GROUP=libvirt; fi
 
 function exitFailed() {
     echo Error: $1
@@ -34,278 +39,253 @@ function exitFailed() {
     exit 1
 }
 
+# Each prepare function only decides what goes in /etc/fstab (the list of things to mount at boot)
 
-### CIFS and iSCSI
-
-# Saves the CIFS user and password for the mount, so they are not in /etc/fstab
-function writeCIFSCredentials() {
-    local PASSWORD=`echo "$STORAGE_PASSWORD_B64" | base64 -d`
-    # created empty and root only first, so the password is never readable by others
-    if ! sudo mkdir -p `dirname $CIFS_CREDS` || ! sudo install -m 600 /dev/null $CIFS_CREDS; then
-        exitFailed "Unable to create $CIFS_CREDS."
-    fi
-    if ! printf "username=%s\npassword=%s\n" "$STORAGE_USER" "$PASSWORD" | sudo tee $CIFS_CREDS > /dev/null; then
-        exitFailed "Unable to write $CIFS_CREDS."
-    fi
+function prepareNfs() {
+    # version 4.1 on purpose, its file locks work, and that is what stops two hosts running the same VM
+    FSTAB_LINE="$STORAGE_SERVER:$STORAGE_SHARE $SHARED_MOUNT nfs vers=4.1,hard,_netdev,nofail 0 0"
 }
 
-# Prints /etc/ocfs2/cluster.conf with every host in $NODES
-function ocfs2ClusterConf() {
-    printf "cluster:\n\tnode_count = %s\n\theartbeat_mode = local\n\tname = kloudust\n" `wc -l <<< "$NODES"`
-    while IFS=: read NUM NAME IP; do
-        printf "\nnode:\n\tip_port = 7777\n\tip_address = %s\n\tnumber = %s\n\tname = %s\n\tcluster = kloudust\n" $IP $NUM $NAME
-    done <<< "$NODES"
+function prepareCifs() {
+    # the password goes in a file only root can read, not in /etc/fstab. Created empty first so it is never readable by others.
+    sudo install -D -m 600 /dev/null $CIFS_LOGIN_FILE || exitFailed "Unable to create $CIFS_LOGIN_FILE."
+    printf "username=%s\npassword=%s\n" "$STORAGE_USERNAME" "$STORAGE_PASSWORD" | sudo tee $CIFS_LOGIN_FILE > /dev/null || exitFailed "Unable to write $CIFS_LOGIN_FILE."
+    # SHORTCUT: noperm = no permission checks on this host, as libvirt can't change file owners on CIFS.
+    # Any local user on the host can read the VM disks. Fine if hosts only run Kloudust, otherwise use NFS.
+    FSTAB_LINE="//$STORAGE_SERVER/$STORAGE_SHARE $SHARED_MOUNT cifs credentials=$CIFS_LOGIN_FILE,vers=3.0,noperm,file_mode=0660,dir_mode=0770,_netdev,nofail 0 0"
 }
 
-# iSCSI gives every host the same raw disk, the OCFS2 cluster filesystem lets them all mount it at once. OCFS2 needs
-# every host to list every other one by system name and reach it on TCP 7777 (addHost.sh opens it).
-function joinOCFS2Cluster() {
-    if ! cut -d: -f2 <<< "$NODES" | grep -qxF "`uname -n`"; then
-        exitFailed "This host (`uname -n`) is not in the OCFS2 node list."
-    fi
-    if ! sudo mkdir -p /etc/ocfs2 || ! ocfs2ClusterConf | sudo tee /etc/ocfs2/cluster.conf > /dev/null; then
-        exitFailed "Unable to write /etc/ocfs2/cluster.conf."
-    fi
+# With iSCSI every host sees the same raw disk. Two hosts writing to a normal filesystem would corrupt it, so we use
+# OCFS2, which is made for that. The hosts form a group (a cluster) and each one must list all the others.
+function printOcfs2HostList() {
+    printf "cluster:\n\tnode_count = %s\n\theartbeat_mode = local\n\tname = kloudust\n" $(wc -l <<< "$ISCSI_HOST_LINES")
+    while IFS=: read HOST_NUMBER HOST_NAME HOST_IP; do
+        printf "\nnode:\n\tip_port = 7777\n\tip_address = %s\n\tnumber = %s\n\tname = %s\n\tcluster = kloudust\n" $HOST_IP $HOST_NUMBER $HOST_NAME
+    done <<< "$ISCSI_HOST_LINES"
+}
 
-    # o2cb starts the kloudust cluster at boot
-    if ! sudo touch /etc/default/o2cb ||
-       ! sudo sed -i '/^O2CB_ENABLED=/d; /^O2CB_BOOTCLUSTER=/d' /etc/default/o2cb ||
-       ! printf "O2CB_ENABLED=true\nO2CB_BOOTCLUSTER=kloudust\n" | sudo tee -a /etc/default/o2cb > /dev/null; then
-        exitFailed "Unable to write /etc/default/o2cb."
-    fi
-    # register-cluster adds new nodes to a running cluster too, but it can't drop or renumber one
-    if ! sudo systemctl enable --now o2cb || ! sudo o2cb register-cluster kloudust; then
-        exitFailed "Unable to start the OCFS2 cluster."
-    fi
-    for NAME in `cut -d: -f2 <<< "$NODES"`; do
-        if [ ! -d /sys/kernel/config/cluster/kloudust/node/$NAME ]; then
-            exitFailed "The running OCFS2 cluster did not take $NAME, its number may have belonged to a deleted host. Stop the VMs, unmount $SHARED and run systemctl restart o2cb, then retry."
-        fi
+function joinOcfs2Group() {
+    cut -d: -f2 <<< "$ISCSI_HOST_LINES" | grep -qxF "$(uname -n)" || exitFailed "This host ($(uname -n)) is not in the host list."
+    sudo mkdir -p /etc/ocfs2 && printOcfs2HostList | sudo tee /etc/ocfs2/cluster.conf > /dev/null || exitFailed "Unable to write /etc/ocfs2/cluster.conf."
+    # start the group at every boot, and now
+    sudo touch /etc/default/o2cb &&
+    sudo sed -i '/^O2CB_ENABLED=/d; /^O2CB_BOOTCLUSTER=/d' /etc/default/o2cb &&
+    printf "O2CB_ENABLED=true\nO2CB_BOOTCLUSTER=kloudust\n" | sudo tee -a /etc/default/o2cb > /dev/null || exitFailed "Unable to write /etc/default/o2cb."
+    # register-cluster adds new hosts to a running group too, but it can't drop or renumber one
+    sudo systemctl enable --now o2cb && sudo o2cb register-cluster kloudust || exitFailed "Unable to start the OCFS2 cluster."
+    for HOST_NAME in $(cut -d: -f2 <<< "$ISCSI_HOST_LINES"); do
+        [ -d /sys/kernel/config/cluster/kloudust/node/$HOST_NAME ] ||
+            exitFailed "The running OCFS2 cluster did not take $HOST_NAME, its number may have belonged to a deleted host. Stop the VMs, unmount $SHARED_MOUNT and run systemctl restart o2cb, then retry."
     done
 }
 
-# Logs in to the iSCSI target and sets ISCSI_DISK to the disk it exports
-function loginISCSITarget() {
-    local PORTAL=`getent ahostsv4 $STORAGE_ADDRESS | awk '{print $1; exit}'`
-    if [ -z "$PORTAL" ]; then exitFailed "Unable to resolve $STORAGE_ADDRESS."; fi
-    local ISCSI="sudo iscsiadm -m node -T $STORAGE_PATH -p $PORTAL"
-
-    if ! sudo iscsiadm -m discovery -t sendtargets -p $PORTAL > /dev/null || ! $ISCSI -o update -n node.startup -v automatic; then
-        exitFailed "iSCSI target $STORAGE_PATH not found on $STORAGE_ADDRESS."
+# logs in to the iSCSI target and sets ISCSI_DEVICE to the disk it shows up as (like /dev/sdb)
+function connectToIscsiTarget() {
+    local SERVER_IP=$(getent ahostsv4 $STORAGE_SERVER | awk '{print $1; exit}')
+    [ -n "$SERVER_IP" ] || exitFailed "Unable to resolve $STORAGE_SERVER."
+    local ISCSIADM="sudo iscsiadm -m node -T $STORAGE_SHARE -p $SERVER_IP"
+    sudo iscsiadm -m discovery -t sendtargets -p $SERVER_IP > /dev/null && $ISCSIADM -o update -n node.startup -v automatic ||
+        exitFailed "iSCSI target $STORAGE_SHARE not found on $STORAGE_SERVER."
+    if [ -n "$STORAGE_USERNAME" ]; then
+        $ISCSIADM -o update -n node.session.auth.authmethod -v CHAP &&
+        $ISCSIADM -o update -n node.session.auth.username -v "$STORAGE_USERNAME" &&
+        $ISCSIADM -o update -n node.session.auth.password -v "$STORAGE_PASSWORD" || exitFailed "Unable to set the iSCSI CHAP login."
     fi
-    if [ -n "$STORAGE_USER" ]; then
-        local PASSWORD=`echo "$STORAGE_PASSWORD_B64" | base64 -d`
-        if ! $ISCSI -o update -n node.session.auth.authmethod -v CHAP ||
-           ! $ISCSI -o update -n node.session.auth.username -v "$STORAGE_USER" ||
-           ! $ISCSI -o update -n node.session.auth.password -v "$PASSWORD"; then
-            exitFailed "Unable to set the iSCSI CHAP login."
-        fi
-    fi
-    local SESSION=`sudo iscsiadm -m session 2>/dev/null | awk -v t=$STORAGE_PATH '$4==t'`
-    if [ -z "$SESSION" ] && ! $ISCSI --login; then        # a re-run is already logged in
-        exitFailed "iSCSI login to $STORAGE_PATH failed, check the CHAP user and password."
-    fi
-
-    local DISKS
-    for T in 1 2 3 4 5 6 7 8 9 10; do   # the disk shows up shortly after the login
-        DISKS=`ls /dev/disk/by-path/ 2>/dev/null | grep -F -- "-iscsi-$STORAGE_PATH-lun-" | grep -v -- -part`
-        if [ -n "$DISKS" ]; then break; fi
+    # log in, unless a previous run already did
+    sudo iscsiadm -m session 2>/dev/null | awk -v t=$STORAGE_SHARE '$4==t' | grep -q . || $ISCSIADM --login ||
+        exitFailed "iSCSI login to $STORAGE_SHARE failed, check the CHAP user and password."
+    local DISK_LINKS
+    for ATTEMPT in $(seq 10); do       # the disk shows up a moment after the login
+        DISK_LINKS=$(ls /dev/disk/by-path/ 2>/dev/null | grep -F -- "-iscsi-$STORAGE_SHARE-lun-" | grep -v -- -part)
+        [ -n "$DISK_LINKS" ] && break
         sleep 1
     done
-    if [ `wc -w <<< "$DISKS"` != 1 ]; then exitFailed "iSCSI target $STORAGE_PATH must export exactly one LUN, found: `echo $DISKS`"; fi
-    ISCSI_DISK=`readlink -f /dev/disk/by-path/$DISKS`
+    [ $(wc -w <<< "$DISK_LINKS") == 1 ] || exitFailed "iSCSI target $STORAGE_SHARE must export exactly one LUN, found: $(echo $DISK_LINKS)"
+    ISCSI_DEVICE=$(readlink -f /dev/disk/by-path/$DISK_LINKS)
 }
 
-# The first host to mount a blank iSCSI disk formats it. A disk holding anything other than OCFS2 is left alone.
-function formatISCSIDiskIfBlank() {
-    local SIGNATURES
-    if ! SIGNATURES=`sudo wipefs --no-act --noheadings --output TYPE $ISCSI_DISK`; then exitFailed "Unable to read $ISCSI_DISK."; fi
-    if [ "$SIGNATURES" == "ocfs2" ]; then return; fi
-    if [ -n "$SIGNATURES" ]; then exitFailed "The iSCSI disk already holds data (`echo $SIGNATURES`), not formatting it."; fi
-
-    echo Formatting the blank iSCSI disk $ISCSI_DISK with OCFS2
-    # shortcut: 16 slots, so at most 16 hosts mount the disk at once. Raise it with tunefs.ocfs2 -N when the cloud grows.
-    if ! sudo mkfs.ocfs2 -T vmstore -N 16 -L kloudust $ISCSI_DISK; then exitFailed "Unable to format $ISCSI_DISK."; fi
+# a brand new disk must be formatted once. A disk that holds anything else is never touched.
+function formatIscsiDeviceIfEmpty() {
+    local FILESYSTEM_TYPE
+    FILESYSTEM_TYPE=$(sudo wipefs --no-act --noheadings --output TYPE $ISCSI_DEVICE) || exitFailed "Unable to read $ISCSI_DEVICE."
+    [ "$FILESYSTEM_TYPE" == "ocfs2" ] && return      # another host already formatted it
+    [ -z "$FILESYSTEM_TYPE" ] || exitFailed "$ISCSI_DEVICE already holds data ($(echo $FILESYSTEM_TYPE)), not formatting it."
+    echo Formatting $ISCSI_DEVICE with OCFS2
+    # SHORTCUT: 16 slots = at most 16 hosts at once. To allow more later run: tunefs.ocfs2 -N <number>
+    sudo mkfs.ocfs2 -T vmstore -N 16 -L kloudust $ISCSI_DEVICE || exitFailed "Unable to format $ISCSI_DEVICE."
 }
 
+function prepareIscsi() {
+    joinOcfs2Group
+    connectToIscsiTarget
+    formatIscsiDeviceIfEmpty
+    local DISK_UUID=$(sudo blkid -p -o value -s UUID $ISCSI_DEVICE)      # mount by UUID, /dev/sdX names can change
+    [ -n "$DISK_UUID" ] || exitFailed "Unable to read the UUID of $ISCSI_DEVICE."
+    FSTAB_LINE="UUID=$DISK_UUID $SHARED_MOUNT ocfs2 _netdev,x-systemd.requires=open-iscsi.service,x-systemd.requires=o2cb.service 0 0"
+}
 
-### Moving the Kloudust folders
-
-# Local copies of a shared folder: /kloudust/local/<dir>, and /kloudust/local/<dir>.premigration which is a real
-# /kloudust/<dir> folder from an older layout, moved aside so the symlink can take its place
+# Local copies of a shared folder: /kloudust/local/<folder>, and /kloudust/local/<folder>.premigration which is a real
+# /kloudust/<folder> from an older layout, moved aside so the shortcut can take its place
 function localCopiesOf() {
-    for C in /kloudust/local/$1 /kloudust/local/$1.premigration; do
-        if [ -d $C ]; then echo $C; fi
+    for LOCAL_COPY in $OLD_LOCAL_FOLDER/$1 $OLD_LOCAL_FOLDER/$1.premigration; do
+        [ -d $LOCAL_COPY ] && echo $LOCAL_COPY
     done
 }
 
-# Points /kloudust/$1 to $SHARED/$1. Done before any data is copied, so anything starting during the move
-# (eg a VM) uses the shared copy, or fails if it isn't there yet, but never uses a stale local copy.
-function linkDirToShared() {
-    local LINK=/kloudust/$1 TARGET=$SHARED/$1 ASIDE=/kloudust/local/$1.premigration
-    if ! sudo mkdir -p $TARGET; then exitFailed "Unable to create $TARGET."; fi
-    if getent group $KVM_GROUP > /dev/null; then sudo chgrp $KVM_GROUP $TARGET; fi
-
-    if [ -d "$LINK" ] && [ ! -L "$LINK" ]; then     # running VMs keep their open files across the rename
-        if [ -e $ASIDE ]; then exitFailed "Both $LINK and $ASIDE exist, merge them first."; fi
-        if ! sudo mkdir -p /kloudust/local || ! sudo mv "$LINK" $ASIDE; then exitFailed "Unable to move $LINK aside."; fi
+# Makes /kloudust/<folder> a shortcut to /kloudust/shared/<folder>. This happens BEFORE any file is copied, so from
+# now on anything that starts uses the shared folder and can never pick up an outdated local copy.
+function linkFolderToSharedStorage() {
+    local SHORTCUT=/kloudust/$1
+    local SHARED_FOLDER=$SHARED_MOUNT/$1
+    local ASIDE=$OLD_LOCAL_FOLDER/$1.premigration
+    sudo mkdir -p $SHARED_FOLDER || exitFailed "Unable to create $SHARED_FOLDER."
+    getent group $VM_GROUP > /dev/null && sudo chgrp $VM_GROUP $SHARED_FOLDER
+    # still a real folder? Move it aside. Running VMs keep their open files when it is renamed.
+    if [ -d "$SHORTCUT" ] && [ ! -L "$SHORTCUT" ]; then
+        [ ! -e $ASIDE ] || exitFailed "Both $SHORTCUT and $ASIDE exist, merge them first."
+        sudo mv "$SHORTCUT" $ASIDE || exitFailed "Unable to move $SHORTCUT aside."
     fi
-    # swapped in with one rename, so /kloudust/$1 is never missing
-    if [ "`readlink -f $LINK`" != "$TARGET" ]; then
-        if ! sudo ln -sfn $TARGET $LINK.kdnew || ! sudo mv -T $LINK.kdnew $LINK; then exitFailed "Unable to link $LINK to $TARGET."; fi
+    # the shortcut is made under a temporary name and then renamed, so /kloudust/<folder> is never missing
+    if [ "$(readlink -f $SHORTCUT)" != "$SHARED_FOLDER" ]; then
+        sudo ln -sfn $SHARED_FOLDER $SHORTCUT.kdnew && sudo mv -T $SHORTCUT.kdnew $SHORTCUT || exitFailed "Unable to link $SHORTCUT to $SHARED_FOLDER."
     fi
 }
 
-# Prints the file names of the local disks running VMs have open, they are moved live instead of copied
-function localDisksOfRunningVMs() {
-    if ! command -v virsh > /dev/null; then return; fi
-    for VM in `sudo virsh list --name`; do
-        sudo virsh domblklist $VM --details | awk '$2=="disk" {print $4}' | grep -v "^$SHARED/" | xargs -r -n1 basename
+# prints the file names of the local disks running VMs have open, they are moved live instead of copied
+function localDisksOfRunningVms() {
+    command -v virsh > /dev/null || return
+    for VM_NAME in $(sudo virsh list --name); do
+        sudo virsh domblklist $VM_NAME --details | awk '$2=="disk" {print $4}' | grep -v "^$SHARED_MOUNT/" | xargs -r -n1 basename
     done
 }
 
-# Moves the local copies of /kloudust/$1 to $SHARED/$1, except the files named in $2 (disks running VMs still use)
-function moveLocalToShared() {
-    local TARGET=$SHARED/$1 KEEP="$2" EXCLUDES=`mktemp`
-    echo "$KEEP" > $EXCLUDES
-    for SRC in `localCopiesOf $1`; do
-        # rsync checks each file and renames it into place only when complete, then deletes the local file
-        if ! sudo rsync -a --ignore-existing --remove-source-files --exclude-from=$EXCLUDES "$SRC/" "$TARGET/"; then
-            rm -f $EXCLUDES
-            exitFailed "Unable to copy $SRC to $TARGET, files not yet copied are still in $SRC."
+# Moves the local copies of /kloudust/$1 to the shared storage, except the files named in $2 (disks running VMs still use)
+function moveLocalFilesToSharedStorage() {
+    local SHARED_FOLDER=$SHARED_MOUNT/$1 KEEP="$2" EXCLUDES_FILE=$(mktemp)
+    echo "$KEEP" > $EXCLUDES_FILE
+    for LOCAL_COPY in $(localCopiesOf $1); do
+        # rsync copies each file under a temporary name and renames it only when complete, then deletes the local file
+        if ! sudo rsync -a --ignore-existing --remove-source-files --exclude-from=$EXCLUDES_FILE "$LOCAL_COPY/" "$SHARED_FOLDER/"; then
+            rm -f $EXCLUDES_FILE
+            exitFailed "Unable to copy $LOCAL_COPY to $SHARED_FOLDER, files not yet copied are still in $LOCAL_COPY."
         fi
         # rsync skips files already on the shared storage (names are unique across the cloud), delete those too
-        for F in `sudo find "$SRC" -type f`; do
-            if ! grep -qxF "`basename "$F"`" <<< "$KEEP"; then sudo rm -f "$F"; fi
+        for FILE in $(sudo find "$LOCAL_COPY" -type f); do
+            grep -qxF "$(basename "$FILE")" <<< "$KEEP" || sudo rm -f "$FILE"
         done
-        sudo find "$SRC" -depth -type d -empty -delete
+        sudo find "$LOCAL_COPY" -depth -type d -empty -delete
     done
-    rm -f $EXCLUDES
+    rm -f $EXCLUDES_FILE
 }
 
-# Moves the disks running VM $1 has open from local storage to $SHARED/disks, the VM keeps running
-function moveVMDisksLive() {
-    local VM=$1 QEMU_PID LOCAL_DISKS=`readlink -f /kloudust/local`/disks
-    QEMU_PID=`sudo cat /run/libvirt/qemu/$VM.pid` || exitFailed "Unable to find the QEMU process of $VM."
-
-    while read T F; do
-        if [[ "$F" == $SHARED/* ]]; then continue; fi    # already moved
-        if [[ "$F" != /kloudust/disks/* ]] && [[ "$F" != /kloudust/local/disks/* ]]; then continue; fi
-        local B=`basename "$F"`
-        local DEST=$SHARED/disks/$B
-        # /kloudust/disks is the shared folder now, only a disk QEMU has open from a local copy needs moving.
-        # A VM started after the swap already runs from $DEST.
-        if ! sudo find /proc/$QEMU_PID/fd -lname "$LOCAL_DISKS*/$B*" | grep -q .; then continue; fi
-
-        if sudo virsh blockjob $VM $T --info 2>/dev/null | grep -q "Block Copy"; then
-            echo Cancelling the disk copy of $VM $T left over from an interrupted run
-            if ! sudo virsh blockjob $VM $T --abort; then exitFailed "Unable to cancel the old disk copy of $VM $T."; fi
+# Moves the disks running VM $1 has open from local storage to the shared storage while it keeps running: virsh
+# blockcopy copies the disk in the background, then switches the VM over to the copy.
+function moveRunningVmDisks() {
+    local VM_NAME=$1 VM_PROCESS_ID LOCAL_DISKS=$(readlink -f $OLD_LOCAL_FOLDER)/disks
+    VM_PROCESS_ID=$(sudo cat /run/libvirt/qemu/$VM_NAME.pid) || exitFailed "Unable to find the process of $VM_NAME."
+    # one line per disk: its name inside the VM (like vda) and its file
+    while read DISK_NAME_IN_VM DISK_FILE; do
+        [[ "$DISK_FILE" == $SHARED_MOUNT/* ]] && continue      # already moved
+        [[ "$DISK_FILE" == /kloudust/disks/* || "$DISK_FILE" == $OLD_LOCAL_FOLDER/disks/* ]] || continue
+        local DISK_FILE_NAME=$(basename "$DISK_FILE")
+        local NEW_DISK_FILE=$SHARED_MOUNT/disks/$DISK_FILE_NAME
+        # /kloudust/disks is the shared folder now, only a disk the VM has open from a local copy needs moving.
+        # A VM started after step 4 already runs from the shared copy.
+        sudo find /proc/$VM_PROCESS_ID/fd -lname "$LOCAL_DISKS*/$DISK_FILE_NAME*" | grep -q . || continue
+        if sudo virsh blockjob $VM_NAME $DISK_NAME_IN_VM --info 2>/dev/null | grep -q "Block Copy"; then
+            echo Cancelling the disk copy of $VM_NAME $DISK_NAME_IN_VM left over from an interrupted run
+            sudo virsh blockjob $VM_NAME $DISK_NAME_IN_VM --abort || exitFailed "Unable to cancel the old disk copy of $VM_NAME $DISK_NAME_IN_VM."
         fi
-        echo Moving $VM disk $F to $DEST
-        sudo rm -f "$DEST"    # partial copy from an interrupted run, the VM still uses its local disk
-        if ! sudo virsh blockcopy $VM $T --dest "$DEST" --format qcow2 --wait --verbose --pivot --transient-job; then
-            sudo rm -f "$DEST"
-            exitFailed "Live disk move failed for $VM disk $F, the VM is still running from its local disk."
+        echo Moving $VM_NAME disk $DISK_FILE to $NEW_DISK_FILE
+        sudo rm -f "$NEW_DISK_FILE"       # half-copied file of an interrupted run, the VM still uses the old disk
+        if ! sudo virsh blockcopy $VM_NAME $DISK_NAME_IN_VM --dest "$NEW_DISK_FILE" --format qcow2 --wait --verbose --pivot --transient-job; then
+            sudo rm -f "$NEW_DISK_FILE"
+            exitFailed "Moving disk $DISK_FILE of $VM_NAME failed, the VM is still running from its old disk."
         fi
-        for C in `localCopiesOf disks`; do sudo rm -f "$C/$B"; done     # stale now, the VM writes to $DEST
-    done <<< "`sudo virsh domblklist $VM --details | awk '$2=="disk" {print $3, $4}'`"
-
-    # blockcopy points the running VM at $SHARED/disks, keep its saved config on the stable /kloudust/disks path.
-    # --security-info keeps its VNC password, the console needs it.
-    local XMLFILE=`mktemp`
-    if ! sudo virsh dumpxml --inactive --security-info $VM | sed "s|$SHARED/disks/|/kloudust/disks/|g" > $XMLFILE ||
-       ! sudo virsh define $XMLFILE; then
-        rm -f $XMLFILE
-        exitFailed "Unable to update the saved config of $VM."
+        for LOCAL_COPY in $(localCopiesOf disks); do sudo rm -f "$LOCAL_COPY/$DISK_FILE_NAME"; done      # the VM uses the new file now
+    done <<< "$(sudo virsh domblklist $VM_NAME --details | awk '$2=="disk" {print $3, $4}')"
+    # The running VM now points to /kloudust/shared/disks/..., but its saved settings should keep the stable
+    # /kloudust/disks/... path. --security-info keeps the VNC password so the console still works.
+    local SETTINGS_FILE=$(mktemp)
+    if ! sudo virsh dumpxml --inactive --security-info $VM_NAME | sed "s|$SHARED_MOUNT/disks/|/kloudust/disks/|g" > $SETTINGS_FILE ||
+       ! sudo virsh define $SETTINGS_FILE; then
+        rm -f $SETTINGS_FILE
+        exitFailed "Unable to update the saved settings of $VM_NAME."
     fi
-    rm -f $XMLFILE
+    rm -f $SETTINGS_FILE
 }
 
-
-printf "Checking storage client software\n"    # installed by addHost.sh, hosts added before need it installed by hand
-if [ "$STORAGE_TYPE" == "cifs" ]; then TOOLS=mount.cifs
-elif [ "$STORAGE_TYPE" == "iscsi" ]; then TOOLS="iscsiadm o2cb mkfs.ocfs2"
-else TOOLS=mount.nfs; fi
-for C in $TOOLS rsync; do
-    if ! PATH=$PATH:/sbin:/usr/sbin command -v $C > /dev/null; then
-        exitFailed "$C is missing, install nfs-utils (RHEL) or nfs-common (Ubuntu), cifs-utils, open-iscsi and ocfs2-tools (Ubuntu only) and rsync on this host."
-    fi
+# --- Step 1: check the tools ---
+echo Checking storage client software
+case $STORAGE_TYPE in
+    nfs)   REQUIRED_TOOLS=mount.nfs ;;
+    cifs)  REQUIRED_TOOLS=mount.cifs ;;
+    iscsi) REQUIRED_TOOLS="iscsiadm o2cb mkfs.ocfs2" ;;
+    *)     exitFailed "Unknown storage type $STORAGE_TYPE, use nfs, cifs or iscsi." ;;
+esac
+for TOOL in $REQUIRED_TOOLS rsync; do
+    PATH=$PATH:/sbin:/usr/sbin command -v $TOOL > /dev/null ||
+        exitFailed "$TOOL is missing, install nfs-utils (RHEL) or nfs-common (Ubuntu), cifs-utils, open-iscsi and ocfs2-tools (Ubuntu only) and rsync on this host."
 done
-if [ "$STORAGE_TYPE" == "iscsi" ] && ! sudo modinfo ocfs2 > /dev/null 2>&1; then
-    exitFailed "The ocfs2 kernel module is missing, install linux-modules-extra-`uname -r`."
+if [ "$STORAGE_TYPE" == "iscsi" ]; then
+    sudo modinfo ocfs2 > /dev/null 2>&1 || exitFailed "The ocfs2 kernel module is missing, install linux-modules-extra-$(uname -r)."
 fi
-if ! sudo grep -qxF "file_lockspace_dir = \"$SHARED/.lockspace\"" /etc/libvirt/qemu-lockd.conf 2>/dev/null; then
-    exitFailed "This host was added before shared storage support, prepare it by hand the way addHost.sh does: virtlockd with its lock files in $SHARED/.lockspace, libvirtd waiting for $SHARED, TCP 7777 open (iSCSI) and SELinux virt_use_nfs and virt_use_samba (RHEL)."
-fi
+# virtlockd stops two hosts from running the same VM at once, it must keep its lock files on the shared storage
+sudo grep -qxF "file_lockspace_dir = \"$SHARED_MOUNT/.lockspace\"" /etc/libvirt/qemu-lockd.conf 2>/dev/null ||
+    exitFailed "This host was added before shared storage support, prepare it by hand the way addHost.sh does: virtlockd with its lock files in $SHARED_MOUNT/.lockspace, libvirtd waiting for $SHARED_MOUNT, TCP 7777 open (iSCSI) and SELinux virt_use_nfs and virt_use_samba (RHEL)."
 
-
-printf "\n\nMounting the shared storage at $SHARED\n"
-if ! sudo mkdir -p $SHARED /kloudust/local; then exitFailed "Unable to create $SHARED."; fi
-if [ "$STORAGE_TYPE" == "cifs" ]; then
-    writeCIFSCredentials
-    # shortcut: noperm skips client side permission checks as libvirt can't chown on CIFS, any local user on the host
-    # can read the VM disks. Upgrade to NFS, or CIFS with unix extensions, if hosts are not dedicated to Kloudust.
-    FSTAB_LINE="//$STORAGE_ADDRESS/$STORAGE_PATH $SHARED cifs credentials=$CIFS_CREDS,vers=3.0,noperm,file_mode=0660,dir_mode=0770,_netdev,nofail 0 0"
-elif [ "$STORAGE_TYPE" == "iscsi" ]; then
-    joinOCFS2Cluster
-    loginISCSITarget
-    formatISCSIDiskIfBlank
-    DISK_UUID=`sudo blkid -p -o value -s UUID $ISCSI_DISK`
-    if [ -z "$DISK_UUID" ]; then exitFailed "Unable to read the UUID of $ISCSI_DISK."; fi
-    FSTAB_LINE="UUID=$DISK_UUID $SHARED ocfs2 _netdev,x-systemd.requires=open-iscsi.service,x-systemd.requires=o2cb.service 0 0"
-else
-    # NFS v4.1 has working byte range locks, which virtlockd needs to stop two hosts running the same VM
-    FSTAB_LINE="$STORAGE_ADDRESS:$STORAGE_PATH $SHARED nfs vers=4.1,hard,_netdev,nofail 0 0"
-fi
-# replaces the line a previous run added
-if ! sudo sed -i "\| $SHARED |d" /etc/fstab || ! echo "$FSTAB_LINE" | sudo tee -a /etc/fstab > /dev/null; then
-    exitFailed "Unable to update /etc/fstab."
-fi
+# --- Step 2: mount the shared storage ---
+echo; echo Mounting the shared storage at $SHARED_MOUNT
+sudo mkdir -p $SHARED_MOUNT $OLD_LOCAL_FOLDER || exitFailed "Unable to create $SHARED_MOUNT."
+case $STORAGE_TYPE in
+    nfs)   prepareNfs ;;
+    cifs)  prepareCifs ;;
+    iscsi) prepareIscsi ;;
+esac
+# replace the line a previous run added, so running twice never duplicates it
+sudo sed -i "\| $SHARED_MOUNT |d" /etc/fstab && echo "$FSTAB_LINE" | sudo tee -a /etc/fstab > /dev/null || exitFailed "Unable to update /etc/fstab."
 sudo systemctl daemon-reload
-if ! mountpoint -q $SHARED && ! sudo mount $SHARED; then exitFailed "Unable to mount the shared storage."; fi
-if ! mountpoint -q $SHARED; then exitFailed "Shared storage is not mounted at $SHARED."; fi
+mountpoint -q $SHARED_MOUNT || sudo mount $SHARED_MOUNT || exitFailed "Unable to mount the shared storage."
+mountpoint -q $SHARED_MOUNT || exitFailed "Shared storage is not mounted at $SHARED_MOUNT."
 
-TESTFILE=$SHARED/.kdwritetest_`hostname`_$EPOCH
-if ! sudo touch $TESTFILE; then
-    exitFailed "Root can't write to the shared storage. Export NFS with no_root_squash or check the CIFS user's rights."
-fi
-if [ "$STORAGE_TYPE" == "nfs" ] && ! sudo chown 0:1 $TESTFILE; then
-    sudo rm -f $TESTFILE
+# --- Step 3: check we can write to it ---
+TEST_FILE=$SHARED_MOUNT/.kdwritetest_$(hostname)_$(date +%s)
+sudo touch $TEST_FILE || exitFailed "Root can't write to the shared storage. Export NFS with no_root_squash or check the CIFS user's rights."
+# on NFS libvirt needs to change file owners
+if [ "$STORAGE_TYPE" == "nfs" ] && ! sudo chown 0:1 $TEST_FILE; then
+    sudo rm -f $TEST_FILE
     exitFailed "Root can't change ownership on the NFS export, libvirt needs it. Export it with no_root_squash."
 fi
-sudo rm -f $TESTFILE
+sudo rm -f $TEST_FILE
+# hosts that see the same storage ID share disks, so moving a VM between them needs no disk copy
+[ -f $SHARED_MOUNT/.kloudust_storage_id ] || cat /proc/sys/kernel/random/uuid | sudo tee $SHARED_MOUNT/.kloudust_storage_id > /dev/null || exitFailed "Unable to write the storage ID."
+sudo mkdir -p $SHARED_MOUNT/.lockspace || exitFailed "Unable to create $SHARED_MOUNT/.lockspace."
 
-# Identifies the storage, hosts with the same ID share disks (used by live migration to skip copying disks)
-if [ ! -f $SHARED/.kloudust_storage_id ] && ! cat /proc/sys/kernel/random/uuid | sudo tee $SHARED/.kloudust_storage_id > /dev/null; then
-    exitFailed "Unable to write the storage ID."
-fi
-if ! sudo mkdir -p $SHARED/.lockspace; then exitFailed "Unable to create $SHARED/.lockspace."; fi
+# --- Step 4: point the Kloudust folders to the shared storage ---
+echo; echo Pointing the Kloudust folders to the shared storage
+for FOLDER in $SHARED_FOLDERS; do linkFolderToSharedStorage $FOLDER; done
 
-
-printf "\n\nPointing the shared Kloudust folders to the shared storage\n"
-for D in $SHARED_DIRS; do linkDirToShared $D; done
-
-
-printf "\n\nMoving the shared resources to the shared storage\n"
-# listed after the swap, a VM starting from now on opens the shared path, so its local disk is never in use
-RUNNING_DISKS=`localDisksOfRunningVMs`
-for D in $SHARED_DIRS; do
-    if [ "$D" == "disks" ]; then moveLocalToShared $D "$RUNNING_DISKS"; else moveLocalToShared $D; fi
+# --- Step 5: move the local files, except the disks running VMs have open ---
+echo; echo Moving the local files to the shared storage
+# listed after step 4, a VM starting from now on opens the shared path, so its local disk is never in use
+RUNNING_VM_DISKS=$(localDisksOfRunningVms)
+for FOLDER in $SHARED_FOLDERS; do
+    if [ "$FOLDER" == "disks" ]; then moveLocalFilesToSharedStorage $FOLDER "$RUNNING_VM_DISKS"; else moveLocalFilesToSharedStorage $FOLDER; fi
 done
 
-
+# --- Step 6: move the disks of running VMs, live ---
 if command -v virsh > /dev/null; then
-    printf "\n\nMoving disks of running VMs live to the shared storage\n"
-    for VM in `sudo virsh list --name`; do moveVMDisksLive $VM; done
-    for C in `localCopiesOf disks`; do sudo find "$C" -depth -type d -empty -delete; done
+    echo; echo Moving the disks of running VMs to the shared storage
+    for VM_NAME in $(sudo virsh list --name); do moveRunningVmDisks $VM_NAME; done
+    for LOCAL_COPY in $(localCopiesOf disks); do sudo find "$LOCAL_COPY" -depth -type d -empty -delete; done
 fi
-for D in $SHARED_DIRS; do
-    for C in `localCopiesOf $D`; do
-        echo "WARNING!! Files left in $C (a VM stopped during the move?), re-run to move them: `sudo ls -A $C | xargs`"
+for FOLDER in $SHARED_FOLDERS; do
+    for LOCAL_COPY in $(localCopiesOf $FOLDER); do
+        echo "WARNING!! Files left in $LOCAL_COPY (a VM stopped during the move?), re-run to move them: $(sudo ls -A $LOCAL_COPY | xargs)"
     done
 done
 
-
-echo "KD_SHARED_STORAGE_SIZE=`df -B1 --output=size $SHARED | tail -n1 | tr -d ' '`"    # addHostStorage.js saves it as the host's disk size
-printf "\n\nShared storage added successfully\n"
+# Kloudust reads this line and saves it as the size of the host's disk
+echo "KD_SHARED_STORAGE_SIZE=$(df -B1 --output=size $SHARED_MOUNT | tail -n1 | tr -d ' ')"
+echo; echo Shared storage added successfully
 exit 0
