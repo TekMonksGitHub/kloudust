@@ -161,6 +161,34 @@ exports.addOrgData = async (org, data, type) => {
 }
 
 /**
+ * Returns all org data entries of the given type, parsed from their JSON.
+ * @param {string} org org name
+ * @param {string} type data type - eg: dnsserverkey
+ * @returns Array of the parsed data objects, or false on error
+ */
+exports.getOrgData = async (org, type) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_org_data)) {_logUnauthorized(); return false; }
+
+    const rows = await _db().getQuery("select data from orgdata where org=? and type=?", [org, type]);
+    return rows ? rows.map(row => JSON.parse(row.data)) : false;
+}
+
+/**
+ * Replaces the org data entry of the given type and VM ID (data.vmid), or adds it if missing.
+ * @param {string} org org name
+ * @param {string} type data type - eg: dnsserverkey
+ * @param {string} vmid The VM ID the entry belongs to
+ * @param {string} data The new data as JSON string, must contain the same vmid
+ * @returns true on success or false otherwise
+ */
+exports.upsertOrgDataByVMID = async (org, type, vmid, data) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_org_data)) {_logUnauthorized(); return false; }
+
+    if (!await _db().runCmd("delete from orgdata where org=? and type=? and data ->> '$.vmid'=?", [org, type, vmid])) return false;
+    return await _db().runCmd("insert into orgdata(org, data, type) values (?,?,?)", [org, data, type]);
+}
+
+/**
  * Adds the given resource to the tracking DB
  * @param {string} org org name
  * @param {string} name Unique name
@@ -1922,7 +1950,9 @@ async function _initMonkshuGlobalAndGetDBModuleAsync() {
     const dbDriverMonkshu = await monkshuDBWrapped.getDBDriver("sqlite", KLOUDUST_MAIN_DBFILE, dbschema);
     const monkshuDBDriverWrapped = kdutils.wrapObjectInNewContext(dbDriverMonkshu, {CONSTANTS, LOG});
     const db = monkshuDBDriverWrapped; await db.init(); 
-    await _addHostCPUModelColumnIfMissing(db); return db;
+    await _addHostCPUModelColumnIfMissing(db);
+    await _addDNSServerKeyCleanupTriggerIfMissing(db);
+    return db;
 }
 
 /** Existing databases predate the hosts.cpumodel column, add it once if missing */
@@ -1930,6 +1960,18 @@ async function _addHostCPUModelColumnIfMissing(db) {
     const columns = await db.getQuery("PRAGMA table_info(hosts)", []);
     for (const column of columns) if (column.name == "cpumodel") return;
     await db.runCmd("ALTER TABLE hosts ADD COLUMN cpumodel varchar default ''", []);
+}
+
+/** Existing databases predate orgdata, add its table and cleanup trigger if missing */
+async function _addDNSServerKeyCleanupTriggerIfMissing(db) {
+    await _addOrgDataTableIfMissing(db);
+    await db.runCmd(`CREATE TRIGGER IF NOT EXISTS dnsserverkey_vm_cleanup AFTER DELETE ON vms BEGIN
+        DELETE FROM orgdata WHERE type='dnsserverkey' AND data ->> '$.vmid' = OLD.id; END`, []);
+}
+
+async function _addOrgDataTableIfMissing(db) {
+    await db.runCmd(`CREATE TABLE IF NOT EXISTS orgdata(org varchar not null, data varchar not null, type varchar not null,
+        timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))`, []);
 }
 
 const _db = _ => KLOUD_CONSTANTS.env.db;

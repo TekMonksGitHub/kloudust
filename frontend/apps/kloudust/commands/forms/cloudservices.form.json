@@ -17,7 +17,9 @@
     "VMSFirewall": "Firewall",
     "VMSPowerOpVM": "Power",
     "VMSDelete": "Delete",
-    "VMSResize": "Resize"
+    "VMSResize": "Resize",
+    "VMSDeleteDNS": "Delete DNS",
+    "VMSEditDNS": "Edit DNS"
 },
 
 "hi": {
@@ -33,7 +35,9 @@
     "VMSFirewall": "Firewall",
     "VMSPowerOpVM": "Power",
     "VMSDelete": "Delete",
-    "VMSResize": "Resize"
+    "VMSResize": "Resize",
+    "VMSDeleteDNS": "Delete DNS",
+    "VMSEditDNS": "Edit DNS"
 },
 
 "ja": {
@@ -49,7 +53,9 @@
     "VMSFirewall": "Firewall",
     "VMSPowerOpVM": "Power",
     "VMSDelete": "Delete",
-    "VMSResize": "Resize"
+    "VMSResize": "Resize",
+    "VMSDeleteDNS": "Delete DNS",
+    "VMSEditDNS": "Edit DNS"
 },
 
 "zh": {
@@ -65,7 +71,9 @@
     "VMSFirewall": "Firewall",
     "VMSPowerOpVM": "Power",
     "VMSDelete": "Delete",
-    "VMSResize": "Resize"
+    "VMSResize": "Resize",
+    "VMSDeleteDNS": "Delete DNS",
+    "VMSEditDNS": "Edit DNS"
 }
 },
 
@@ -80,6 +88,14 @@
         ]
     }
     },
+    "dns_service_popupform": {
+        "rolelist": {
+            "*": [
+                {"id": "deletednsserver", "label": "{{{i18n.VMSDeleteDNS}}}", "logo": "img/delete.svg"},
+                {"id": "editdnsrecords", "label": "{{{i18n.VMSEditDNS}}}", "logo": "img/edit.png"}
+            ]
+        }
+    },
 
     "style": "div#tablebottombar{display: none;}",
 
@@ -87,10 +103,11 @@
 
     "onclickrow_html": [
         "<style>div#onclick_html{background-color: #F8F8F8; width: auto;} div#close{display: none !important}</style>",
-        "<style>div#onclickrow_html{height: 3.5em;} div#body{background-color: #F8F8F8 !important}</style>",
-        "<style>div#buttons{margin: 0 !important; justify-content: space-between !important; height: 100% !important; gap: 3em !important;}</style>",
-        "<style>div#button{height: 100% !important; max-height: 100% !important; margin: 0 !important; color: #BC5205 !important; width: 5em !important; font-size: 0.8em !important;}</style>",
-        "<style>div#button img {width: 3em !important; height: 3em !important;}</style>"
+        "<style>div#onclickrow_html{height: fit-content;} div#body{background-color: #F8F8F8 !important}</style>",
+        "<style>div#buttons{margin: 0 !important; justify-content: space-between !important; height: fit-content !important; gap: 3em !important;}</style>",
+        "<style>div#button{height: fit-content !important; max-height: none !important; margin: 0 !important; color: #BC5205 !important; width: 6em !important; font-size: 0.8em !important; box-sizing: border-box !important;}</style>",
+        "<style>div#button img {width: 3em !important; height: 3em !important;}</style>",
+        "<style>div#button span {height: auto !important; overflow: visible !important; white-space: normal !important;}</style>"
     ],
 
     "clickrow_javascript": [
@@ -99,11 +116,17 @@
 
     "load_javascript": [
     "const { cmdmanager } = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
-    "const vms = await cmdmanager.kdcmd('listVMsForOrgOrProject', ['org', 'project', 'types'], {org: $$.libsession.get(APP_CONSTANTS.USERORG), project: $$.libsession.get(APP_CONSTANTS.ACTIVE_PROJECT), types: APP_CONSTANTS.VM_TYPES_SERVICES.join(',')}, $$.libsession.get(APP_CONSTANTS.ACTIVE_PROJECT), true);",
+    "const vms = await cmdmanager.kdcmd('listVMsForOrgOrProject', ['org', 'project', 'types'], {org: $$.libsession.get(APP_CONSTANTS.USERORG), project: $$.libsession.get(APP_CONSTANTS.ACTIVE_PROJECT), types: Object.values(APP_CONSTANTS.VM_TYPE_SERVICES).join(',')}, $$.libsession.get(APP_CONSTANTS.ACTIVE_PROJECT), true);",
         "for (const vm of vms.vms||[]) vm.datetime = new Date(vm.timestamp).toLocaleDateString();",
         "const modIconList = await import(`${APP_CONSTANTS.FORM_MODULES_PATH}/iconlist.mjs`), tabledef = arguments[0];",
-        "const html = await modIconList.iconlist.getHTML(tabledef.popupform, monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager);",
-        "tabledef.onclickrow_html.push(html);",
+        "const inheritedI18n = await $$.libi18n.getI18NObject();",
+        "const lang = $$.libi18n.getSessionLang();",
+        "tabledef.popupform.i18n = {...tabledef.popupform.i18n, [lang]: {...inheritedI18n, ...(tabledef.popupform.i18n?.[lang] || {})}};",
+        "const defaultPopupHtml = await modIconList.iconlist.getHTML(tabledef.popupform, monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager);",
+        "const servicePopupHtml = {};",
+        "for (const [key, popupform] of Object.entries(tabledef)) if (key.endsWith('_popupform') && key !== 'popupform') { popupform.i18n = {...popupform.i18n, [lang]: {...inheritedI18n, ...(popupform.i18n?.[lang] || {})}}; servicePopupHtml[key.slice(0, -'_popupform'.length)] = await modIconList.iconlist.getHTML(popupform, monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager); }",
+        "for (const vm of vms.vms||[]) vm.popupform_html = servicePopupHtml[vm.vmtype] || defaultPopupHtml;",
+        "tabledef.onclickrow_html.push('{'.repeat(3) + 'popupform_html' + '}'.repeat(3));",
         "return {keys: ['name_raw','description','vmtype','disk','cpus','memory','datetime'], table: vms.vms||[]};"
     ]
 }

@@ -1,0 +1,41 @@
+{
+"id":"deletednsserver",
+"command":"automations_deletedns",
+"type":"automation_cmdline",
+"kloudust_cmdline_params":["vm_name"],
+
+"title":"Delete DNS Server",
+
+"i18n":{
+    "en": {
+        "Description": "Delete this DNS server, reverse its DNS network setup on connected project VMs, and remove the DNS virtual network.",
+        "Name": "DNS server name",
+        "Delete": "Delete"
+    },
+    "hi": {
+        "Description": "Delete this DNS server, reverse its DNS network setup on connected project VMs, and remove the DNS virtual network.",
+        "Name": "DNS server name",
+        "Delete": "Delete"
+    },
+    "ja": {
+        "Description": "Delete this DNS server, reverse its DNS network setup on connected project VMs, and remove the DNS virtual network.",
+        "Name": "DNS server name",
+        "Delete": "Delete"
+    },
+    "zh": {
+        "Description": "Delete this DNS server, reverse its DNS network setup on connected project VMs, and remove the DNS virtual network.",
+        "Name": "DNS server name",
+        "Delete": "Delete"
+    }
+},
+
+"form":{
+    "description":"{{{i18n.Description}}}",
+    "required_fields":[
+        {"id": "vm_name", "type": "text", "placeholder": "{{{i18n.Name}}}", "required": true, 
+            "value": "{{{APP_CONSTANTS.ENV._vms_form_data.name_raw}}}", "readonly": "true"}
+    ],
+
+    "submitlabel":"{{{i18n.Delete}}}"
+}
+}

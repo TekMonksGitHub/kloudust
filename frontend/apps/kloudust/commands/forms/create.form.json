@@ -11,6 +11,9 @@
     {"id": "createrouter", "label": "{{{i18n.CreateRouter}}}", "logo": "img/createrouter.svg"},
     {"id": "createloadbalancer", "label": "{{{i18n.CreateLoadBalancer}}}", "logo": "img/createloadbalancer.svg"},
     {"id": "createwindowsvdi", "label": "{{{i18n.CreateWindowsVDI}}}", "logo": "img/createwindowsvdi.svg"}
+],
+"!user": [
+    {"id": "creatednsserver", "label": "{{{i18n.CreateDNSServer}}}", "logo": "img/adddns.svg"}
 ]
 },
 
@@ -28,7 +31,8 @@
     "CreateMariaManagedDB": "Create serverless MariaDB",
     "CreateFunction": "Create cloud function",
     "CreateObjectStorage": "Create object storage",
-    "CreateWindowsVDI": "Create Windows VDI"
+    "CreateWindowsVDI": "Create Windows VDI",
+    "CreateDNSServer": "Create DNS server"
 },
 
 "hi": {
@@ -43,7 +47,8 @@
     "CreateOracleManagedDB": "Create serverless Oracle",
     "CreateFunction": "Create cloud function",
     "CreateObjectStorage": "Create object storage",
-    "CreateWindowsVDI": "Create Windows VDI"
+    "CreateWindowsVDI": "Create Windows VDI",
+    "CreateDNSServer": "Create DNS server"
 },
 
 "ja": {
@@ -59,7 +64,8 @@
     "CreateMariaManagedDB": "Create serverless MariaDB",
     "CreateFunction": "Create cloud function",
     "CreateObjectStorage": "Create object storage",
-    "CreateWindowsVDI": "Create Windows VDI"
+    "CreateWindowsVDI": "Create Windows VDI",
+    "CreateDNSServer": "Create DNS server"
 },
 
 "zh": {
@@ -75,7 +81,8 @@
     "CreateMariaManagedDB": "Create serverless MariaDB",
     "CreateFunction": "Create cloud function",
     "CreateObjectStorage": "Create object storage",
-    "CreateWindowsVDI": "Create Windows VDI"
+    "CreateWindowsVDI": "Create Windows VDI",
+    "CreateDNSServer": "Create DNS server"
 }
 }
 }

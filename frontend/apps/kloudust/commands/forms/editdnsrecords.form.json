@@ -1,0 +1,60 @@
+{
+"id": "editdnsrecords",
+"command": "editDnsRecords",
+"type": "kloudust_cmdline",
+"kloudust_cmdline_params": ["dns_server", "operation", "records"],
+
+"title": "{{{i18n.Title}}}",
+
+"i18n": {
+    "en": {
+        "Title": "Edit DNS Server Records",
+        "Description": "Edit the DNS records for the selected DNS server.",
+        "Save": "Save DNS records"
+    },
+    "hi": {
+        "Title": "Edit DNS Server Records",
+        "Description": "Edit the DNS records for the selected DNS server.",
+        "Save": "Save DNS records"
+    },
+    "ja": {
+        "Title": "Edit DNS Server Records",
+        "Description": "Edit the DNS records for the selected DNS server.",
+        "Save": "Save DNS records"
+    },
+    "zh": {
+        "Title": "Edit DNS Server Records",
+        "Description": "Edit the DNS records for the selected DNS server.",
+        "Save": "Save DNS records"
+    }
+},
+
+"form": {
+    "description": "{{{i18n.Description}}}",
+    "required_fields": [
+        {"id": "dns_server", "type": "hidden", "value": ""},
+        {"id": "operation", "type": "hidden", "value": "sync"},
+        {"id": "records", "type": "hidden", "value": "[]"},
+        { "id": "dnsRecordsComponent", "inputtype": "dns-records", "style": "body{background-color:#4C4C4C;color:#DCDCDC} select option{background-color:#4C4C4C;color:#DCDCDC}"}
+    ],
+
+    "load_javascript": [
+        "const {cmdmanager} = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
+        "const form = arguments[0] || {}, dnsServer = APP_CONSTANTS.ENV._vms_form_data?.name_raw;",
+        "if (!dnsServer) return form;",
+        "const project = $$.libsession.get(APP_CONSTANTS.ACTIVE_PROJECT);",
+        "const response = await cmdmanager.kdcmd('editDnsRecords', ['dns_server', 'operation'], {dns_server: dnsServer, operation: 'list'}, project, true);",
+        "form.required_fields[0].value = dnsServer;",
+        "form.required_fields[3].value = JSON.stringify({dns_server: dnsServer, records: response?.records || [], error: response?.result ? '' : response?.err || 'Unable to load DNS records.'});",
+        "return form;"
+    ],
+
+    "submit_javascript": [
+        "const output = arguments[0] || {}, root = arguments[1]._form_shadowroot;",
+        "const value = root.querySelector('dns-records').value;",
+        "if (!value.dns_server) return false; output.dns_server = value.dns_server; output.operation = 'sync'; output.records = JSON.stringify(JSON.stringify(value.records)); return true;"
+    ],
+
+    "submitlabel": "{{{i18n.Save}}}"
+}
+}
