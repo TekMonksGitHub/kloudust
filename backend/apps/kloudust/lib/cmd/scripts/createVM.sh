@@ -81,7 +81,7 @@ if [[ $NAME =~ $SPACE_PATTERN ]]; then
 fi
 
 if virsh list --all | grep "$NAME"; then
-    if [ "FORCE_OVERWRITE" == "true" ]; then
+    if [ "$FORCE_OVERWRITE" == "true" ]; then
         printf "WARNING!! Deleting existing VM, force overwrite was true.\n"
         if ! virsh destroy $NAME; then exitFailed; fi
         if ! virsh undefine $NAME --nvram; then exitFailed; fi
@@ -173,9 +173,31 @@ if [ "$KVM_NETWORK_NAME" == "none" ]; then      # special none network
     NETWORK_ARGS="--network none" 
 fi
 
+# Configure every vCPU slot at VM definition time so the VM is hotplug-ready
+# before its first boot. vCPU 0 must remain enabled and non-hotpluggable.
+VCPU_HOTPLUG_XML_ARGS=(--xml xpath.create=./vcpus)
+for ((i=0; i<MAX_VCPUS; i++)); do
+    XML_INDEX=$((i + 1))
+    VCPU_HOTPLUG_XML_ARGS+=(--xml "xpath.create=./vcpus/vcpu[$XML_INDEX]")
+    VCPU_HOTPLUG_XML_ARGS+=(--xml "xpath.set=./vcpus/vcpu[$XML_INDEX]/@id=$i")
+
+    if [ "$i" -eq 0 ]; then
+        VCPU_HOTPLUG_XML_ARGS+=(--xml "xpath.set=./vcpus/vcpu[$XML_INDEX]/@enabled=yes")
+        VCPU_HOTPLUG_XML_ARGS+=(--xml "xpath.set=./vcpus/vcpu[$XML_INDEX]/@hotpluggable=no")
+    elif [ "$i" -lt "$VCPUS" ]; then
+        VCPU_HOTPLUG_XML_ARGS+=(--xml "xpath.set=./vcpus/vcpu[$XML_INDEX]/@enabled=yes")
+        VCPU_HOTPLUG_XML_ARGS+=(--xml "xpath.set=./vcpus/vcpu[$XML_INDEX]/@hotpluggable=yes")
+    else
+        VCPU_HOTPLUG_XML_ARGS+=(--xml "xpath.set=./vcpus/vcpu[$XML_INDEX]/@enabled=no")
+        VCPU_HOTPLUG_XML_ARGS+=(--xml "xpath.set=./vcpus/vcpu[$XML_INDEX]/@hotpluggable=yes")
+    fi
+done
+VCPU_HOTPLUG_XML_ARGS_STRING="${VCPU_HOTPLUG_XML_ARGS[*]}"
+
 if ! virt-install --name $NAME --metadata name=$NAME --metadata title="$DESCRIPTION" \
     --metadata description=$BASE64_METADATA \
     --vcpus $VCPUS,maxvcpus=$MAX_VCPUS \
+    "${VCPU_HOTPLUG_XML_ARGS[@]}" \
     --memory $MEMORY_ARGS \
     --disk $DISK \
     --os-variant $OS_VARIANT \
@@ -200,6 +222,7 @@ cat <<EOF > /kloudust/metadata/$NAME.metadata
 INSTALL="virt-install --name $NAME --metadata name=$NAME --metadata title=\"$DESCRIPTION\" \
     --metadata description=$BASE64_METADATA \
     --vcpus $VCPUS,maxvcpus=$MAX_VCPUS \
+    $VCPU_HOTPLUG_XML_ARGS_STRING \
     --memory $MEMORY_ARGS \
     --disk $DISK \
     --os-variant $OS_VARIANT \
