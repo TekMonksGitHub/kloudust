@@ -42,8 +42,10 @@
         org varchar default '*', projectid varchar default '*')",
 
     // shared storage (NAS or SAN) added to the cloud, its ID is also written on the storage itself, see setupSharedStorage.sh
+    // joininghost is the host joining its OCFS2 cluster right now (iSCSI only), since joiningsince, see addHostStorage.js
     "CREATE TABLE sharedstorage(id varchar not null primary key, type varchar not null, \
         address varchar not null, path varchar not null, userid varchar, password varchar, \
+        joininghost varchar, joiningsince integer, \
         timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))",
 
     // host resources container table

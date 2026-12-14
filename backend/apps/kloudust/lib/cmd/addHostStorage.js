@@ -49,6 +49,22 @@ module.exports.exec = async function(params) {
  * @return The xforge results
  */
 exports.addStorageToHost = async (hostname, hostaddress, rootid, rootpw, hostkey, port, storage, consoleHandlers, agent_config) => {
+    const addStorage = _ => _addStorageToHost(hostname, hostaddress, rootid, rootpw, hostkey, port, storage, consoleHandlers, agent_config);
+    if (storage.type != "iscsi") return addStorage();
+
+    // hosts joining the same OCFS2 cluster at once would pick the same node number, so one joins at a time. The claim is
+    // held until the host is saved with its node number, the next one to join picks its number from there.
+    const joiningHost = await dbAbstractor.claimSharedStorageJoin(storage.id, hostname);
+    if ((joiningHost||"").toLowerCase() != hostname.toLowerCase()) {
+        const error = joiningHost ? `Host ${joiningHost} is joining shared storage ${storage.id} now, add ${hostname} when it finishes.` :
+            "Database error in claiming the shared storage.";
+        consoleHandlers.LOGERROR(error); return CMD_CONSTANTS.FALSE_RESULT(error);
+    }
+    try { return await addStorage(); } finally { await dbAbstractor.releaseSharedStorageJoin(storage.id, hostname); }
+}
+
+/** Runs the shared storage setup script on the given host and saves the host's storage to the DB, see addStorageToHost */
+async function _addStorageToHost(hostname, hostaddress, rootid, rootpw, hostkey, port, storage, consoleHandlers, agent_config) {
     const node = storage.type == "iscsi" ? await _joinOCFS2Cluster(hostname, hostaddress, rootid, rootpw, hostkey, port, storage.id,
         consoleHandlers, agent_config) : {};
     if (!node) return CMD_CONSTANTS.FALSE_RESULT();

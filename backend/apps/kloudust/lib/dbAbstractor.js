@@ -193,6 +193,37 @@ exports.getISCSIStorageNodes = async storageid => {
 }
 
 /**
+ * Claims the given shared storage for a host joining its OCFS2 cluster. Only one host may join at a time, as each picks
+ * its node number from the hosts already on the storage. The same host can claim it again, e.g. to retry after a crash,
+ * and a claim older than a day is from a crashed run and is taken over. Only cloud admin can do this.
+ * @param {string} storageid The storage ID
+ * @param {string} hostname The host joining
+ * @return The host holding the claim afterwards, the given one if claimed, or false on errors
+ */
+exports.claimSharedStorageJoin = async (storageid, hostname) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {_logUnauthorized(); return false;}
+
+    const now = Date.now();   // one atomic update, so of two hosts claiming at once only one gets it
+    if (!await _db().runCmd(`update sharedstorage set joininghost = ?, joiningsince = ? where id = ? and
+            (joininghost is null or joininghost = ? collate nocase or joiningsince < ?)`, [hostname, now, storageid, hostname, now-86400000])) return false;
+    const storage = await _db().getQuery("select joininghost from sharedstorage where id = ?", [storageid]);
+    return storage && storage.length ? storage[0].joininghost : false;
+}
+
+/**
+ * Releases the claim of the given host on the given shared storage, see claimSharedStorageJoin
+ * @param {string} storageid The storage ID
+ * @param {string} hostname The host that joined
+ * @return true on success or false otherwise
+ */
+exports.releaseSharedStorageJoin = async (storageid, hostname) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {_logUnauthorized(); return false;}
+
+    return await _db().runCmd(`update sharedstorage set joininghost = null, joiningsince = null
+        where id = ? and joininghost = ? collate nocase`, [storageid, hostname]);
+}
+
+/**
  * Returns the shared storage (NAS or SAN) entry for the given host.
  * @param {string} hostname The hostname
  * @return {hostname, nodenum, nodename, id, type, address, path, userid, password} or null if the host has no shared storage
@@ -2034,13 +2065,16 @@ async function _initMonkshuGlobalAndGetDBModuleAsync() {
     await _addHostCPUModelColumnIfMissing(db); await _addSharedStorageSchemaIfMissing(db); return db;
 }
 
-/** Existing databases predate shared storage and the schema only runs on new ones, add its table and host columns once if missing */
+/** Existing databases predate shared storage and the schema only runs on new ones, add its table and columns once if missing */
 async function _addSharedStorageSchemaIfMissing(db) {
     const tableSQL = dbschema.find(sql => /^\s*CREATE TABLE sharedstorage\(/.test(sql));
     await db.runCmd(tableSQL.replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS"), []);
-    const columns = (await db.getQuery("PRAGMA table_info(hosts)", [])).map(column => column.name);
-    for (const column of ["storageid varchar", "storagenodenum integer", "storagenodename varchar"])
-        if (!columns.includes(column.split(" ")[0])) await db.runCmd(`ALTER TABLE hosts ADD COLUMN ${column}`, []);
+    for (const [table, newColumns] of [["hosts", ["storageid varchar", "storagenodenum integer", "storagenodename varchar"]],
+            ["sharedstorage", ["joininghost varchar", "joiningsince integer"]]]) {
+        const columns = (await db.getQuery(`PRAGMA table_info(${table})`, [])).map(column => column.name);
+        for (const column of newColumns)
+            if (!columns.includes(column.split(" ")[0])) await db.runCmd(`ALTER TABLE ${table} ADD COLUMN ${column}`, []);
+    }
 }
 
 /** Existing databases predate the hosts.cpumodel column, add it once if missing */
