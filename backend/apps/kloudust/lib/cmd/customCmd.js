@@ -27,7 +27,7 @@ module.exports.exec = async function(params) {
     const paramsQuoted = []; for (const param of params) paramsQuoted.push(`"${param}"`);
     params.consoleHandlers.LOGWARN(`Warning!!! Custom command is being run by user ${KLOUD_CONSTANTS.env.userid()}. The command is ${["customCmd", ...paramsQuoted].join(" ")}`);
 
-    const [sql, hostname, cmd] = [...params];
+    const [sql, hostname, cmd, workingDirectory] = [...params];
     let out = "", resultSQL;
     if (sql.trim() != "") {
         resultSQL = await dbAbstractor.runSQL(sql.trim());
@@ -40,7 +40,10 @@ module.exports.exec = async function(params) {
         if (!hostInfo) {const err = "Bad hostname or host not found"; params.consoleHandlers.LOGERROR(err); return CMD_CONSTANTS.FALSE_RESULT(err);}
 
         const tmpFile = path.resolve(os.tmpdir()+"/"+(Math.random().toString(36)+'00000000000000000').slice(2, 11));
-        try {await fspromises.writeFile(tmpFile, cmd, "utf8")} catch (err) {
+        const changeDirectory = workingDirectory ? `cd -- ${_shellQuote(workingDirectory)} || exit $?;\n` : "";
+        const cwdMarker = "\x1eKLOUDUST_PWD:";
+        const shellCommand = `${changeDirectory}${cmd}\nprintf '\\036KLOUDUST_PWD:%s\\037' "$PWD"\n`;
+        try {await fspromises.writeFile(tmpFile, shellCommand, "utf8")} catch (err) {
             params.consoleHandlers.LOGERROR(err); return CMD_CONSTANTS.FALSE_RESULT(err);}
 
         const xforgeArgs = {
@@ -54,8 +57,19 @@ module.exports.exec = async function(params) {
         }
 
         const xforgeResults = await xforge(xforgeArgs);
-        out += `${out!=""?"\n\n":""}Host output follows for host ${hostname}\n${xforgeResults.out}`;
-        return {...xforgeResults, out, stdout: out, resultSQL};
+        let hostOutput = xforgeResults.stdout||"", hostCwd = "";
+        const markerStart = hostOutput.lastIndexOf(cwdMarker), markerEnd = hostOutput.indexOf("\x1f", markerStart);
+        if (markerStart >= 0 && markerEnd >= 0) {
+            hostCwd = hostOutput.slice(markerStart+cwdMarker.length, markerEnd);
+            hostOutput = hostOutput.slice(0, markerStart)+hostOutput.slice(markerEnd+1);
+        }
+        hostOutput = hostOutput.replace(/\[SSH_CMD PID:\d+\] \[OUT\]\n/g, "");
+        const hostError = (xforgeResults.stderr||"").replace(/\[SSH_CMD PID:\d+\] \[ERROR\]\n/g, "");
+        out += `${out!=""?"\n\n":""}Host output follows for host ${hostname}\n${hostOutput}`;
+        return {...xforgeResults, out, stdout: out, resultSQL,
+            hostOutput, hostError, hostCwd};
     } else return {...CMD_CONSTANTS.TRUE_RESULT(), out, err: "", stdout: out, stderr: "", resultSQL};
     
 }
+
+function _shellQuote(value) {return `'${String(value).replace(/'/g, "'\\''")}'`;}
