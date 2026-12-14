@@ -38,7 +38,7 @@ if [ ! -f "$DISK_PATH" ]; then
 fi
 
 echo "Streaming VM XML definition..."
-virsh dumpxml "$VM_NAME" | sshpass -p "$SFTP_PASS" ssh -o StrictHostKeyChecking=no -p "$SFTP_PORT" "$SFTP_USER@$SFTP_HOST" \
+virsh dumpxml --inactive "$VM_NAME" | sshpass -p "$SFTP_PASS" ssh -o StrictHostKeyChecking=no -p "$SFTP_PORT" "$SFTP_USER@$SFTP_HOST" \
     "mkdir -p '$DEST_DIR/$VM_NAME' && cat > '$DEST_DIR/$VM_NAME/$VM_NAME.xml'" || exitFailed "Failed to stream VM XML to remote host."
 
 echo "Transferring disk: $DISK_PATH"

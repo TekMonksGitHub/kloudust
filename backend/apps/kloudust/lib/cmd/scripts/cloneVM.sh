@@ -7,7 +7,7 @@ function exitFailed() {
 
 printf "Cloning VM {1} to {2}\n"
 FILES=""
-for F in `sudo virsh domblklist {1} --details | awk '$2=="disk" && $4!="-" {print $4}'`; do
+for F in `sudo virsh domblklist {1} --inactive --details | awk '$2=="disk" && $4!="-" {print $4}'`; do
     B=`basename $F`
     # vm1.qcow2 -> vm2.qcow2, vm1_data.qcow2 -> vm2_data.qcow2, a disk not named after the VM gets vm2_ in front
     if [[ $B == {1}.* ]] || [[ $B == {1}_* ]]; then B={2}${B#{1}}; else B={2}_$B; fi

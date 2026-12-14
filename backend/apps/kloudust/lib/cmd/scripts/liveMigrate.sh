@@ -57,6 +57,7 @@ echo Disk information for the VM to migrate
 for DISKINFO in "${DISKINFOS[@]}"; do
     DISKDEVICE=`echo "$DISKINFO" | cut -d"|" -f1`
     DISKTOMIGRATE=`echo "$DISKINFO" | cut -d"|" -f2`
+    DISKTOMIGRATE=`echo "$DISKTOMIGRATE" | sed 's|^/kloudust/shared/disks/|/kloudust/disks/|'`   # the destination always uses /kloudust/disks, see MIGRATION_XML
     DISKSIZE=`virsh domblkinfo "$DOMAIN" "$DISKDEVICE" | grep -i Capacity | tr -s " " | cut -d" " -f2`
     DISKSIZEGB=`echo "$DISKSIZE / 1073741824" | bc`
 
@@ -93,10 +94,21 @@ if [ $CDROMDEVICE ]; then
     if ! virsh change-media $DOMAIN $CDROMDEVICE --eject; then exitFailed "Cloudinit CDROM detected and failed to eject."; fi
 fi
 
-echo Starting $DOMAIN Live Migration
-if ! sshpass -p "$HOSTTOPW" virsh migrate --verbose --live --unsafe --persistent $STORAGE_MIGRATION_ARGS --migrateuri "tcp://$HOSTTO" "$DOMAIN" "qemu+ssh://$HOSTTO:$HOSTTOPORT/system?no_verify=1"; then
-    exitFailed "VM migration failed." 
+# A VM whose disks were moved live to the shared storage runs from /kloudust/shared/disks until restarted, a host without
+# the shared storage doesn't have that folder. The destination gets the VM's config with /kloudust/disks paths instead,
+# made after the CDROM eject above so it doesn't carry the cloudinit CDROM.
+MIGRATION_XML=`mktemp`
+if ! virsh dumpxml --migratable --security-info "$DOMAIN" | sed "s|'/kloudust/shared/disks/|'/kloudust/disks/|g" > $MIGRATION_XML || [ ! -s $MIGRATION_XML ]; then
+    rm -f $MIGRATION_XML
+    exitFailed "Unable to read the configuration of $DOMAIN."
 fi
+
+echo Starting $DOMAIN Live Migration
+if ! sshpass -p "$HOSTTOPW" virsh migrate --verbose --live --unsafe --persistent $STORAGE_MIGRATION_ARGS --xml "$MIGRATION_XML" --migrateuri "tcp://$HOSTTO" "$DOMAIN" "qemu+ssh://$HOSTTO:$HOSTTOPORT/system?no_verify=1"; then
+    rm -f $MIGRATION_XML
+    exitFailed "VM migration failed."
+fi
+rm -f $MIGRATION_XML
 
 if [ ! -f "/kloudust/metadata/$DOMAIN.metadata" ]; then exitFailed "Unable to locate VM metadata."; fi
 if [ "$SHARED_STORAGE" != "true" ]; then    # on shared storage it is the same file, copying would truncate it
