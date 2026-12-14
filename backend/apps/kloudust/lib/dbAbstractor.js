@@ -70,9 +70,12 @@ exports.addHostToDB = async (hostname, hostaddress, type, rootid, rootpw, hostke
     if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {_logUnauthorized(); return false;}
 
     const rootpw_encrypted = crypt.encrypt(rootpw);
-    const query = "replace into hosts(hostname, hostaddress, type, rootid, rootpw, hostkey, port, cores, memory, disk, networkspeed, processor, processorarchitecture, sockets, encryptinterhosttraffic, cpumodel) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
-    return await _db().runCmd(query, [hostname, hostaddress, type, rootid, rootpw_encrypted, hostkey, port, cores, memory, 
-        disk, networkspeed, processor, processor_architecture, sockets, encrypt_inter_host_traffic ? 1 : 0, cpumodel]);
+    // a re-added host keeps its shared storage, it is still mounted and iSCSI hosts must keep their OCFS2 node number
+    const query = `replace into hosts(hostname, hostaddress, type, rootid, rootpw, hostkey, port, cores, memory, disk, networkspeed, processor, processorarchitecture, sockets, encryptinterhosttraffic, cpumodel,
+        storageid, storagenodenum, storagenodename) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, (select storageid from hosts where hostname = ?),
+        (select storagenodenum from hosts where hostname = ?), (select storagenodename from hosts where hostname = ?))`;
+    return await _db().runCmd(query, [hostname, hostaddress, type, rootid, rootpw_encrypted, hostkey, port, cores, memory,
+        disk, networkspeed, processor, processor_architecture, sockets, encrypt_inter_host_traffic ? 1 : 0, cpumodel, hostname, hostname, hostname]);
 }
 
 /**
