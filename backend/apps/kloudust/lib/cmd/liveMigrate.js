@@ -100,7 +100,7 @@ module.exports.exec = async function(params) {
                 params.consoleHandlers.LOGERROR(`Unable to delete the VM ${vm_name_raw} from the new host, cleanup failed.`);
             }
             return {...results, result: false}; 
-        } else if (!await deleteVM.deleteVMFromHost(vm_name, hostInfo, params.consoleHandlers, true)) {  // remove from old host
+        } else if (!await deleteVM.deleteVMFromHost(vm_name, hostInfo, params.consoleHandlers, sharedStorage)) {  // remove from old host, keep its disks only if the new host uses them
             params.consoleHandlers.LOGERROR(`Unable to delete the VM ${vm_name_raw} from the original host, leaving intact.`);
             if (!sharedStorage && !await deleteVM.deleteVMFromHost(vm_name, hostToInfo, params.consoleHandlers)) {   // cleanup new host in case of issues
                 params.consoleHandlers.LOGERROR(`Unable to delete the VM ${vm_name_raw} from the new host, cleanup failed.`);
