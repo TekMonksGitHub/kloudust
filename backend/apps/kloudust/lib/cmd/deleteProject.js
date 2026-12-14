@@ -22,7 +22,7 @@ module.exports.exec = async function(params) {
     if(project === KLOUD_CONSTANTS.DEFAULT_PROJECT) { params.consoleHandlers.LOGWARN("Cannot delete project default."); return CMD_CONSTANTS.FALSE_RESULT("Cannot delete project default."); }
     const org = roleman.getNormalizedOrg(params[1]||KLOUD_CONSTANTS.env.org());
     const resourceChecks = [
-        ["VMs", () => dbAbstractor.listVMsForOrgOrProject(["*"], org, project)],
+        ["virtual machines", () => dbAbstractor.listVMsForOrgOrProject(["*"], org, project)],
         ["virtual networks", () => dbAbstractor.listVnets(project, org)],
         ["routers", () => dbAbstractor.listRouters(project, org)],
         ["load balancers", () => dbAbstractor.listLoadBalancers(project, org)],
