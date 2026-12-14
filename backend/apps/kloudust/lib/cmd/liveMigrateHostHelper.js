@@ -24,7 +24,7 @@ exports.getCompatibleHostsForLiveMigration = async function(vm_name_raw, console
     if (!sourceVendor) return {result: false, error: `Unknown CPU vendor for source host ${sourceHost.hostname}`};
     const sourceCPUModel = await cpumodels.getHostCPUModel(sourceHost, consoleHandlers);
 
-    const availableHosts = await dbAbstractor.getAvailableHosts(vm.cpus, vm.memory, vm.disk, vm.arch, {
+    const availableHosts = await dbAbstractor.getAvailableHosts(vm.cpus, vm.memory, 0, vm.arch, {   // disk is checked below
         cpu_factor: KLOUD_CONSTANTS.CONF.VCPU_TO_PHYSICAL_CPU_FACTOR,
         mem_factor: KLOUD_CONSTANTS.CONF.VMEM_TO_PHYSICAL_MEM_FACTOR
     });
@@ -36,6 +36,8 @@ exports.getCompatibleHostsForLiveMigration = async function(vm_name_raw, console
 
         const hostInfo = await dbAbstractor.getHostEntry(availableHost.hostname);
         if (!hostInfo) continue;
+        // on the same shared storage the disks are not copied, so the VM needs no free space there
+        if (!(sourceHost.storageid && hostInfo.storageid == sourceHost.storageid) && availableHost.free_disk < vm.disk) continue;
 
         if (cpumodels.getVendor(hostInfo.processor) != sourceVendor) continue;   // skip the SSH backfill for other vendors
         await cpumodels.getHostCPUModel(hostInfo, consoleHandlers);
