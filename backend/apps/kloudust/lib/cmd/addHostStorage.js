@@ -33,6 +33,11 @@ module.exports.exec = async function(params) {
         params.consoleHandlers.LOGERROR(error); return CMD_CONSTANTS.FALSE_RESULT(error);
     }
 
+    if (hostInfo.storageid && hostInfo.storageid != storage.id) {
+        const error = `Host ${hostname} already uses shared storage ${hostInfo.storageid}.`;
+        params.consoleHandlers.LOGERROR(error); return CMD_CONSTANTS.FALSE_RESULT(error);
+    }
+
     return exports.addStorageToHost(hostname, hostInfo.hostaddress, hostInfo.rootid, hostInfo.rootpw, hostInfo.hostkey,
         hostInfo.port, storage, params.consoleHandlers);
 }
