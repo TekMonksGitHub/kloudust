@@ -10,9 +10,8 @@
  *  speed in bytes per second, 11 - processor in Vendor:ProcessorFamily:Model format, 
  *  12 - processor architecture,  14 - number of sockets, 
  *  14 - optional - if set to nochange the host password is not changed
- *  15 - optional - encrypt inter-host traffic, 16 - optional - shared storage type (nfs, cifs or none),
- *  17 - shared storage server IP or DNS, 18 - NFS export path or CIFS share name, 19 - CIFS user ID, 
- *  20 - CIFS password
+ *  15 - optional - encrypt inter-host traffic, 16 - optional - ID of the shared storage to add the host to,
+ *  see addSharedStorage.js, empty or none for no shared storage
  * 
  * (C) 2020 TekMonks. All rights reserved.
  * License: See enclosed LICENSE file.
@@ -36,7 +35,7 @@ module.exports.exec = async function(params) {
     if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {params.consoleHandlers.LOGUNAUTH(); return CMD_CONSTANTS.FALSE_RESULT();}
 
     const [hostname, hostip, ostype, adminid, adminpass, hostsshkey, oldsshport_raw, cores, memory, disk, netspeed, 
-        processor, processorarchitecture, sockets, nochangepassword="", encrypt_inter_host_traffic=false, storagetype, storageaddress, storagepath, storageuser, storagepass] = [...params];
+        processor, processorarchitecture, sockets, nochangepassword="", encrypt_inter_host_traffic=false, storageid=""] = [...params];
     const oldsshport = oldsshport_raw && oldsshport_raw.trim() != "" ? oldsshport_raw : 22;
     const newsshport = Math.floor(Math.random() * (KLOUD_CONSTANTS.CONF.SSH_RANGE.MAX - KLOUD_CONSTANTS.CONF.SSH_RANGE.MIN + 1) + KLOUD_CONSTANTS.CONF.SSH_RANGE.MIN);
 
@@ -53,10 +52,12 @@ module.exports.exec = async function(params) {
         const error = "INTER_HOST_TRAFFIC_PSK must be configured before enabling inter-host traffic encryption.";
         params.consoleHandlers.LOGERROR(error); return CMD_CONSTANTS.FALSE_RESULT(error);
     }
-    const storage = storagetype && !["", "none"].includes(storagetype.trim().toLowerCase()) ? 
-        addHostStorage.normalizeStorage(storagetype, storageaddress, storagepath, storageuser, storagepass) : null;
-    const storageError = storage ? addHostStorage.validateStorage(storage) : undefined;
-    if (storageError) {params.consoleHandlers.LOGERROR(storageError); return CMD_CONSTANTS.FALSE_RESULT(storageError);}
+    const wantsStorage = !["", "none"].includes(storageid.trim().toLowerCase());
+    const storage = wantsStorage ? await dbAbstractor.getSharedStorage(storageid.trim()) : null;
+    if (wantsStorage && !storage) {
+        const error = `Shared storage ${storageid} not found, add it first with Add shared storage.`;
+        params.consoleHandlers.LOGERROR(error); return CMD_CONSTANTS.FALSE_RESULT(error);
+    }
 
     const newPassword = nochangepassword.toLowerCase() == "nochange" ? adminpass : cryptoMod.randomBytes(32).toString("hex");
     const agentconfig = xforge_module.getAgentConfig(hostip, adminid, newPassword, newsshport);

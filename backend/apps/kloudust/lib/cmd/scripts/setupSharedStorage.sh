@@ -17,6 +17,7 @@
 #   {4} CIFS user or iSCSI CHAP user (optional)
 #   {5} password for that user, base64 encoded
 #   {6} iSCSI only: every host as number:hostname:IP, comma separated, this host included
+#   {7} storage ID from the Kloudust DB, every host on this storage has the same one
 
 STORAGE_TYPE="{1}"
 STORAGE_SERVER="{2}"
@@ -24,6 +25,7 @@ STORAGE_SHARE="{3}"
 STORAGE_USERNAME="{4}"
 STORAGE_PASSWORD=$(echo "{5}" | base64 -d)
 ISCSI_HOST_LINES=$(tr , '\n' <<< "{6}")       # one number:hostname:IP per line
+STORAGE_ID="{7}"
 
 SHARED_MOUNT=/kloudust/shared
 SHARED_FOLDERS="catalog disks metadata snapshots recyclebin"
@@ -258,7 +260,10 @@ if [ "$STORAGE_TYPE" == "nfs" ] && ! sudo chown 0:1 $TEST_FILE; then
 fi
 sudo rm -f $TEST_FILE
 # hosts that see the same storage ID share disks, so moving a VM between them needs no disk copy
-[ -f $SHARED_MOUNT/.kloudust_storage_id ] || cat /proc/sys/kernel/random/uuid | sudo tee $SHARED_MOUNT/.kloudust_storage_id > /dev/null || exitFailed "Unable to write the storage ID."
+STORAGE_ID_FILE=$SHARED_MOUNT/.kloudust_storage_id
+[ -f $STORAGE_ID_FILE ] || echo "$STORAGE_ID" | sudo tee $STORAGE_ID_FILE > /dev/null || exitFailed "Unable to write the storage ID."
+# a different ID means this storage was added to Kloudust twice, e.g. once by IP and once by DNS name
+[ "$(sudo cat $STORAGE_ID_FILE)" == "$STORAGE_ID" ] || exitFailed "This storage was already added to Kloudust as $(sudo cat $STORAGE_ID_FILE), add the host to that one."
 sudo mkdir -p $SHARED_MOUNT/.lockspace || exitFailed "Unable to create $SHARED_MOUNT/.lockspace."
 
 # --- Step 4: point the Kloudust folders to the shared storage ---

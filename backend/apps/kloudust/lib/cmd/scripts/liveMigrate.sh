@@ -36,6 +36,7 @@ fi
 echo Host to hostname detected and set as $HOSTTOHOSTNAME
 
 # Hosts with the same storage ID mount the same shared storage, so the disks must not be copied (it'd copy onto itself)
+# setupSharedStorage.sh writes the ID, it comes from the DB (sharedstorage table)
 STORAGE_ID_FILE=/kloudust/shared/.kloudust_storage_id
 LOCAL_STORAGE_ID=`cat $STORAGE_ID_FILE 2>/dev/null`
 REMOTE_STORAGE_ID=`remoteSSH "cat $STORAGE_ID_FILE 2>/dev/null"`

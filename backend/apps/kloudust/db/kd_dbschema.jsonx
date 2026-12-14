@@ -30,19 +30,20 @@
         timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))",
 
     // this hosts the host machines
+    // storageid is the shared storage the host mounts, hosts with the same storageid share it
+    // storagenodenum and storagenodename are the host's OCFS2 node number and system name (iSCSI only)
     "CREATE TABLE hosts(hostname varchar not null primary key, hostaddress varchar not null, \
         type varchar not null, rootid varchar not null, rootpw varchar not null, \
         hostkey varchar not null, port integer default 22 not null, cores integer not null, \
         memory integer not null, disk integer not null, networkspeed integer not null, processor varchar not null, \
         processorarchitecture varchar not null, sockets integer not null, encryptinterhosttraffic integer default 0, synctimestamp integer default 0, \
-        cpumodel varchar default '', \
+        cpumodel varchar default '', storageid varchar, storagenodenum integer, storagenodename varchar, \
         timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)), \
         org varchar default '*', projectid varchar default '*')",
 
-    // shared storage (NAS or SAN) mounted at /kloudust/shared on a host, all hosts mount the same storage
-    "CREATE TABLE hoststorage(hostname varchar not null primary key, type varchar not null, \
+    // shared storage (NAS or SAN) added to the cloud, its ID is also written on the storage itself, see setupSharedStorage.sh
+    "CREATE TABLE sharedstorage(id varchar not null primary key, type varchar not null, \
         address varchar not null, path varchar not null, userid varchar, password varchar, \
-        nodenum integer, nodename varchar, \
         timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))",
 
     // host resources container table

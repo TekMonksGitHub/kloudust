@@ -4,68 +4,48 @@
     "type": "kloudust_cmdline",
     "kloudust_cmdline_params": [
         "hostname",
-        "storagetype",
-        "storageaddress",
-        "storagepath",
-        "storageuser",
-        "storagepass"
+        "storageid"
     ],
     "title": "{{{i18n.AddStorageTitle}}}",
     "i18n": {
         "en": {
-            "AddStorageTitle": "Add shared storage",
-            "AddStorageDescription": "Mount the cloud's shared storage (NAS or SAN) on a host. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime. All hosts must use the same storage.",
+            "AddStorageTitle": "Add shared storage to host",
+            "AddStorageDescription": "Mount a shared storage (NAS or SAN) on a host, add it to the cloud first with Add shared storage. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime.",
             "Hostname": "Cloud name of the host",
-            "StorageType": "Storage type",
-            "StorageAddress": "Shared storage server IP or DNS",
-            "StoragePath": "NFS export path, CIFS share name or iSCSI target IQN",
-            "StorageUser": "CIFS user ID or iSCSI CHAP user ID",
-            "StoragePassword": "CIFS or iSCSI CHAP password",
+            "StorageID": "Shared storage",
+            "NoStorages": "No shared storage added yet, use Add shared storage first",
             "AddStorageSubmitLabel": "Add",
             "FieldValidationErrorGeneric": "Validation error",
-            "Advanced": "Optional",
             "Required": "Required"
         },
         "hi": {
-            "AddStorageTitle": "Add shared storage",
-            "AddStorageDescription": "Mount the cloud's shared storage (NAS or SAN) on a host. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime. All hosts must use the same storage.",
+            "AddStorageTitle": "Add shared storage to host",
+            "AddStorageDescription": "Mount a shared storage (NAS or SAN) on a host, add it to the cloud first with Add shared storage. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime.",
             "Hostname": "Cloud name of the host",
-            "StorageType": "Storage type",
-            "StorageAddress": "Shared storage server IP or DNS",
-            "StoragePath": "NFS export path, CIFS share name or iSCSI target IQN",
-            "StorageUser": "CIFS user ID or iSCSI CHAP user ID",
-            "StoragePassword": "CIFS or iSCSI CHAP password",
+            "StorageID": "Shared storage",
+            "NoStorages": "No shared storage added yet, use Add shared storage first",
             "AddStorageSubmitLabel": "Add",
             "FieldValidationErrorGeneric": "Validation error",
-            "Advanced": "Optional",
             "Required": "Required"
         },
         "ja": {
-            "AddStorageTitle": "Add shared storage",
-            "AddStorageDescription": "Mount the cloud's shared storage (NAS or SAN) on a host. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime. All hosts must use the same storage.",
+            "AddStorageTitle": "Add shared storage to host",
+            "AddStorageDescription": "Mount a shared storage (NAS or SAN) on a host, add it to the cloud first with Add shared storage. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime.",
             "Hostname": "Cloud name of the host",
-            "StorageType": "Storage type",
-            "StorageAddress": "Shared storage server IP or DNS",
-            "StoragePath": "NFS export path, CIFS share name or iSCSI target IQN",
-            "StorageUser": "CIFS user ID or iSCSI CHAP user ID",
-            "StoragePassword": "CIFS or iSCSI CHAP password",
+            "StorageID": "Shared storage",
+            "NoStorages": "No shared storage added yet, use Add shared storage first",
             "AddStorageSubmitLabel": "Add",
             "FieldValidationErrorGeneric": "Validation error",
-            "Advanced": "Optional",
             "Required": "Required"
         },
         "zh": {
-            "AddStorageTitle": "Add shared storage",
-            "AddStorageDescription": "Mount the cloud's shared storage (NAS or SAN) on a host. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime. All hosts must use the same storage.",
+            "AddStorageTitle": "Add shared storage to host",
+            "AddStorageDescription": "Mount a shared storage (NAS or SAN) on a host, add it to the cloud first with Add shared storage. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime.",
             "Hostname": "Cloud name of the host",
-            "StorageType": "Storage type",
-            "StorageAddress": "Shared storage server IP or DNS",
-            "StoragePath": "NFS export path, CIFS share name or iSCSI target IQN",
-            "StorageUser": "CIFS user ID or iSCSI CHAP user ID",
-            "StoragePassword": "CIFS or iSCSI CHAP password",
+            "StorageID": "Shared storage",
+            "NoStorages": "No shared storage added yet, use Add shared storage first",
             "AddStorageSubmitLabel": "Add",
             "FieldValidationErrorGeneric": "Validation error",
-            "Advanced": "Optional",
             "Required": "Required"
         }
     },
@@ -82,55 +62,21 @@
                 "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"
             },
             {
-                "id": "storagetype",
+                "id": "storageid",
                 "multioption": true,
                 "type": "select",
-                "label": "{{{i18n.StorageType}}}",
-                "options": [
-                    {
-                        "value": "nfs",
-                        "label": "NFS"
-                    },
-                    {
-                        "value": "cifs",
-                        "label": "CIFS / SMB"
-                    },
-                    {
-                        "value": "iscsi",
-                        "label": "iSCSI (Ubuntu hosts)"
-                    }
-                ]
-            },
-            {
-                "id": "storageaddress",
-                "type": "text",
-                "placeholder": "{{{i18n.StorageAddress}}}",
-                "required": true,
-                "pattern": "\\s*[A-Za-z0-9\\.\\-]+\\s*",
-                "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"
-            },
-            {
-                "id": "storagepath",
-                "type": "text",
-                "placeholder": "{{{i18n.StoragePath}}}",
-                "required": true,
-                "pattern": "\\s*[A-Za-z0-9\\._/:\\-]+\\s*",
-                "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"
+                "label": "{{{i18n.StorageID}}}",
+                "options": []
             }
         ],
-        "optional_label": "{{{i18n.Advanced}}}",
-        "optional_fields": [
-            {
-                "id": "storageuser",
-                "type": "text",
-                "placeholder": "{{{i18n.StorageUser}}}",
-                "pattern": "\\s*[A-Za-z0-9\\._@\\-]+\\s*"
-            },
-            {
-                "id": "storagepass",
-                "type": "password",
-                "placeholder": "{{{i18n.StoragePassword}}}"
-            }
+        "load_javascript": [
+            "const { cmdmanager } = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
+            "const form = arguments[0]||{}, storageSelect = form.required_fields[1];",
+            "const storageResult = await cmdmanager.kdcmd('listSharedStorages', [], {}, undefined, true);",
+            "if (storageResult.result && storageResult.storages.length) for (const storage of storageResult.storages)",
+            "    storageSelect.options.push({value: storage.id, label: `${storage.id} - ${storage.type} ${storage.address} ${storage.path}`});",
+            "else storageSelect.options.push({value: '', label: '{{{i18n.NoStorages}}}'});",
+            "return form;"
         ],
         "submitlabel": "{{{i18n.AddStorageSubmitLabel}}}"
     }
