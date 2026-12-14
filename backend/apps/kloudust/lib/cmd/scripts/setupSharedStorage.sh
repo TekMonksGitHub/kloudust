@@ -230,7 +230,9 @@ for TOOL in $REQUIRED_TOOLS rsync; do
         exitFailed "$TOOL is missing, install nfs-utils (RHEL) or nfs-common (Ubuntu), cifs-utils, open-iscsi and ocfs2-tools (Ubuntu only) and rsync on this host."
 done
 if [ "$STORAGE_TYPE" == "iscsi" ]; then
-    sudo modinfo ocfs2 > /dev/null 2>&1 || exitFailed "The ocfs2 kernel module is missing, install linux-modules-extra-$(uname -r)."
+    # minimal and cloud kernels leave the module out, installed only here as some kernels have no such package
+    sudo modinfo ocfs2 > /dev/null 2>&1 || sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install linux-modules-extra-$(uname -r) > /dev/null ||
+        exitFailed "The ocfs2 kernel module is missing and linux-modules-extra-$(uname -r) could not be installed."
 fi
 # virtlockd stops two hosts from running the same VM at once, it must keep its lock files on the shared storage
 sudo grep -qxF "file_lockspace_dir = \"$SHARED_MOUNT/.lockspace\"" /etc/libvirt/qemu-lockd.conf 2>/dev/null ||
