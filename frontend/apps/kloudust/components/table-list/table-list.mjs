@@ -73,9 +73,12 @@ async function refresh(element) {
 
 /** Reloads with load_javascript's arguments[1].page set to the page step pages away (-1 back, 1 forward) */
 async function page(element, step) {
+    const pager = element.closest("div#tablepager");
+    if (pager?.classList.contains("loading")) return;   // a page is on its way, sending the same request again is refused as a duplicate
+    pager?.classList.add("loading");
     const host = table_list.getHostElement(element), data = table_list.getDataByHost(host);
     host.dataset.filters = JSON.stringify({...JSON.parse(host.dataset.filters || "{}"), page: data.page + step});
-    await table_list.reload(host.id, true);
+    try { await table_list.reload(host.id, true); } finally { pager?.classList.remove("loading"); }
 }
 
 async function hidePopup(event) {
