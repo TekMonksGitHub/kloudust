@@ -2,8 +2,8 @@
 
 # Params
 # {1} VM Name - no spaces
-# {2} true if the VM was live migrated to another host, only this host's leftovers are then removed - its
-#     disks and metadata stay if they are on the shared storage, as the new host runs the VM from them
+# {2} true if the VM was live migrated to a host on the same shared storage, only this host's leftovers are
+#     then removed - its disks and metadata stay, as the new host runs the VM from them
 
 NAME="{1}"
 MIGRATED="{2}"
@@ -24,7 +24,7 @@ if virsh list | grep $NAME; then
     if ! virsh destroy $NAME; then exitFailed; fi
 fi
 
-if [ "$MIGRATED" == "true" ] && [ "`readlink -f /kloudust/disks`" == /kloudust/shared/disks ]; then
+if [ "$MIGRATED" == "true" ]; then
     printf "Removing $NAME from this host, it was migrated and its disks stay on the shared storage\n"
     # the migration (virsh migrate --undefinesource) normally undefined it already
     if virsh dominfo $NAME &> /dev/null && ! virsh undefine $NAME --nvram; then exitFailed; fi
