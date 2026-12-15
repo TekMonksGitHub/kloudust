@@ -96,13 +96,13 @@ module.exports.exec = async function(params) {
         if (!await dbAbstractor.updateVMHost(vm.id, hostToName)) {  // fix the DB, if failed give up
             params.consoleHandlers.LOGERROR(`DB failed but VM ${vm_name_raw} was migrated to ${hostToName}, aborting.`); 
             if (sharedStorage) params.consoleHandlers.LOGERROR(`VM ${vm_name_raw} is left running on ${hostToName}, fix its host in the DB.`);
-            else if (!(await deleteVM.deleteVMFromHost(vm_name, hostToInfo, params.consoleHandlers)).result) {   // cleanup new host in case of issues
+            else if (!await deleteVM.deleteVMFromHost(vm_name, hostToInfo, params.consoleHandlers)) {   // cleanup new host in case of issues
                 params.consoleHandlers.LOGERROR(`Unable to delete the VM ${vm_name_raw} from the new host, cleanup failed.`);
             }
             return {...results, result: false}; 
-        } else if (!(await deleteVM.deleteVMFromHost(vm_name, hostInfo, params.consoleHandlers, sharedStorage)).result) {  // remove from old host, keep its disks only if the new host uses them
+        } else if (!await deleteVM.deleteVMFromHost(vm_name, hostInfo, params.consoleHandlers, sharedStorage)) {  // remove from old host, keep its disks only if the new host uses them
             params.consoleHandlers.LOGERROR(`Unable to delete the VM ${vm_name_raw} from the original host, leaving intact.`);
-            if (!sharedStorage && !(await deleteVM.deleteVMFromHost(vm_name, hostToInfo, params.consoleHandlers)).result) {   // cleanup new host in case of issues
+            if (!sharedStorage && !await deleteVM.deleteVMFromHost(vm_name, hostToInfo, params.consoleHandlers)) {   // cleanup new host in case of issues
                 params.consoleHandlers.LOGERROR(`Unable to delete the VM ${vm_name_raw} from the new host, cleanup failed.`);
             }
             return {...results, result: false}; 
