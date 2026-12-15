@@ -19,7 +19,7 @@ if [[ $NAME =~ $SPACE_PATTERN ]]; then
     exitFailed
 fi
 
-if virsh list | grep $NAME; then
+if virsh list --name | grep -qxF "$NAME"; then
     printf "Power operating $NAME to force shut\n"
     if ! virsh destroy $NAME; then exitFailed; fi
 fi
