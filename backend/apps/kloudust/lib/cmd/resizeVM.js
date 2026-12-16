@@ -18,6 +18,7 @@
  * License: See enclosed LICENSE file.
  */
 
+const quota = require(`${KLOUD_CONSTANTS.LIBDIR}/quota.js`);
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
 const createVM = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/createVM.js`);
 const vmRecovery = require(`${KLOUD_CONSTANTS.LIBDIR}/vmRecovery.js`);
@@ -30,6 +31,12 @@ const CMD_CONSTANTS = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/cmdconstants.js`);
  * @param {array} params The incoming params, see above for param documentation.
  */
 module.exports.exec = async function(params) {
+    const quotaScope = quota.createScope();   // org quota reserved by the command is released whatever the outcome
+    try {return await _resizeVM(params, quotaScope);} finally {await quotaScope.releaseAll();}
+}
+
+/** Resizes the VM, quota reserved through quotaScope is released by exec */
+async function _resizeVM(params, quotaScope) {
     if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {params.consoleHandlers.LOGUNAUTH(); return CMD_CONSTANTS.FALSE_RESULT();}
     const [vm_name_raw, cores, memory, disk_new_gb, disk_name, inplace_disk_resize, restart, remove_disk, attach_disk] = [...params];
     const vm_name = createVM.resolveVMName(vm_name_raw);
@@ -53,6 +60,13 @@ module.exports.exec = async function(params) {
 
     const hostInfo = await dbAbstractor.getHostEntry(vm.hostname); 
     if (!hostInfo) {params.consoleHandlers.LOGERROR("Bad hostname for the VM or host not found"); return CMD_CONSTANTS.FALSE_RESULT();}
+
+    // only growth is charged against the org quota, shrinking, detaching, attaching and deleting are not
+    const quotaGrowth = _getQuotaGrowth(vm, cores, memory, disk_new_gb, disk_name, isInplaceResize, isRemoveDisk, isAttachDisk);
+    if (Object.values(quotaGrowth).some(amount => (!(amount <= 0)))) {   // NaN goes to the quota check to be rejected
+        const quotaReservation = await quotaScope.reserve(quota.RESOURCE_TYPES.VM, quotaGrowth, "resizeVM");
+        if (!quotaReservation.allowed) {params.consoleHandlers.LOGERROR(quotaReservation.message); return CMD_CONSTANTS.FALSE_RESULT(quotaReservation.message);}
+    }
 
     const xforgeArgs = {
         colors: KLOUD_CONSTANTS.COLORED_OUT, 
@@ -92,4 +106,19 @@ module.exports.exec = async function(params) {
     }
 
     return results;
+}
+
+/**
+ * Returns the growth requested by this resize, in the units the quota uses. Zero if the resource is not growing.
+ * Disk size is the added size for a new disk and the new size for an in place resize, so the existing size is deducted.
+ */
+function _getQuotaGrowth(vm, cores, memory, disk_new_gb, disk_name, isInplaceResize, isRemoveDisk, isAttachDisk) {
+    const growth = (requested, current) => requested ? Math.max(0, parseInt(requested) - current) : 0;
+    let disk_gb = 0; if (disk_new_gb && (!isRemoveDisk) && (!isAttachDisk)) {
+        if (isInplaceResize) {
+            const resizedDisk = vm.disks.find(disk => disk.diskname == (disk_name||createVM.DEFAULT_DISK));
+            disk_gb = growth(disk_new_gb, resizedDisk ? resizedDisk.size/1073741824 : 0);
+        } else disk_gb = growth(disk_new_gb, 0);
+    }
+    return {vms: 0, cores: growth(cores, vm.cpus), memory_mb: growth(memory, vm.memory/1048576), disk_gb};
 }
