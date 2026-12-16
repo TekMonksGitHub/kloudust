@@ -68,7 +68,7 @@ async function refresh(element) {
     const fields = table_list.getShadowRootByContainedElement(element).querySelectorAll("div#tabletop [name]");
     for (const field of fields) filters[field.name] = field.value;
     host.dataset.filters = JSON.stringify(filters);
-    await table_list.reload(host.id, true);
+    await _reloadWithSpinner(element, host);
 }
 
 /** Reloads with load_javascript's arguments[1].page set to the page step pages away (-1 back, 1 forward) */
@@ -78,7 +78,14 @@ async function page(element, step) {
     pager?.classList.add("loading");
     const host = table_list.getHostElement(element), data = table_list.getDataByHost(host);
     host.dataset.filters = JSON.stringify({...JSON.parse(host.dataset.filters || "{}"), page: data.page + step});
-    try { await table_list.reload(host.id, true); } finally { pager?.classList.remove("loading"); }
+    try { await _reloadWithSpinner(element, host); } finally { pager?.classList.remove("loading"); }
+}
+
+/** Swaps the rows for a spinner until the reload draws the new ones */
+async function _reloadWithSpinner(element, host) {
+    const tableMain = table_list.getShadowRootByContainedElement(element).querySelector("div#tablemain");
+    tableMain?.classList.add("loading");
+    try { await table_list.reload(host.id, true); } finally { tableMain?.classList.remove("loading"); }  // stays clean if loading fails
 }
 
 async function hidePopup(event) {
