@@ -1,0 +1,102 @@
+{
+"id": "setorgquota",
+"command": "setOrgQuota",
+"type": "kloudust_cmdline",
+"kloudust_cmdline_params": ["org", "max_vms", "max_cores", "max_memory_mb", "max_disk_gb", "max_ips"],
+
+"title": "{{{i18n.QuotaSetTitle}}}",
+
+"i18n": {
+    "en": {
+        "QuotaSetTitle": "Set organization quota",
+        "QuotaSetDescription": "Limit what an organization can create. Leave a limit blank for no limit. Use * as the organization to apply to all organizations which have no quota of their own. Limits below current usage block growth but never delete anything.",
+        "QuotaOrg": "Organization, or * for all organizations",
+        "QuotaMaxVMs": "Maximum virtual machines",
+        "QuotaMaxCores": "Maximum cores",
+        "QuotaMaxMemory": "Maximum memory in megabytes",
+        "QuotaMaxDisk": "Maximum disk in gigabytes",
+        "QuotaMaxIPs": "Maximum IPs",
+        "FieldValidationErrorGeneric": "Validation error",
+        "FieldValidationErrorLimit": "Must be a whole number or blank",
+        "QuotaSetSubmitLabel": "Save",
+        "Advanced": "Limits",
+        "Required": "Required"
+    },
+    "hi": {
+        "QuotaSetTitle": "Set organization quota",
+        "QuotaSetDescription": "Limit what an organization can create. Leave a limit blank for no limit. Use * as the organization to apply to all organizations which have no quota of their own. Limits below current usage block growth but never delete anything.",
+        "QuotaOrg": "Organization, or * for all organizations",
+        "QuotaMaxVMs": "Maximum virtual machines",
+        "QuotaMaxCores": "Maximum cores",
+        "QuotaMaxMemory": "Maximum memory in megabytes",
+        "QuotaMaxDisk": "Maximum disk in gigabytes",
+        "QuotaMaxIPs": "Maximum IPs",
+        "FieldValidationErrorGeneric": "Validation error",
+        "FieldValidationErrorLimit": "Must be a whole number or blank",
+        "QuotaSetSubmitLabel": "Save",
+        "Advanced": "Limits",
+        "Required": "Required"
+    },
+    "ja": {
+        "QuotaSetTitle": "Set organization quota",
+        "QuotaSetDescription": "Limit what an organization can create. Leave a limit blank for no limit. Use * as the organization to apply to all organizations which have no quota of their own. Limits below current usage block growth but never delete anything.",
+        "QuotaOrg": "Organization, or * for all organizations",
+        "QuotaMaxVMs": "Maximum virtual machines",
+        "QuotaMaxCores": "Maximum cores",
+        "QuotaMaxMemory": "Maximum memory in megabytes",
+        "QuotaMaxDisk": "Maximum disk in gigabytes",
+        "QuotaMaxIPs": "Maximum IPs",
+        "FieldValidationErrorGeneric": "Validation error",
+        "FieldValidationErrorLimit": "Must be a whole number or blank",
+        "QuotaSetSubmitLabel": "Save",
+        "Advanced": "Limits",
+        "Required": "Required"
+    },
+    "zh": {
+        "QuotaSetTitle": "Set organization quota",
+        "QuotaSetDescription": "Limit what an organization can create. Leave a limit blank for no limit. Use * as the organization to apply to all organizations which have no quota of their own. Limits below current usage block growth but never delete anything.",
+        "QuotaOrg": "Organization, or * for all organizations",
+        "QuotaMaxVMs": "Maximum virtual machines",
+        "QuotaMaxCores": "Maximum cores",
+        "QuotaMaxMemory": "Maximum memory in megabytes",
+        "QuotaMaxDisk": "Maximum disk in gigabytes",
+        "QuotaMaxIPs": "Maximum IPs",
+        "FieldValidationErrorGeneric": "Validation error",
+        "FieldValidationErrorLimit": "Must be a whole number or blank",
+        "QuotaSetSubmitLabel": "Save",
+        "Advanced": "Limits",
+        "Required": "Required"
+    }
+},
+
+"form": {
+    "description": "{{{i18n.QuotaSetDescription}}}",
+
+    "required_label": "{{{i18n.Required}}}",
+    "required_fields": [
+    {"id": "org", "type": "text", "placeholder": "{{{i18n.QuotaOrg}}}", "required": true,
+        "pattern": "^\\s*(\\*|[^\\s\"]+)\\s*$", "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}",
+        "value":"{{{APP_CONSTANTS.ENV._quotas_form_data.org}}}",
+        "readonly":"{{#APP_CONSTANTS.ENV._quotas_form_data.org}}true{{/APP_CONSTANTS.ENV._quotas_form_data.org}}"}
+    ],
+
+    "optional_label": "{{{i18n.Advanced}}}",
+    "optional_fields": [
+    {"id": "max_vms", "type": "text", "pattern": "^\\s*\\d*\\s*$", "placeholder": "{{{i18n.QuotaMaxVMs}}}", "validation_error": "{{{i18n.FieldValidationErrorLimit}}}",
+        "value":"{{{APP_CONSTANTS.ENV._quotas_form_data.max_vms}}}"},
+    {"id": "max_cores", "type": "text", "pattern": "^\\s*\\d*\\s*$", "placeholder": "{{{i18n.QuotaMaxCores}}}", "validation_error": "{{{i18n.FieldValidationErrorLimit}}}",
+        "value":"{{{APP_CONSTANTS.ENV._quotas_form_data.max_cores}}}"},
+    {"id": "max_memory_mb", "type": "text", "pattern": "^\\s*\\d*\\s*$", "placeholder": "{{{i18n.QuotaMaxMemory}}}", "validation_error": "{{{i18n.FieldValidationErrorLimit}}}",
+        "value":"{{{APP_CONSTANTS.ENV._quotas_form_data.max_memory_mb}}}"},
+    {"id": "max_disk_gb", "type": "text", "pattern": "^\\s*\\d*\\s*$", "placeholder": "{{{i18n.QuotaMaxDisk}}}", "validation_error": "{{{i18n.FieldValidationErrorLimit}}}",
+        "value":"{{{APP_CONSTANTS.ENV._quotas_form_data.max_disk_gb}}}"},
+    {"id": "max_ips", "type": "text", "pattern": "^\\s*\\d*\\s*$", "placeholder": "{{{i18n.QuotaMaxIPs}}}", "validation_error": "{{{i18n.FieldValidationErrorLimit}}}",
+        "value":"{{{APP_CONSTANTS.ENV._quotas_form_data.max_ips}}}"}
+    ],
+
+    "submitlabel": "{{{i18n.QuotaSetSubmitLabel}}}",
+
+    "rendered_javascript": ["delete APP_CONSTANTS.ENV._quotas_form_data; return true"]
+}
+
+}

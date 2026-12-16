@@ -11,6 +11,7 @@
  */
 
 const vnet = require(`${KLOUD_CONSTANTS.LIBDIR}/vnet.js`);
+const quota = require(`${KLOUD_CONSTANTS.LIBDIR}/quota.js`);
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
 const createVM = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/createVM.js`);
 const addVMVnet = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/addVMVnet.js`);
@@ -27,6 +28,12 @@ const DEFAULT_VM_MTU = 1200, WILDCARD_IP_VTEP_HOSTNAME = "*", DNS1_DEFAULT="8.8.
  * @param {array} params The incoming params, see above for param documentation.
  */
 module.exports.exec = async function(params) {
+    const quotaScope = quota.createScope();   // org quota reserved by the command is released whatever the outcome
+    try {return await _assignIPToVM(params, quotaScope);} finally {await quotaScope.releaseAll();}
+}
+
+/** Assigns the IP, quota reserved through quotaScope is released by exec */
+async function _assignIPToVM(params, quotaScope) {
     if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {params.consoleHandlers.LOGUNAUTH(); return CMD_CONSTANTS.FALSE_RESULT();}
     const [vm_name_raw, ip_raw, vnet_name_raw_in, dns1_in, dns2_in, vm_mtu_raw] = [...params];   // vm_mtu_raw is undocumented for a reason - should really NOT be used
     const vm_mtu = vm_mtu_raw || DEFAULT_VM_MTU, dns1 = dns1_in || DNS1_DEFAULT, dns2 = dns2_in || DNS2_DEFAULT;
@@ -42,6 +49,9 @@ module.exports.exec = async function(params) {
         const err = "VM already has a public ip assigned to it";
         params.consoleHandlers.LOGERROR(err); return CMD_CONSTANTS.FALSE_RESULT(err);
     }
+    // reserve the org quota for the IP before one is picked, released once the IP is recorded against the VM
+    const quotaReservation = await quotaScope.reserve(quota.RESOURCE_TYPES.IP, {ips: 1}, "assignIPToVM");
+    if (!quotaReservation.allowed) {params.consoleHandlers.LOGERROR(quotaReservation.message); return CMD_CONSTANTS.FALSE_RESULT(quotaReservation.message);}
     const userSelectIP = KLOUD_CONSTANTS.CONF.OPTIONAL_FEATURES?.USER_SELECT_IP === true;
     let ipObject;
     const requestedIP = ip_raw?.trim();

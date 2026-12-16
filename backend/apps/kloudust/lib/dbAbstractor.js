@@ -1907,6 +1907,174 @@ exports.updateKDUserRole = async function(email, role) {
     return await _db().runCmd(query, [role, userToUpdate.id]);
 }
 
+/**
+ * Returns the quota rules which apply to the given org and resource type. An entry for the
+ * org itself wins, otherwise the entry for all orgs (*) applies.
+ * @param {string} org The org
+ * @param {string} resource_type The resource type, e.g. vm or ip
+ * @return The quota rules object, or null if no quota applies (or on error)
+ */
+exports.getQuota = async (org, resource_type) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_cloud_resource_for_project)) {_logUnauthorized(); return null;}
+
+    const query = "select quota_rules_json from quotas where resource_type = ? collate nocase and \
+        (org = ? collate nocase or org = '*') order by (org = '*') asc limit 1";
+    const rows = await _db().getQuery(query, [resource_type, org]);
+    if ((!rows) || (!rows.length)) return null;
+
+    try {return JSON.parse(rows[0].quota_rules_json);} catch (err) {
+        KLOUD_CONSTANTS.LOGERROR(`Unable to parse the quota rules for org ${org} and resource type ${resource_type}, ignoring the quota. ${err}`);
+        return null;
+    }
+}
+
+/**
+ * Sets (adds or replaces) the quota rules for the given org and resource type. Only cloud admins can do this.
+ * @param {string} org The org, or * to apply to all orgs which do not have an explicit entry
+ * @param {string} resource_type The resource type, e.g. vm or ip
+ * @param {object} rules The quota rules object
+ * @return true on success or false otherwise
+ */
+exports.setQuota = async (org, resource_type, rules) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {_logUnauthorized(); return false;}
+
+    const query = "replace into quotas(id, org, resource_type, quota_rules_json) values (?,?,?,?)";
+    return await _db().runCmd(query, [`${org.toLowerCase()}|${resource_type.toLowerCase()}`, org,
+        resource_type.toLowerCase(), JSON.stringify(rules)]);
+}
+
+/**
+ * Removes the quota for the given org and resource type. Only cloud admins can do this.
+ * @param {string} org The org, or *
+ * @param {string} resource_type The resource type, e.g. vm or ip
+ * @return true on success or false otherwise
+ */
+exports.deleteQuota = async (org, resource_type) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {_logUnauthorized(); return false;}
+
+    const query = "delete from quotas where org = ? collate nocase and resource_type = ? collate nocase";
+    return await _db().runCmd(query, [org, resource_type]);
+}
+
+/**
+ * Lists all quotas. Only cloud admins can do this.
+ * @param {string} org Optional: list only the quotas for this org
+ * @return Array of quota objects {org, resource_type, rules} or null on error
+ */
+exports.listQuotas = async org => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_cloud_resource)) {_logUnauthorized(); return null;}
+
+    const rows = org ? await _db().getQuery("select * from quotas where org = ? collate nocase order by org, resource_type", [org]) :
+        await _db().getQuery("select * from quotas order by org, resource_type", []);
+    if (!rows) return null;
+
+    const quotas = []; for (const row of rows) {
+        let rules; try {rules = JSON.parse(row.quota_rules_json);} catch (err) {
+            KLOUD_CONSTANTS.LOGERROR(`Unable to parse the quota rules for ${row.id}. ${err}`); rules = {};
+        }
+        quotas.push({org: row.org, resource_type: row.resource_type, rules, timestamp: row.timestamp});
+    }
+    return quotas;
+}
+
+/**
+ * Returns the current committed usage of the given org, i.e. what exists in the VMs table.
+ * IPs are counted from the IPs assigned to the org's VMs.
+ * @param {string} org The org
+ * @return {vms, cores, memory_mb, disk_gb, ips} or null on error
+ */
+exports.getOrgUsage = async org => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_cloud_resource_for_project)) {_logUnauthorized(); return null;}
+
+    const columns = Object.entries(_QUOTA_USAGE_SQL).map(([amount, expression]) => `${expression} as ${amount}`).join(", ");
+    const rows = await _db().getQuery(`select ${columns} from vms where org = ? collate nocase`, [org]);
+    if ((!rows) || (!rows.length)) return null; else return rows[0];
+}
+
+/**
+ * Reserves quota atomically - the reservation is inserted only if, for every given check, the org's
+ * committed usage plus its active reservations plus the requested amount is within the limit.
+ * This is a single SQL statement, so SQLite serializes it against all other writers, including
+ * other processes using the same DB. A multi-statement transaction is not used as the DB driver
+ * shares one connection across all requests of the process.
+ * @param {string} id The unique reservation ID
+ * @param {string} org The org
+ * @param {string} resource_type The resource type, e.g. vm or ip
+ * @param {object} amounts The amounts to reserve, e.g. {vms, cores, memory_mb, disk_gb}
+ * @param {array} checks Array of {amount, requested, limit}, amount must be a key of the usage, e.g. cores
+ * @param {string} command The command which holds the reservation
+ * @param {number} expires The epoch time in milliseconds after which the reservation is ignored
+ * @return true if reserved, false if a limit would be exceeded, null on error
+ */
+exports.reserveQuota = async (id, org, resource_type, amounts, checks, command, expires) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {_logUnauthorized(); return null;}
+
+    const conditions = ["1 = 1"], conditionParams = [], now = Date.now();
+    for (const {amount, requested, limit} of checks) {
+        if (!_QUOTA_USAGE_SQL[amount]) {KLOUD_CONSTANTS.LOGERROR(`Unknown quota amount ${amount}.`); return null;}
+        conditions.push(`(select ${_QUOTA_USAGE_SQL[amount]} from vms where org = ? collate nocase) + \
+            ifnull((select sum(json_extract(amounts_json, '$.${amount}')) from quota_reservations where \
+            org = ? collate nocase and resource_type = ? collate nocase and expires > ?), 0) + ? <= ?`);
+        conditionParams.push(org, org, resource_type, now, requested, limit);
+    }
+
+    const query = `insert into quota_reservations(id, org, resource_type, amounts_json, command, expires) \
+        select ?, ?, ?, ?, ?, ? where ${conditions.join(" and ")} returning id`;
+    const rows = await _db().getQuery(query, [id, org, resource_type, JSON.stringify(amounts), command, expires, ...conditionParams]);
+    if (!rows) return null; else return rows.length == 1;
+}
+
+/**
+ * Releases the given quota reservation.
+ * @param {string} id The reservation ID
+ * @return true on success or false otherwise
+ */
+exports.releaseQuotaReservation = async id => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {_logUnauthorized(); return false;}
+    return await _db().runCmd("delete from quota_reservations where id = ?", [id]);
+}
+
+/**
+ * Returns the sum of all active (not expired) reservations for the given org and resource type.
+ * @param {string} org The org
+ * @param {string} resource_type The resource type, e.g. vm or ip
+ * @return Object with the summed amounts per key (empty if no reservations) or null on error
+ */
+exports.sumQuotaReservations = async (org, resource_type) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_cloud_resource_for_project)) {_logUnauthorized(); return null;}
+
+    const query = "select amounts_json from quota_reservations where org = ? collate nocase and \
+        resource_type = ? collate nocase and expires > ?";
+    const rows = await _db().getQuery(query, [org, resource_type, Date.now()]);
+    if (!rows) return null;
+
+    const sums = {}; for (const row of rows) {
+        let amounts; try {amounts = JSON.parse(row.amounts_json);} catch (err) {
+            KLOUD_CONSTANTS.LOGERROR(`Unable to parse a quota reservation for org ${org}, skipping it. ${err}`); continue;
+        }
+        for (const [key, value] of Object.entries(amounts)) sums[key] = (sums[key]||0) + value;
+    }
+    return sums;
+}
+
+/**
+ * Deletes all expired quota reservations, i.e. the ones left behind by commands which died.
+ * @return true on success or false otherwise
+ */
+exports.purgeExpiredQuotaReservations = async _ => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {_logUnauthorized(); return false;}
+    return await _db().runCmd("delete from quota_reservations where expires <= ?", [Date.now()]);
+}
+
+/** Org usage per quota amount, as SQL aggregate expressions over the vms table. Keys are trusted, never user input. */
+const _QUOTA_USAGE_SQL = Object.freeze({
+    vms: "count(*)",
+    cores: "ifnull(sum(cpus), 0)",
+    memory_mb: "ifnull(sum(memory), 0) / 1048576.0",
+    disk_gb: "ifnull(sum(disk), 0) / 1073741824.0",
+    ips: "ifnull(sum(case when trim(ips) != '' then length(ips) - length(replace(ips, ',', '')) + 1 else 0 end), 0)"
+});
+
 const _logUnauthorized = _ => KLOUD_CONSTANTS.LOGERROR("User is not authorized.");
 
 const _getProjectID = (project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CONSTANTS.env.org()) => 
@@ -1922,7 +2090,19 @@ async function _initMonkshuGlobalAndGetDBModuleAsync() {
     const dbDriverMonkshu = await monkshuDBWrapped.getDBDriver("sqlite", KLOUDUST_MAIN_DBFILE, dbschema);
     const monkshuDBDriverWrapped = kdutils.wrapObjectInNewContext(dbDriverMonkshu, {CONSTANTS, LOG});
     const db = monkshuDBDriverWrapped; await db.init(); 
-    await _addHostCPUModelColumnIfMissing(db); return db;
+    await _addHostCPUModelColumnIfMissing(db); await _addQuotaTablesIfMissing(db); return db;
+}
+
+/** Existing databases predate the quota tables, create them once if missing. Keep in sync with kd_dbschema.jsonx */
+async function _addQuotaTablesIfMissing(db) {
+    await db.runCmd("CREATE TABLE IF NOT EXISTS quotas(id varchar not null primary key, org varchar not null, \
+        resource_type varchar not null, quota_rules_json varchar not null, \
+        timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))", []);
+    await db.runCmd("CREATE UNIQUE INDEX IF NOT EXISTS quotas_org_resource_type_idx ON quotas(org collate nocase, resource_type collate nocase)", []);
+    await db.runCmd("CREATE TABLE IF NOT EXISTS quota_reservations(id varchar not null primary key, org varchar not null, \
+        resource_type varchar not null, amounts_json varchar not null, command varchar, expires integer not null, \
+        timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))", []);
+    await db.runCmd("CREATE INDEX IF NOT EXISTS quota_reservations_org_idx ON quota_reservations(org collate nocase, resource_type)", []);
 }
 
 /** Existing databases predate the hosts.cpumodel column, add it once if missing */
