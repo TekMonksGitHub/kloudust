@@ -80,11 +80,17 @@ div#onclick_html.visible {
     margin-right: 1em;
 }
 
+div#tabletop {
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
 div#tableclose {
     padding: 0.2em 0.6em;
     background-color: #BC5205;
     border-radius: 0.2em;
-    margin: 0.5em 1em;
+    margin: 0.5em 1em 0.5em auto;
     cursor: pointer;
 }
 
@@ -97,6 +103,18 @@ div#tablebottombar {
     align-items: center;
     justify-content: right;
 }
+
+div#tablepager {
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    padding: 0.3em 1em;
+    font-size: smaller;
+    color: #F3F3F3;
+}
+span.pagebutton {padding: 0 0.5em; font-size: 1.4em; line-height: 1; cursor: pointer;}
+span.pagebutton.disabled {opacity: 0.35; pointer-events: none;}
+div#tablepager.loading {opacity: 0.5; pointer-events: none;}
 
 table {border-collapse: collapse;}
 thead {
@@ -125,6 +143,13 @@ tbody tr:hover {
     background-color: #BC5205;
     color: #f3f3f3;
 }
+tfoot td {
+    position: sticky;
+    bottom: 0;
+    background-color: #EBECEE;
+    box-shadow: inset 0 2px 0 #BC5205;
+}
+{{#total}}tbody tr:last-of-type {border-bottom: none;}{{/total}}
 {{#enable_copy}}tbody td {position: relative; cursor: copy;}{{/enable_copy}}
 
 tbody.copy-enabled td:hover::after, td[data-copied="true"]::after, [data-tooltip]:hover::after {
@@ -181,13 +206,16 @@ tbody.copy-enabled td:has([data-tooltip]:hover)::after {
 {{#style}}<style>{{{.}}}</style>{{/style}}
 
 <div id="tablebody">
-<div id="tableclose" onclick='event.stopPropagation(); monkshu_env.components["form-runner"].close(this)'>X</div>
+<div id="tabletop">
+    {{{top_bar_html}}}
+    <div id="tableclose" onclick='event.stopPropagation(); monkshu_env.components["form-runner"].close(this)'>X</div>
+</div>
 
 <div id="tablemain">
 <table>
     <thead>
     <tr>
-    {{#headers}}<th>{{.}}</th>{{/headers}}
+    {{#headers}}<th data-key="{{key}}">{{label}}</th>{{/headers}}
     </tr>
     </thead>
 
@@ -204,7 +232,7 @@ tbody.copy-enabled td:has([data-tooltip]:hover)::after {
     <tr {{#enable_copy}}onclick="if (!event.shiftKey) {monkshu_env.components['table-list'].rowClicked(event, '{{{rowdata_json_base64}}}')}"{{/enable_copy}}
         {{^enable_copy}}onclick="monkshu_env.components['table-list'].rowClicked(event, '{{{rowdata_json_base64}}}')"{{/enable_copy}}>
     {{#.}}
-    <td>
+    <td data-key="{{key}}">
         <div id="row-data">
             <span>{{value}}</span>
             {{#tooltip}}
@@ -218,13 +246,20 @@ tbody.copy-enabled td:has([data-tooltip]:hover)::after {
     </tr>
     {{/rows}}
     </tbody>
+    {{#total}}<tfoot><tr>{{#.}}<td data-key="{{key}}">{{value}}</td>{{/.}}</tr></tfoot>{{/total}}
 </table>
 </div>
+
+{{#pager}}<div id="tablepager">
+    <span class="pagebutton {{#first}}disabled{{/first}}" onclick="monkshu_env.components['table-list'].page(this, -1)">‹</span>
+    <span>{{from}}–{{to}} {{{i18n.Of}}} {{total}}</span>
+    <span class="pagebutton {{#last}}disabled{{/last}}" onclick="monkshu_env.components['table-list'].page(this, 1)">›</span>
+</div>{{/pager}}
 
 <div id="hider" onclick="monkshu_env.components['table-list'].hidePopup(event)"></div>
 <div id="onclick_html"></div>
 
-<div id="tablebottombar">
+{{#bottom_bar_html}}<div id="tablebottombar">
     {{{bottom_bar_html}}}
-</div>
+</div>{{/bottom_bar_html}}
 </div>

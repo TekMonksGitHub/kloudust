@@ -25,6 +25,15 @@
  * which is then used inside the VM's resize, etc forms to hard code the VM name when the operation
  * is called in such a manner, pinning the VM for that operation.
  *  
+ * Optional, in the tabledef or returned by load_javascript:
+ *  top_bar_html - shown left of the close button. Its [name] fields are filters: on change they call
+ *      refresh(this), and load_javascript gets their values as arguments[1]
+ *  bottom_bar_html - the bottom bar is only shown when this is sent
+ *  total_row - {key: value} returned by load_javascript, shown as a pinned last row
+ *  page, pagesize, totalrows - returned by load_javascript when its table is one page of totalrows rows: a pager
+ *      is shown, and its buttons reload with load_javascript's arguments[1].page set to the page wanted
+ *  Cells have data-key, so a style can target a column, e.g. td[data-key=cpus] {text-align: right}
+ *  
  * (C) 2023 TekMonks. All rights reserved.
  * License: See enclosed LICENSE file.
  */
@@ -32,10 +41,10 @@
 const COMPONENT_PATH = $$.libutil.getModulePath(import.meta);
 
 const i18n = {
-    "en": {ClickToCopy: "Shift+click to copy", Copied: "Copied"},
-    "hi": {ClickToCopy: "Shift+click to copy", Copied: "Copied"},
-    "ja": {ClickToCopy: "Shift+click to copy", Copied: "Copied"},
-    "zh": {ClickToCopy: "Shift+click to copy", Copied: "Copied"}
+    "en": {ClickToCopy: "Shift+click to copy", Copied: "Copied", Of: "of"},
+    "hi": {ClickToCopy: "Shift+click to copy", Copied: "Copied", Of: "of"},
+    "ja": {ClickToCopy: "Shift+click to copy", Copied: "Copied", Of: "of"},
+    "zh": {ClickToCopy: "Shift+click to copy", Copied: "Copied", Of: "of"}
 }
 
 async function elementConnected(host) {
@@ -43,7 +52,7 @@ async function elementConnected(host) {
     const expandedData = await $$.librouter.expandPageData(tableDefinition, undefined, {mustache_start: "{{{", mustache_end: "}}}"});
     let tableObject = JSON.parse(expandedData);
     if (tableObject.style) tableObject.style = _getArrayAsJoinedString(tableObject.style);
-    const tableData = await _runOnLoadJavascript(tableObject);
+    const tableData = await _runOnLoadJavascript(tableObject, JSON.parse(host.dataset.filters || "{}"));
     table_list.setDataByHost(host, {...tableObject, ...tableData});
     for (const lang of Object.keys(i18n)) await $$.libi18n.setI18NObject(lang, i18n[lang]);
 }
@@ -51,6 +60,25 @@ async function elementConnected(host) {
 async function close(element) {
     const onclose = await table_list.getAttrValue(table_list.getHostElement(element), "onclose");
     if (onclose && onclose.trim() != "") new Function(onclose)();
+}
+
+/** Reloads the table, load_javascript gets the values of the top bar's [name] fields as arguments[1] */
+async function refresh(element) {
+    const host = table_list.getHostElement(element), filters = {};
+    const fields = table_list.getShadowRootByContainedElement(element).querySelectorAll("div#tabletop [name]");
+    for (const field of fields) filters[field.name] = field.value;
+    host.dataset.filters = JSON.stringify(filters);
+    await table_list.reload(host.id, true);
+}
+
+/** Reloads with load_javascript's arguments[1].page set to the page step pages away (-1 back, 1 forward) */
+async function page(element, step) {
+    const pager = element.closest("div#tablepager");
+    if (pager?.classList.contains("loading")) return;   // a page is on its way, sending the same request again is refused as a duplicate
+    pager?.classList.add("loading");
+    const host = table_list.getHostElement(element), data = table_list.getDataByHost(host);
+    host.dataset.filters = JSON.stringify({...JSON.parse(host.dataset.filters || "{}"), page: data.page + step});
+    try { await table_list.reload(host.id, true); } finally { pager?.classList.remove("loading"); }
 }
 
 async function hidePopup(event) {
@@ -86,28 +114,33 @@ async function _runRowOnClickJavascript(event, rowData) {
     await (new AsyncFunction(onclickjs))(rowData, tableObject);
 }
 
-async function _runOnLoadJavascript(tabledef) {
+async function _runOnLoadJavascript(tabledef, filters) {
     if (!tabledef.load_javascript) return tabledef.table||{};
     const onloadjs = _getArrayAsJoinedString(tabledef.load_javascript);
 
     const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
-    const load_js_result = await (new AsyncFunction(onloadjs))(tabledef);
+    const load_js_result = await (new AsyncFunction(onloadjs))(tabledef, filters);
     if (!load_js_result) {
         LOG.error(`Form load JS failed`);
         return {};
-    } 
+    }
 
     const tableObject = {headers: [], rows: []};
     for (const key of load_js_result.keys) 
-        tableObject.headers.push(await $$.libi18n.get(`${tabledef.i18nPrefix}_${key}`));
+        tableObject.headers.push({key, label: await $$.libi18n.get(`${tabledef.i18nPrefix}_${key}`)});
     for (const row of load_js_result.table) {
-        const rowData = []; for (const key of load_js_result.keys) rowData.push({value: row[key]||"", tooltip: row.tooltips?.[key]});
+        const rowData = []; for (const key of load_js_result.keys) rowData.push({key, value: row[key]||"", tooltip: row.tooltips?.[key]});
         rowData.rowdata_json_base64 = $$.libutil.stringToBase64(JSON.stringify(row)); tableObject.rows.push(rowData);
     }
-    return tableObject;
+    const total_row = load_js_result.total_row;     // drawn like one more row
+    if (total_row) tableObject.total = [load_js_result.keys.map(key => ({key, value: total_row[key] ?? ""}))];
+    const {page = 0, pagesize, totalrows} = load_js_result;     // the table is one page of totalrows rows
+    if (pagesize && totalrows > pagesize) tableObject.pager = {from: (page * pagesize + 1).toLocaleString(),
+        to: Math.min((page + 1) * pagesize, totalrows).toLocaleString(), total: totalrows.toLocaleString(), first: page == 0, last: (page + 1) * pagesize >= totalrows};
+    return {...load_js_result, ...tableObject};
 }
 
 const _getArrayAsJoinedString = (array, skipEOLs) => array?(Array.isArray(array)?array:[array]).join(skipEOLs?"":"\n"):"";
 
-export const table_list = {trueWebComponentMode: true, elementConnected, close, rowClicked, hidePopup};
+export const table_list = {trueWebComponentMode: true, elementConnected, close, rowClicked, hidePopup, refresh, page};
 $$.libmonkshu_component.register("table-list", `${COMPONENT_PATH}/table-list.html`, table_list);
