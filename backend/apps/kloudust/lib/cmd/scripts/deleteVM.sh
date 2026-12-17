@@ -2,8 +2,11 @@
 
 # Params
 # {1} VM Name - no spaces
+# {2} true if the VM was live migrated to a host on the same shared storage, only this host's leftovers are
+#     then removed - its disks and metadata stay, as the new host runs the VM from them
 
 NAME="{1}"
+MIGRATED="{2}"
 
 function exitFailed() {
     echo Failed
@@ -16,9 +19,18 @@ if [[ $NAME =~ $SPACE_PATTERN ]]; then
     exitFailed
 fi
 
-if virsh list | grep $NAME; then
+if virsh list --name | grep -qxF "$NAME"; then
     printf "Power operating $NAME to force shut\n"
     if ! virsh destroy $NAME; then exitFailed; fi
+fi
+
+if [ "$MIGRATED" == "true" ]; then
+    printf "Removing $NAME from this host, it was migrated and its disks stay on the shared storage\n"
+    # the migration (virsh migrate --undefinesource) normally undefined it already
+    if virsh dominfo $NAME &> /dev/null && ! virsh undefine $NAME --nvram; then exitFailed; fi
+    rm -f /kloudust/local/system/firewall/fw_${NAME}_*.sh
+    printf "\n\nVM $NAME removed successfully\n"
+    exit 0
 fi
 
 printf "WARNING!! VM $NAME will be deleted permanently at the end of this operation.\n"
