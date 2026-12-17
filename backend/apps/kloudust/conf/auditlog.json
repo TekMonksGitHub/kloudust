@@ -6,7 +6,7 @@
         "secret": "Params to hide as *****, e.g. passwords",
         "resource": "Param with the name of what was changed, default is 0",
         "notify": "User ID or role (cloudadmin, orgadmin or user) to email the message to once the command completes",
-        "details": "The message, a mustache template which can use the command's params and result"
+        "details": "The message, a mustache template which can use the command's params and result, and vms, the saved VM sizes"
     },
     "logfile": "audit.ndjson",
     "dbfile": "audit.db",
@@ -15,9 +15,9 @@
         "resizeVM":             {"vm": true, "notify": "cloudadmin", "details": "{{{result.resize.type}}}{{^result.resize}}Resize failed{{/result.resize}}{{#result.resize.cpus}} · vCPU {{{.}}}{{/result.resize.cpus}}{{#result.resize.memory}} · memory {{{.}}} GB{{/result.resize.memory}}{{#result.resize.disk}} · disk {{{.}}} GB{{/result.resize.disk}}"},
         "deleteVM":             {"vm": true, "details": "Deleted"},
         "cloneVM":              {"vm": true, "resource": 1, "details": "Cloned from {{{params.0}}}"},
-        "assignIPToVM":         {"vm": true, "details": "{{{params.1}}}"},
+        "assignIPToVM":         {"vm": true, "details": "{{#vms}}{{{ips}}}{{/vms}}"},
         "unassignIPToVM":       {"vm": true, "details": "{{{params.1}}}"},
-        "restoreSnapshot":      {"vm": true},
+        "restoreSnapshot":      {"vm": true, "details": "Restored {{{params.1}}}"},
         "liveMigrate":          {"details": "Moved to {{{params.1}}}"},
         "powerOpVM":            {"details": "{{{params.1}}}"},
         "snapshot":             {"details": "{{{params.1}}} created"},

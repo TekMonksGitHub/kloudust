@@ -51,7 +51,7 @@ exports.record = async (command, params, result) => {
             error: result?.result ? null : (result?.err || null),
             stateafter: rules.vm ? await getVMState(command, params) : null
         };
-        const details = rules.details ? mustache.render(rules.details, {params: maskedParams, result}) : "";
+        const details = rules.details ? mustache.render(rules.details, {params: maskedParams, result, vms: Object.values(record.stateafter?.vm || {}).filter(vm => vm)}) : "";
         auditLogger[result?.result ? "info" : "error"](details, undefined, record);
         if (rules.notify && result?.result) BLACKBOARD.publish(KLOUD_CONSTANTS.NOTIFY_EVENT_KEY,
             {notify: rules.notify, message: details, record}, {[BLACKBOARD.LOCAL_ONLY]: true});
