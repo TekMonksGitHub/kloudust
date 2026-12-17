@@ -54,22 +54,22 @@ function shutdownVM() {
 
 function nextFreeDevice() {
     local XML=`virsh dumpxml $VM_NAME`
-    local PREFIX=`echo "$XML" | grep -Pzo "<disk(.|\n)*?/kloudust/disks(.|\n)*?</disk>" | tr '\0' '\n' | grep -oP "<target.*?dev='\K[a-z][a-z]" | head -n1`
+    local PREFIX=`echo "$XML" | grep -Pzo "<disk(.|\n)*?/kloudust/shared/disks(.|\n)*?</disk>" | tr '\0' '\n' | grep -oP "<target.*?dev='\K[a-z][a-z]" | head -n1`
     local USED=`echo "$XML" | grep -Pzo "<disk(.|\n)*?</disk>" | tr '\0' '\n' | grep -oP "<target.*?dev='\K\w+"`
     if [ -z "$PREFIX" ]; then return; fi
     for L in {a..z}; do grep -qx "$PREFIX$L" <<< "$USED" || { echo "$PREFIX$L"; return; }; done
 }
 
-if ! sudo ls /kloudust/snapshots/$VM_NAME.$SNAPSHOT_NAME.disk.qcow2; then 
+if ! sudo ls /kloudust/shared/snapshots/$VM_NAME.$SNAPSHOT_NAME.disk.qcow2; then 
     echo Error: Snapshot $SNAPSHOT_NAME for the VM $VM_NAME does not exist.
     exitFailed
 fi
 
 TIMESTAMP=`date +%s%N | cut -b1-13`
-SNAPSHOT_DISK=/kloudust/snapshots/$VM_NAME.$SNAPSHOT_NAME.disk.qcow2
-OLD_DISK=`virsh domblklist $VM_NAME | awk -v p="/kloudust/disks/$VM_NAME." 'index($2,p)==1 {print $2; exit}'`
-DATA_DISKS=`ls /kloudust/snapshots/$VM_NAME.$SNAPSHOT_NAME.*.qcow2 | grep -vxF $SNAPSHOT_DISK | sed "s|^/kloudust/snapshots/$VM_NAME.$SNAPSHOT_NAME.||"`
-NEW_DISK=/kloudust/disks/$VM_NAME.qcow2
+SNAPSHOT_DISK=/kloudust/shared/snapshots/$VM_NAME.$SNAPSHOT_NAME.disk.qcow2
+OLD_DISK=`virsh domblklist $VM_NAME | awk -v p="/kloudust/shared/disks/$VM_NAME." 'index($2,p)==1 {print $2; exit}'`
+DATA_DISKS=`ls /kloudust/shared/snapshots/$VM_NAME.$SNAPSHOT_NAME.*.qcow2 | grep -vxF $SNAPSHOT_DISK | sed "s|^/kloudust/shared/snapshots/$VM_NAME.$SNAPSHOT_NAME.||"`
+NEW_DISK=/kloudust/shared/disks/$VM_NAME.qcow2
 
 if [ -z "$OLD_DISK" ]; then 
     echo Error: Unable to locate source disk for $VM_NAME. Quitting.
@@ -84,9 +84,9 @@ if ! virt-xml $VM_NAME --edit source.file=$OLD_DISK --disk source.file=$NEW_DISK
 if ! sudo rm -rf $OLD_DISK; then exitFailed; fi
 if ! sudo cp -f $SNAPSHOT_DISK $NEW_DISK; then exitFailed; fi
 for D in $DATA_DISKS; do
-    if ! sudo cp -f /kloudust/snapshots/$VM_NAME.$SNAPSHOT_NAME.$D /kloudust/disks/$D; then exitFailed; fi
-    if virsh domblklist $VM_NAME | awk -v d=/kloudust/disks/$D '$2==d {f=1} END {exit !f}'; then continue; fi
-    if ! virsh attach-disk $VM_NAME /kloudust/disks/$D `nextFreeDevice` --persistent --config --subdriver qcow2; then exitFailed; fi
+    if ! sudo cp -f /kloudust/shared/snapshots/$VM_NAME.$SNAPSHOT_NAME.$D /kloudust/shared/disks/$D; then exitFailed; fi
+    if virsh domblklist $VM_NAME | awk -v d=/kloudust/shared/disks/$D '$2==d {f=1} END {exit !f}'; then continue; fi
+    if ! virsh attach-disk $VM_NAME /kloudust/shared/disks/$D `nextFreeDevice` --persistent --config --subdriver qcow2; then exitFailed; fi
 done
 
 if [ "$RESTART_VM" == "restart" ]; then

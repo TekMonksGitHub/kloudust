@@ -34,7 +34,7 @@ function printConfig() {
     PROCESSORARCH=`lscpu | grep 'Architecture:' | tr -s " " | cut -d":" -f2 | xargs`
     if [ "$PROCESSORARCH" == "x86_64" ]; then PROCESSORARCH=amd64; fi
     MEMORY=`free -b | grep "Mem:" | tr -s " " | cut -d" " -f2`
-    ROOTDISKTOTAL=`df -B1 /kloudust | tail -n+2 | tr -s " " | cut -d" " -f2`
+    ROOTDISKTOTAL=`df -B1 /kloudust/shared | tail -n+2 | tr -s " " | cut -d" " -f2`
     NETSPEED=$((1073741824*$(networkctl status `networkctl | grep routable | grep ether | head -n1 | xargs | cut -d" " -f2` | grep -i speed | xargs | cut -d" " -f2 | cut -d"G" -f1)))
     OSRELEASE=$(printf "$(cat /etc/issue)" | head -n1 | xargs)
     # CPU models libvirt says this host can run, Kloudust picks the highest family from these
@@ -135,23 +135,23 @@ sudo virsh net-undefine default &> /dev/null
 
 
 printf "\n\nCreating Kloudust Structures\n"
-if ! sudo mkdir -p /kloudust/catalog/; then exitFailed; fi
-if ! sudo mkdir -p /kloudust/drivers/; then exitFailed; fi
-if ! sudo mkdir -p /kloudust/disks/; then exitFailed; fi
-if ! sudo mkdir -p /kloudust/metadata/; then exitFailed; fi
-if ! sudo mkdir -p /kloudust/snapshots/; then exitFailed; fi
-if ! sudo mkdir -p /kloudust/temp/; then exitFailed; fi
-if ! sudo mkdir -p /kloudust/recyclebin/; then exitFailed; fi
-if ! sudo mkdir -p /kloudust/system/hostinit; then exitFailed; fi
-if ! sudo mkdir -p /kloudust/system/vmhooks; then exitFailed; fi
-if ! sudo mkdir -p /kloudust/system/firewall; then exitFailed; fi
-if ! sudo mkdir -p /kloudust/etc/; then exitFailed; fi
+if ! sudo mkdir -p /kloudust/shared/catalog/; then exitFailed; fi
+if ! sudo mkdir -p /kloudust/local/drivers/; then exitFailed; fi
+if ! sudo mkdir -p /kloudust/shared/disks/; then exitFailed; fi
+if ! sudo mkdir -p /kloudust/shared/metadata/; then exitFailed; fi
+if ! sudo mkdir -p /kloudust/shared/snapshots/; then exitFailed; fi
+if ! sudo mkdir -p /kloudust/local/temp/; then exitFailed; fi
+if ! sudo mkdir -p /kloudust/shared/recyclebin/; then exitFailed; fi
+if ! sudo mkdir -p /kloudust/local/system/hostinit; then exitFailed; fi
+if ! sudo mkdir -p /kloudust/local/system/vmhooks; then exitFailed; fi
+if ! sudo mkdir -p /kloudust/local/system/firewall; then exitFailed; fi
+if ! sudo mkdir -p /kloudust/local/etc/; then exitFailed; fi
 
 
 printf "\n\nDownloading additional drivers\n"
-if [ "$(sudo cat /kloudust/drivers/virtio-win.version 2>/dev/null)" != "virtio-win-0.1.240.iso" ]; then
-    if ! sudo bash -c "curl -L https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.240-1/virtio-win-0.1.240.iso > /kloudust/drivers/virtio-win.iso"; then exitFailed; fi
-    if ! sudo bash -c  'echo "virtio-win-0.1.240.iso" > /kloudust/drivers/virtio-win.version'; then exitFailed; fi
+if [ "$(sudo cat /kloudust/local/drivers/virtio-win.version 2>/dev/null)" != "virtio-win-0.1.240.iso" ]; then
+    if ! sudo bash -c "curl -L https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.240-1/virtio-win-0.1.240.iso > /kloudust/local/drivers/virtio-win.iso"; then exitFailed; fi
+    if ! sudo bash -c  'echo "virtio-win-0.1.240.iso" > /kloudust/local/drivers/virtio-win.version'; then exitFailed; fi
 fi;
 
 
@@ -168,7 +168,7 @@ if [ -n "$(sudo virsh net-list --all --name | grep -xF $DEFAULT_KD_NET)" ]; then
     sudo virsh net-destroy $DEFAULT_KD_NET &> /dev/null
     if ! sudo virsh net-undefine $DEFAULT_KD_NET; then exitFailed; fi
 fi
-sudo tee /kloudust/temp/$DEFAULT_KD_NET.xml > /dev/null <<EOF
+sudo tee /kloudust/local/temp/$DEFAULT_KD_NET.xml > /dev/null <<EOF
 <network>
   <name>$DEFAULT_KD_NET</name>
   <bridge name='$DEFAULT_KD_NET_BRIDGE' stp='off'/>
@@ -183,7 +183,7 @@ EOF
 if [ $? -ne 0 ]; then exitFailed; fi
 sudo virsh net-destroy $DEFAULT_KD_NET &> /dev/null
 virsh net-undefine $DEFAULT_KD_NET &> /dev/null
-if ! sudo virsh net-define /kloudust/temp/$DEFAULT_KD_NET.xml; then exitFailed; fi
+if ! sudo virsh net-define /kloudust/local/temp/$DEFAULT_KD_NET.xml; then exitFailed; fi
 if ! sudo virsh net-autostart $DEFAULT_KD_NET; then exitFailed; fi  # reboot will start it  
 
 # Setup the run-parts KD service which starts our services and some basic services under it
@@ -194,7 +194,7 @@ After=multi-user.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/run-parts --regex ".*" /kloudust/system/hostinit
+ExecStart=/usr/bin/run-parts --regex ".*" /kloudust/local/system/hostinit
 StandardOutput=append:/var/log/kdrunparts.log
 StandardError=append:/var/log/kdrunparts.log
 
@@ -210,11 +210,11 @@ if ! sudo mkdir -p /etc/libvirt/hooks; then exitFailed; fi
 sudo tee "/etc/libvirt/hooks/qemu" > /dev/null <<EOF
 #!/bin/bash
 # Loop through each executable file in the VM hooks directory
-for HOOK_SCRIPT in "/kloudust/system/vmhooks"/*; do
+for HOOK_SCRIPT in "/kloudust/local/system/vmhooks"/*; do
     if [ -x "\$HOOK_SCRIPT" ] && [ -f "\$HOOK_SCRIPT" ]; then
-        echo "\$(date '+%Y-%m-%d %H:%M:%S') Running hook \$HOOK_SCRIPT with args: \$@" >> /kloudust/temp/kdlog
+        echo "\$(date '+%Y-%m-%d %H:%M:%S') Running hook \$HOOK_SCRIPT with args: \$@" >> /kloudust/local/temp/kdlog
         /bin/bash "\$HOOK_SCRIPT" "\$@"
-        echo "\$(date '+%Y-%m-%d %H:%M:%S') Hook \$HOOK_SCRIPT exited with code: \$?" >> /kloudust/temp/kdlog
+        echo "\$(date '+%Y-%m-%d %H:%M:%S') Hook \$HOOK_SCRIPT exited with code: \$?" >> /kloudust/local/temp/kdlog
     fi
 done
 EOF
@@ -223,45 +223,45 @@ if ! sudo chmod +x /etc/libvirt/hooks/qemu; then exitFailed; fi
 
 
 # Create firewall hook script for VMs
-sudo tee "/kloudust/system/vmhooks/010-start-vmfirewall" > /dev/null <<EOF
+sudo tee "/kloudust/local/system/vmhooks/010-start-vmfirewall" > /dev/null <<EOF
 #!/bin/bash
 if [ -n "\$1" ] && ([ "\$2" != "started" ] || [ "\$3" != "begin" ]); then exit 0; fi
 VM_NAME="\$1"
-for FW_SCRIPT in /kloudust/system/firewall/fw_\${VM_NAME}_*.sh; do
+for FW_SCRIPT in /kloudust/local/system/firewall/fw_\${VM_NAME}_*.sh; do
     [ -f "\$FW_SCRIPT" ] || continue
     /bin/bash "\$FW_SCRIPT"
-    echo "\$(date '+%Y-%m-%d %H:%M:%S') Firewall re-applied for \${VM_NAME} from \${FW_SCRIPT}." >> /kloudust/temp/kdlog
+    echo "\$(date '+%Y-%m-%d %H:%M:%S') Firewall re-applied for \${VM_NAME} from \${FW_SCRIPT}." >> /kloudust/local/temp/kdlog
 done
 EOF
 if [ $? -ne 0 ]; then exitFailed; fi
-if ! sudo chmod +x /kloudust/system/vmhooks/010-start-vmfirewall; then exitFailed; fi  
+if ! sudo chmod +x /kloudust/local/system/vmhooks/010-start-vmfirewall; then exitFailed; fi  
 
 
 
 # Create NFT firewall auto-restart service on host reboot
-sudo tee "/kloudust/system/hostinit/000-start-nftables" > /dev/null <<EOF
+sudo tee "/kloudust/local/system/hostinit/000-start-nftables" > /dev/null <<EOF
 #!/bin/bash
 /usr/bin/systemctl restart nftables.service
 sudo systemctl restart libvirtd  # this sets up LIBVIRT iptables
-echo "\$(date '+%Y-%m-%d %H:%M:%S') NFT tables restored." >> /kloudust/temp/kdlog
+echo "\$(date '+%Y-%m-%d %H:%M:%S') NFT tables restored." >> /kloudust/local/temp/kdlog
 EOF
 if [ $? -ne 0 ]; then exitFailed; fi
-if ! sudo chmod +x /kloudust/system/hostinit/000-start-nftables; then exitFailed; fi  
+if ! sudo chmod +x /kloudust/local/system/hostinit/000-start-nftables; then exitFailed; fi  
  
 
 # Create default network start service as virsh net-autostart is not reliable
-sudo tee "/kloudust/system/hostinit/010-start-$DEFAULT_KD_NET-net" > /dev/null <<EOF
+sudo tee "/kloudust/local/system/hostinit/010-start-$DEFAULT_KD_NET-net" > /dev/null <<EOF
 #!/bin/bash
 VIRSH=\`command -v virsh\`
 if ! \$VIRSH net-info $DEFAULT_KD_NET 2>/dev/null | grep -q "Active:.*yes"; then    # start the net if not already active
     ip link set $DEFAULT_KD_NET_BRIDGE down &> /dev/null                            # Cleanup if needed
     ip link delete $DEFAULT_KD_NET_BRIDGE type bridge &> /dev/null                  # Cleanup if needed
     \$VIRSH net-start $DEFAULT_KD_NET
-    echo "\$(date '+%Y-%m-%d %H:%M:%S') $DEFAULT_KD_NET started." >> /kloudust/temp/kdlog
+    echo "\$(date '+%Y-%m-%d %H:%M:%S') $DEFAULT_KD_NET started." >> /kloudust/local/temp/kdlog
 fi
 EOF
 if [ $? -ne 0 ]; then exitFailed; fi
-if ! sudo chmod +x /kloudust/system/hostinit/010-start-$DEFAULT_KD_NET-net; then exitFailed; fi  
+if ! sudo chmod +x /kloudust/local/system/hostinit/010-start-$DEFAULT_KD_NET-net; then exitFailed; fi  
 
 printf "\n\nSetting up IPVS kernel modules\n"
 sudo tee "/etc/modules-load.d/ipvs.conf" > /dev/null <<EOF

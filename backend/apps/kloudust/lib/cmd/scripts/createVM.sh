@@ -48,7 +48,7 @@ DONT_CACHE_IMAGE=${DONT_CACHE_IMAGE:-"false"}
 
 function removeTempImg() {
     if [ "$DONT_CACHE_IMAGE" == "true" ]; then
-        rm -f "/kloudust/temp/$INSTALL_DISK"
+        rm -f "/kloudust/local/temp/$INSTALL_DISK"
     fi
 }
 
@@ -91,9 +91,9 @@ if virsh list --all | grep "$NAME"; then
     fi
 fi
 
-INSTALL_PATH="/kloudust/catalog/$INSTALL_DISK"
+INSTALL_PATH="/kloudust/shared/catalog/$INSTALL_DISK"
 if [ "$DONT_CACHE_IMAGE" == "true" ]; then
-    INSTALL_PATH="/kloudust/temp/$INSTALL_DISK"
+    INSTALL_PATH="/kloudust/local/temp/$INSTALL_DISK"
     printf "Downloading VM install disk temporarily.\n"
     if ! curl $INSTALL_URI > "$INSTALL_PATH"; then exitFailed; fi
 elif [ ! -f "$INSTALL_PATH" ]; then
@@ -103,14 +103,14 @@ fi
 
 printf "Creating VM $NAME\n"
 
-DISK="path=/kloudust/disks/$NAME.qcow2,discard=unmap,format=qcow2"
+DISK="path=/kloudust/shared/disks/$NAME.qcow2,discard=unmap,format=qcow2"
 BOOTCMD="--boot hd"
-CLOUD_INIT="--cloud-init user-data=/kloudust/temp/ci_$NAME.yaml"
+CLOUD_INIT="--cloud-init user-data=/kloudust/local/temp/ci_$NAME.yaml"
 if [ "$CLOUD_IMAGE" == "true" ]; then # this is a cloud image file in QCow2 format, convert and load, else it is a CD-ROM ISO file
-    if ! qemu-img convert -f qcow2 -O qcow2 "$INSTALL_PATH" /kloudust/disks/$NAME.qcow2; then exitFailed; fi
-    if ! qemu-img resize /kloudust/disks/$NAME.qcow2 "$DISK_SIZE"G; then exitFailed; fi
+    if ! qemu-img convert -f qcow2 -O qcow2 "$INSTALL_PATH" /kloudust/shared/disks/$NAME.qcow2; then exitFailed; fi
+    if ! qemu-img resize /kloudust/shared/disks/$NAME.qcow2 "$DISK_SIZE"G; then exitFailed; fi
     if [ "$CLOUDINIT_USERDATA" != "undefined" ] && [ -n "$CLOUDINIT_USERDATA" ]; then # check if a cloud init is provided 
-        if ! printf "#cloud-config\n\n$CLOUDINIT_USERDATA" > /kloudust/temp/ci_$NAME.yaml; then exitFailed; fi
+        if ! printf "#cloud-config\n\n$CLOUDINIT_USERDATA" > /kloudust/local/temp/ci_$NAME.yaml; then exitFailed; fi
     else
         CLOUD_INIT=""
         echo !WARNING! $NAME is a cloud image but no cloud init was provided. Image may not boot or work properly.
@@ -129,7 +129,7 @@ if [[ "$OS_VARIANT" = win* ]]; then
     MEMORY_ARGS="$MEMORY,maxMemory=$MAX_MEMORY,maxMemory.slots=16"
     CPU_MODEL_ARG="${CPU_MODEL_ARG:---cpu host-model},cell0.cpus=0-$(($MAX_VCPUS-1)),cell0.memory=$(($MEMORY*1024))"
     if [ "$CLOUD_IMAGE" != "true" ]; then
-        WIN_DISK_ARGS="--disk /kloudust/drivers/virtio-win.iso,device=cdrom"
+        WIN_DISK_ARGS="--disk /kloudust/local/drivers/virtio-win.iso,device=cdrom"
     else    
         DISK="$DISK",bus=scsi
     fi
@@ -137,7 +137,7 @@ if [[ "$OS_VARIANT" = win* ]]; then
     
     if [ "$CLOUD_IMAGE" == "true" ] && [ "$CLOUDINIT_USERDATA" != "undefined" ] && [ -n "$CLOUDINIT_USERDATA" ]; then
         RANDOMSTR=`echo $RANDOM | md5sum | cut -d" " -f1`
-        DISKIMAGEPATH=/kloudust/temp/"$ORG"_"$PROJECT"_"$RANDOMSTR"_cidata
+        DISKIMAGEPATH=/kloudust/local/temp/"$ORG"_"$PROJECT"_"$RANDOMSTR"_cidata
         DISKPATH="$DISKIMAGEPATH"/cidata.iso
 
         mkdir -p $DISKIMAGEPATH
@@ -162,7 +162,7 @@ VNC_ARGS="--graphics vnc,listen=none,password=$(od -An -tx1 -N4 /dev/urandom | t
 QEMU_GUEST_AGENT="--channel unix,target_type=virtio,name=org.qemu.guest_agent.0"
 if [[ "$NO_GUEST_AGENT" = true ]]; then QEMU_GUEST_AGENT=""; fi
 
-BASE64_METADATA=`echo "iscloud=$CLOUD_IMAGE>>>installuri=$INSTALL_URI>>>installdisk=/kloudust/catalog/$INSTALL_DISK>>>cloudinit=\"$CLOUDINIT_USERDATA\"" | base64 -w0`
+BASE64_METADATA=`echo "iscloud=$CLOUD_IMAGE>>>installuri=$INSTALL_URI>>>installdisk=/kloudust/shared/catalog/$INSTALL_DISK>>>cloudinit=\"$CLOUDINIT_USERDATA\"" | base64 -w0`
 if [ -z "$BASE64_METADATA" ]; then
 	echo BASE64 metadata generation failed. >&2
 	exitFailed
@@ -196,7 +196,7 @@ printf "\n\nEnabling autostart\n"
 if ! virsh autostart $NAME; then exitFailed; fi
 
 printf "\n\nGenerating metadata\n"
-cat <<EOF > /kloudust/metadata/$NAME.metadata
+cat <<EOF > /kloudust/shared/metadata/$NAME.metadata
 INSTALL="virt-install --name $NAME --metadata name=$NAME --metadata title=\"$DESCRIPTION\" \
     --metadata description=$BASE64_METADATA \
     --vcpus $VCPUS,maxvcpus=$MAX_VCPUS \
@@ -229,7 +229,7 @@ CLOUDINIT_USERDATA="$CLOUDINIT_USERDATA"
 ORG="$ORG"
 PROJECT="$PROJECT"
 EOF
-if ! virsh dumpxml --inactive --security-info $NAME > /kloudust/metadata/$NAME.xml; then exitFailed; fi
+if ! virsh dumpxml --inactive --security-info $NAME > /kloudust/shared/metadata/$NAME.xml; then exitFailed; fi
 
 # this seems to stop cloudinit - we can't really do this - reason was that first
 # reboot doesn't auto restart VM - the solution is to add a wait in reboot command

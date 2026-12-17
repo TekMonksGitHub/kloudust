@@ -83,19 +83,19 @@ if ! sshpass -p "$HOSTTOPW" virsh migrate --verbose --live --unsafe --persistent
 fi
 
 echo Copying VM metadata
-if [ ! -f "/kloudust/metadata/$DOMAIN.metadata" ]; then exitFailed "Unable to locate VM metadata."; fi
-if ! remoteSCPTo "/kloudust/metadata/$DOMAIN.metadata" "$HOSTTOID@$HOSTTO:/kloudust/metadata/$DOMAIN.metadata"; then
+if [ ! -f "/kloudust/shared/metadata/$DOMAIN.metadata" ]; then exitFailed "Unable to locate VM metadata."; fi
+if ! remoteSCPTo "/kloudust/shared/metadata/$DOMAIN.metadata" "$HOSTTOID@$HOSTTO:/kloudust/shared/metadata/$DOMAIN.metadata"; then
     exitFailed "Unable to copy VM metadata."
 fi
 
 echo Dumping fresh VM XML on destination
-if ! remoteSSH "virsh dumpxml --inactive --security-info $DOMAIN > /kloudust/metadata/$DOMAIN.xml"; then
+if ! remoteSSH "virsh dumpxml --inactive --security-info $DOMAIN > /kloudust/shared/metadata/$DOMAIN.xml"; then
     exitFailed "Unable to create VM XML on destination."
 fi
 
 # Copy firewall scripts on destination
 FIREWALL_SCRIPT=0
-for FW_SCRIPT in /kloudust/system/firewall/fw_${DOMAIN}_*.sh; do
+for FW_SCRIPT in /kloudust/local/system/firewall/fw_${DOMAIN}_*.sh; do
     [ -f "$FW_SCRIPT" ] || continue
     FIREWALL_SCRIPT=1
 
@@ -108,7 +108,7 @@ done
 # Reapply firewall on destination
 if [ "$FIREWALL_SCRIPT" = "1" ]; then
     echo Reapplying firewall on destination
-    if ! remoteSSH "for FW_SCRIPT in /kloudust/system/firewall/fw_${DOMAIN}_*.sh; do [ -f \"\$FW_SCRIPT\" ] || continue; /bin/bash \"\$FW_SCRIPT\" || exit 1; done"; then
+    if ! remoteSSH "for FW_SCRIPT in /kloudust/local/system/firewall/fw_${DOMAIN}_*.sh; do [ -f \"\$FW_SCRIPT\" ] || continue; /bin/bash \"\$FW_SCRIPT\" || exit 1; done"; then
         exitFailed "Unable to reapply firewall on destination."
     fi
 fi

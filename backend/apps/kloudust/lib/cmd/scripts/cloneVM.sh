@@ -16,11 +16,11 @@ if ! sudo virt-sysprep --domain {2} --hostname "{3}" \
     --run-command 'rm -f /etc/netplan/99-kd-ip-*.yaml'; then exitFailed; fi
     
 printf "\n\nGenerating metadata\n"
-sudo bash -c "cat <<EOF > /kloudust/metadata/{2}.metadata
+sudo bash -c "cat <<EOF > /kloudust/shared/metadata/{2}.metadata
 NAME={2}
 EOF"
-cat /kloudust/metadata/{1}.metadata | grep -v NAME | sudo tee -a /kloudust/metadata/{2}.metadata > /dev/null
-if ! sudo virsh dumpxml --inactive --security-info {2} > /kloudust/metadata/{2}.xml; then exitFailed; fi
+cat /kloudust/shared/metadata/{1}.metadata | grep -v NAME | sudo tee -a /kloudust/shared/metadata/{2}.metadata > /dev/null
+if ! sudo virsh dumpxml --inactive --security-info {2} > /kloudust/shared/metadata/{2}.xml; then exitFailed; fi
 
 printf "Enabling autostart"
 if ! sudo virsh autostart {2}; then exitFailed; fi

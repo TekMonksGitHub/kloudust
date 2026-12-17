@@ -788,7 +788,7 @@
                 "items": []
               },
               "bodyType": "Text",
-              "textBody": "{\n  \"cmd\": \"customCmd \\\"select * from vms\\\" host1 \\\"ls -al /kloudust/disks\\\"\"\n}"
+              "textBody": "{\n  \"cmd\": \"customCmd \\\"select * from vms\\\" host1 \\\"ls -al /kloudust/shared/disks\\\"\"\n}"
             },
             "uri": {
               "query": {

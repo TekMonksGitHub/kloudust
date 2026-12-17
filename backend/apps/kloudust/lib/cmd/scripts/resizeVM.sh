@@ -35,7 +35,7 @@ function testDiskNameProvided() {
 
 function nextFreeDevice() {
     local XML=`virsh dumpxml $NAME`
-    local PREFIX=`echo "$XML" | grep -Pzo "<disk(.|\n)*?/kloudust/disks(.|\n)*?</disk>" | tr '\0' '\n' | grep -oP "<target.*?dev='\K[a-z][a-z]" | head -n1`
+    local PREFIX=`echo "$XML" | grep -Pzo "<disk(.|\n)*?/kloudust/shared/disks(.|\n)*?</disk>" | tr '\0' '\n' | grep -oP "<target.*?dev='\K[a-z][a-z]" | head -n1`
     local USED=`echo "$XML" | grep -Pzo "<disk(.|\n)*?</disk>" | tr '\0' '\n' | grep -oP "<target.*?dev='\K\w+"`
     if [ -z "$PREFIX" ]; then return; fi
     for L in {a..z}; do grep -qx "$PREFIX$L" <<< "$USED" || { echo "$PREFIX$L"; return; }; done
@@ -92,7 +92,7 @@ if [ $ADDITIONAL_DISK ] && [ "$INPLACE_DISK_RESIZE" != "true" ]; then
     testDiskNameProvided
     NEXT_DRIVE_NAME=`nextFreeDevice`
     if [ -z "$NEXT_DRIVE_NAME" ]; then exitFailed "Unable to find a free device name for the disk."; fi
-    DISK_FILE=/kloudust/disks/"$NAME"_"$DISK_NAME".qcow2
+    DISK_FILE=/kloudust/shared/disks/"$NAME"_"$DISK_NAME".qcow2
     echo "Drive to map is $DISK_FILE at device $NEXT_DRIVE_NAME"
     if ! qemu-img create -f qcow2 $DISK_FILE "$ADDITIONAL_DISK"G; then 
         exitFailed Disk allocation failed for $NAME for size $ADDITIONAL_DISK GB
@@ -108,7 +108,7 @@ fi
 
 if [ "$REMOVE_DISK" == "true" ] || [ "$REMOVE_DISK" == "delete" ]; then
     testDiskNameProvided
-    DISK_FILE=/kloudust/disks/"$NAME"_"$DISK_NAME".qcow2
+    DISK_FILE=/kloudust/shared/disks/"$NAME"_"$DISK_NAME".qcow2
     if virsh dumpxml --inactive $NAME | grep -qF "'$DISK_FILE'"; then
         if ! virsh detach-disk --domain $NAME $DISK_FILE --config --persistent; then
             exitFailed "Removal of disk $DISK_NAME from $NAME failed."
@@ -125,7 +125,7 @@ if [ "$ATTACH_DISK" == "true" ]; then
     testDiskNameProvided
     NEXT_DRIVE_NAME=`nextFreeDevice`
     if [ -z "$NEXT_DRIVE_NAME" ]; then exitFailed "Unable to find a free device name for the disk."; fi
-    DISK_FILE=/kloudust/disks/"$NAME"_"$DISK_NAME".qcow2
+    DISK_FILE=/kloudust/shared/disks/"$NAME"_"$DISK_NAME".qcow2
     if ! virsh attach-disk $NAME $DISK_FILE $NEXT_DRIVE_NAME --persistent --config --subdriver qcow2; then 
         exitFailed Attachment of the disk $DISK_NAME to $NAME failed.
     fi
@@ -134,9 +134,9 @@ fi
 
 if [ "$INPLACE_DISK_RESIZE" == "true" ]; then
     if [ -n "$DISK_NAME" ]; then                             # a name is given, resize that specific data disk
-        EXPECTED_DISK=/kloudust/disks/"$NAME"_"$DISK_NAME".qcow2
+        EXPECTED_DISK=/kloudust/shared/disks/"$NAME"_"$DISK_NAME".qcow2
     else                                                    # no name given, resize the primary/boot disk
-        EXPECTED_DISK=/kloudust/disks/"$NAME".qcow2
+        EXPECTED_DISK=/kloudust/shared/disks/"$NAME".qcow2
     fi
     # look the disk up in the live domain XML so we only resize a disk actually attached to the VM
     VM_DISK=`virsh dumpxml $NAME | grep -oP "source\s+file='\K[^']+" | grep -Fx "$EXPECTED_DISK"`
