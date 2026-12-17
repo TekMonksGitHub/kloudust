@@ -908,6 +908,17 @@ exports.getAllAdmins = async (org=KLOUD_CONSTANTS.env.org()) => {
 }
 
 /**
+ * Returns the users with the given role, across all orgs. Has no role check, so is 
+ * only for internal use, don't return its results to the user.
+ * @param {string} role The role
+ * @return Array of user objects, empty if none match or on error
+ */
+exports.getUserInfoWithRole = async role => {
+    const users = await _db().getQuery("select * from users where role = ? collate nocase", [role]);
+    return users || [];
+}
+
+/**
  * Returns user account for the given email address. Any currently logged
  * in user from the org can fetch this.
  * @param {string} email Expected email address

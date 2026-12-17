@@ -1,0 +1,9 @@
+{
+    "server":   "smtp.mailgun.org",
+    "port":     465,
+    "secure":   true,
+    "user":     "noreply@YOUR_DOMAIN",
+    "password": "ENCRYPTED_PASSWORD",
+    "from":     "Kloudust {{{consoleName}}} <noreply@YOUR_DOMAIN>",
+    "subject":  "Kloudust - Admin Alerts ({{{consoleName}}})"
+}

@@ -8,6 +8,7 @@ if (!global.KLOUD_CONSTANTS) global.KLOUD_CONSTANTS = require(`${__dirname}/lib/
 
 const utils = require(`${KLOUD_CONSTANTS.LIBDIR}/utils.js`);
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
+const notifier = require(`${KLOUD_CONSTANTS.LIBDIR}/notifier.js`);
 const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
 const CMD_CONSTANTS = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/cmdconstants.js`);
 const processargs = require(`${KLOUD_CONSTANTS.MONKSHU_BACKEND_LIBDIR}/processargs.js`);
@@ -157,6 +158,12 @@ async function _execCommand(params, consoleHandler, project) {
                 module, KLOUD_CONSTANTS.CONF.DEBUG_MODE) : module => require(module);
         const module = requireFunction(`${KLOUD_CONSTANTS.CMDDIR}/${command}.js`);
         const result = await module.exec(cmdParams);
+        if (KLOUD_CONSTANTS.CONF.ENABLE_NOTIFICATION && result?.result && notifier.NOTIFY_COMMANDS[command]) {
+            BLACKBOARD.publish(KLOUD_CONSTANTS.NOTIFY_EVENT_KEY, {
+                command, params: params.slice(1), result, org: KLOUD_CONSTANTS.env.org(), 
+                project: KLOUD_CONSTANTS.env.prj(), userid: KLOUD_CONSTANTS.env.userid()
+            }, {[BLACKBOARD.LOCAL_ONLY]: true});
+        }
         return result;
     } catch (err) {
         consoleHandler.LOGERROR(`${err.toString()}${err.stack?"\n"+err.stack:""}`); 

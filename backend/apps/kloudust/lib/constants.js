@@ -50,6 +50,7 @@ exports.LOGEXEC = s => (LOG?LOG.info:console.info).apply(LOG?LOG:console,
 exports.LOGUNAUTH = _ => (LOG?LOG.error:console.error).apply(LOG?LOG:console,
     [_getColoredMessage(`[ERROR] ${exports.UNAUTH_MSG}${LOG?"":"\n"}`, colors.red)]);
 exports.UNDER_MONKSHU = true;
+exports.NOTIFY_EVENT_KEY = "KLOUDUST_NOTIFY";
 
 exports.EXITOK = s => exports.LOGINFO((s?s+" ":"")+exports.SUCCESS_MSG);
 exports.EXITFAILED = s => exports.LOGERROR((s?s+" ":"")+exports.FAILED_MSG); 

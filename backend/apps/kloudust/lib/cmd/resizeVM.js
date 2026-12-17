@@ -50,6 +50,13 @@ module.exports.exec = async function(params) {
 
     const vm = await dbAbstractor.getVM(vm_name);
     if (!vm) {params.consoleHandlers.LOGERROR("Bad VM name or VM not found"); return CMD_CONSTANTS.FALSE_RESULT();}
+    const before = {cpus: vm.cpus, memory: vm.memory/1048576, 
+        disk: vm.disks.find(disk => disk.diskname == (disk_name||createVM.DEFAULT_DISK))?.size/1073741824};
+    let diskop;
+    if (isDeleteDisk) diskop = "deleted";
+    else if (isRemoveDisk) diskop = "detached";
+    else if (isAttachDisk) diskop = "attached";
+    else if (disk_new_gb) diskop = isInplaceResize ? "resized" : "added";
 
     const hostInfo = await dbAbstractor.getHostEntry(vm.hostname); 
     if (!hostInfo) {params.consoleHandlers.LOGERROR("Bad hostname for the VM or host not found"); return CMD_CONSTANTS.FALSE_RESULT();}
@@ -91,5 +98,5 @@ module.exports.exec = async function(params) {
         if (restart?.toLowerCase() == "true") await dbAbstractor.setVMPowerState(vm.name, CMD_CONSTANTS.VM_POWER_STATES.BOOTING); 
     }
 
-    return results;
+    return {...results, before, diskop};
 }
