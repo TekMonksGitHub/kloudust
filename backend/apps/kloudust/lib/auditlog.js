@@ -1,14 +1,13 @@
 /**
- * Audit log. Writes one line per command that changes something to logs/audit.ndjson and db/audit.db,
- * VM commands also save the VM's size. Auditing never fails a command, its errors are only logged.
- *
- * COMMANDS uses param positions, update it if a command's params change.
+ * Audit log. Writes one line per command that changes something, conf/auditlog.json has what is logged for each.
+ * Auditing never fails a command, its errors are only logged.
  *
  * (C) 2026 TekMonks. All rights reserved.
  * License: See enclosed LICENSE file.
  */
 
 const mustache = require("mustache");
+const auditconf = require(`${KLOUD_CONSTANTS.CONFDIR}/auditlog.json`);
 const createVM = require(`${KLOUD_CONSTANTS.CMDDIR}/createVM.js`);
 const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
 const CMD_CONSTANTS = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/cmdconstants.js`);
@@ -24,29 +23,11 @@ const VM_CHANGES = `(SELECT id, timestamp, message AS details,
     FROM logs WHERE level = 'info' AND vms IS NOT NULL)`;
 let auditLogger, baselineMonth;
 
-// vm: save the VM's size after it, secret: params hidden as *****, resource: param with the name (default 0),
-// notify: user ID or role to email the details to once the command completes
-const COMMANDS = {
-    createVM:             {vm: true, secret: [7], details: "{{{params.2}}} vCPU · {{{params.3}}} MB · {{{params.4}}} GB · {{{params.6}}}"},
-    resizeVM:             {vm: true, notify: KLOUD_CONSTANTS.ROLES.CLOUD_ADMIN, details: "{{{result.resize.type}}}{{^result.resize}}Resize failed{{/result.resize}}{{#result.resize.cpus}} · vCPU {{{.}}}{{/result.resize.cpus}}{{#result.resize.memory}} · memory {{{.}}} GB{{/result.resize.memory}}{{#result.resize.disk}} · disk {{{.}}} GB{{/result.resize.disk}}"},
-    deleteVM:             {vm: true, details: "Deleted"},
-    cloneVM:              {vm: true, resource: 1, details: "Cloned from {{{params.0}}}"},
-    assignIPToVM:         {vm: true, details: "{{{params.1}}}"},
-    unassignIPToVM:       {vm: true, details: "{{{params.1}}}"},
-    restoreSnapshot:      {vm: true},
-    liveMigrate:          {details: "Moved to {{{params.1}}}"},
-    powerOpVM:            {details: "{{{params.1}}}"},
-    snapshot:             {details: "{{{params.1}}} created"},
-    applyFirewallRuleset: {details: "{{{params.1}}}"},
-    addHost:              {secret: [4]},
-    exportVM:             {secret: [3]},
-    customCmd:            {secret: [0, 2], resource: 1}
-};
-
 /** Inits the module */
 exports.initAsync = async _ => {
     if (auditLogger) return;
-    auditLogger = require(`${CONSTANTS.LIBDIR}/log.js`).getNewLogger("audit", {logfile: `${KLOUD_CONSTANTS.LOGDIR}/audit.ndjson`, dbfile: `${KLOUD_CONSTANTS.DBDIR}/audit.db`, dblog: true});
+    auditLogger = require(`${CONSTANTS.LIBDIR}/log.js`).getNewLogger("audit", {logfile: `${KLOUD_CONSTANTS.LOGDIR}/${auditconf.logfile}`,
+        dbfile: `${KLOUD_CONSTANTS.DBDIR}/${auditconf.dbfile}`, dblog: true});
     await saveBaseline();
 }
 
@@ -59,7 +40,7 @@ exports.initAsync = async _ => {
 exports.record = async (command, params, result) => {
     if (READ_ONLY_COMMANDS.test(command)) return;
     try {
-        const env = KLOUD_CONSTANTS.env, rules = COMMANDS[command] || {};
+        const env = KLOUD_CONSTANTS.env, rules = auditconf.commands[command] || {};
         if (rules.vm) await saveBaseline();
         const maskedParams = params.map((value, i) => rules.secret?.includes(i) ? "*****" : value);
         const record = {
