@@ -24,10 +24,11 @@ const VM_CHANGES = `(SELECT id, timestamp, message AS details,
     FROM logs WHERE level = 'info' AND vms IS NOT NULL)`;
 let auditLogger, baselineMonth;
 
-// vm: save the VM's size after it, secret: params hidden as *****, resource: param with the name (default 0)
+// vm: save the VM's size after it, secret: params hidden as *****, resource: param with the name (default 0),
+// notify: user ID or role to email the details to once the command completes
 const COMMANDS = {
     createVM:             {vm: true, secret: [7], details: "{{{params.2}}} vCPU · {{{params.3}}} MB · {{{params.4}}} GB · {{{params.6}}}"},
-    resizeVM:             {vm: true, details: "Resized: vCPU {{{params.1}}}, memory {{{params.2}}} MB, disk {{{params.3}}} GB"},
+    resizeVM:             {vm: true, notify: KLOUD_CONSTANTS.ROLES.CLOUD_ADMIN, details: "{{{result.resize.type}}}{{^result.resize}}Resize failed{{/result.resize}}{{#result.resize.cpus}} · vCPU {{{.}}}{{/result.resize.cpus}}{{#result.resize.memory}} · memory {{{.}}} GB{{/result.resize.memory}}{{#result.resize.disk}} · disk {{{.}}} GB{{/result.resize.disk}}"},
     deleteVM:             {vm: true, details: "Deleted"},
     cloneVM:              {vm: true, resource: 1, details: "Cloned from {{{params.0}}}"},
     assignIPToVM:         {vm: true, details: "{{{params.1}}}"},
@@ -69,7 +70,10 @@ exports.record = async (command, params, result) => {
             error: result?.result ? null : (result?.err || null),
             stateafter: rules.vm ? await getVMState(command, params) : null
         };
-        auditLogger[result?.result ? "info" : "error"](rules.details ? mustache.render(rules.details, {params: maskedParams}) : "", undefined, record);
+        const details = rules.details ? mustache.render(rules.details, {params: maskedParams, result}) : "";
+        auditLogger[result?.result ? "info" : "error"](details, undefined, record);
+        if (rules.notify && result?.result) BLACKBOARD.publish(KLOUD_CONSTANTS.NOTIFY_EVENT_KEY,
+            {notify: rules.notify, message: details, record}, {[BLACKBOARD.LOCAL_ONLY]: true});
     } catch (err) { KLOUD_CONSTANTS.LOGERROR(`Audit failed for ${command}: ${err}`); }
 }
 

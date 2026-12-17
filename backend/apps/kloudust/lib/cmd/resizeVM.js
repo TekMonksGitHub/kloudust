@@ -103,6 +103,8 @@ async function _resizeVM(params, quotaScope) {
             vm.os, cores?cores:vm.cpus, memory?memory*1024*1024:vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, vm.ips);
         await vmRecovery.saveVMMetadata(vm, hostInfo, params.consoleHandlers);
         if (restart?.toLowerCase() == "true") await dbAbstractor.setVMPowerState(vm.name, CMD_CONSTANTS.VM_POWER_STATES.BOOTING); 
+        results.resize = getResize(vm, {cpus: parseInt(cores||vm.cpus), memory: memory?memory*1024*1024:vm.memory,
+            disk: vm.disks.reduce((total, disk) => total+disk.size, 0)});
     }
 
     return results;
@@ -121,4 +123,13 @@ function _getQuotaGrowth(vm, cores, memory, disk_new_gb, disk_name, isInplaceRes
         } else disk_gb = growth(disk_new_gb, 0);
     }
     return {vms: 0, cores: growth(cores, vm.cpus), memory_mb: growth(memory, vm.memory/1048576), disk_gb};
+}
+
+/** Returns what changed, e.g. {type: "Upgraded", cpus: "2 → 4"}, memory and disk are in GB */
+function getResize(before, after) {
+    const changed = ["cpus", "memory", "disk"].filter(key => after[key] != before[key]);
+    const grew = changed.some(key => after[key] > before[key]), shrank = changed.some(key => after[key] < before[key]);
+    const resize = {type: grew && shrank ? "Mixed" : grew ? "Upgraded" : shrank ? "Downgraded" : "No size change"};
+    for (const key of changed) resize[key] = [before[key], after[key]].map(size => key == "cpus" ? size : +(size/1073741824).toFixed(2)).join(" → ");
+    return resize;
 }
