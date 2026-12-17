@@ -115,10 +115,6 @@ div#tablepager {
 span.pagebutton {padding: 0 0.5em; font-size: 1.4em; line-height: 1; cursor: pointer;}
 span.pagebutton.disabled {opacity: 0.35; pointer-events: none;}
 div#tablepager.loading {opacity: 0.5; pointer-events: none;}
-div#tablemain.loading > table {display: none;}
-div#tablemain.loading::after {content: ""; margin: auto; width: 2.5em; height: 2.5em; border-radius: 50%;
-    border: 0.3em solid #DCDCDC; border-top-color: #BC5205; animation: tablespin 0.8s linear infinite;}
-@keyframes tablespin {to {transform: rotate(360deg);}}
 
 table {border-collapse: collapse;}
 thead {
