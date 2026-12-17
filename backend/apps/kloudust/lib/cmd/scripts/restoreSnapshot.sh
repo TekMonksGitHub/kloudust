@@ -35,7 +35,7 @@ function waitProcessKilled() {
 
 function shutdownVM() {
     VMNAME=$1
-    VMPID=`ps ax | grep $VMNAME | grep kvm | tr -s " " | xargs  | cut -d" " -f1`
+    VMPID=`sudo cat /run/libvirt/qemu/$VMNAME.pid`
     if ! virsh shutdown $VMNAME; then exitFailed; fi
     waitProcessKilled $VMPID $SHUTDOWN_WAIT
     if [ "$?" == "1" ]; then  
