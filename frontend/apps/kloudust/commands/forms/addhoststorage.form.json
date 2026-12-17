@@ -1,0 +1,83 @@
+{
+    "id": "addhoststorage",
+    "command": "addHostStorage",
+    "type": "kloudust_cmdline",
+    "kloudust_cmdline_params": [
+        "hostname",
+        "storageid"
+    ],
+    "title": "{{{i18n.AddStorageTitle}}}",
+    "i18n": {
+        "en": {
+            "AddStorageTitle": "Add shared storage to host",
+            "AddStorageDescription": "Mount a shared storage (NAS or SAN) on a host, add it to the cloud first with Add shared storage. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime.",
+            "Hostname": "Cloud name of the host",
+            "StorageID": "Shared storage",
+            "NoStorages": "No shared storage added yet, use Add shared storage first",
+            "AddStorageSubmitLabel": "Add",
+            "FieldValidationErrorGeneric": "Validation error",
+            "Required": "Required"
+        },
+        "hi": {
+            "AddStorageTitle": "Add shared storage to host",
+            "AddStorageDescription": "Mount a shared storage (NAS or SAN) on a host, add it to the cloud first with Add shared storage. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime.",
+            "Hostname": "Cloud name of the host",
+            "StorageID": "Shared storage",
+            "NoStorages": "No shared storage added yet, use Add shared storage first",
+            "AddStorageSubmitLabel": "Add",
+            "FieldValidationErrorGeneric": "Validation error",
+            "Required": "Required"
+        },
+        "ja": {
+            "AddStorageTitle": "Add shared storage to host",
+            "AddStorageDescription": "Mount a shared storage (NAS or SAN) on a host, add it to the cloud first with Add shared storage. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime.",
+            "Hostname": "Cloud name of the host",
+            "StorageID": "Shared storage",
+            "NoStorages": "No shared storage added yet, use Add shared storage first",
+            "AddStorageSubmitLabel": "Add",
+            "FieldValidationErrorGeneric": "Validation error",
+            "Required": "Required"
+        },
+        "zh": {
+            "AddStorageTitle": "Add shared storage to host",
+            "AddStorageDescription": "Mount a shared storage (NAS or SAN) on a host, add it to the cloud first with Add shared storage. VM disks, metadata, snapshots, images and the recycle bin move onto it, running VMs are moved live without downtime.",
+            "Hostname": "Cloud name of the host",
+            "StorageID": "Shared storage",
+            "NoStorages": "No shared storage added yet, use Add shared storage first",
+            "AddStorageSubmitLabel": "Add",
+            "FieldValidationErrorGeneric": "Validation error",
+            "Required": "Required"
+        }
+    },
+    "form": {
+        "description": "{{{i18n.AddStorageDescription}}}",
+        "required_label": "{{{i18n.Required}}}",
+        "required_fields": [
+            {
+                "id": "hostname",
+                "type": "text",
+                "placeholder": "{{{i18n.Hostname}}}",
+                "required": true,
+                "pattern": "\\s*[A-Za-z0-9]+\\s*",
+                "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"
+            },
+            {
+                "id": "storageid",
+                "multioption": true,
+                "type": "select",
+                "label": "{{{i18n.StorageID}}}",
+                "options": []
+            }
+        ],
+        "load_javascript": [
+            "const { cmdmanager } = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
+            "const form = arguments[0]||{}, storageSelect = form.required_fields[1];",
+            "const storageResult = await cmdmanager.kdcmd('listSharedStorages', [], {}, undefined, true);",
+            "if (storageResult.result && storageResult.storages.length) for (const storage of storageResult.storages)",
+            "    storageSelect.options.push({value: storage.id, label: `${storage.id} - ${storage.type} ${storage.address} ${storage.path}`});",
+            "else storageSelect.options.push({value: '', label: '{{{i18n.NoStorages}}}'});",
+            "return form;"
+        ],
+        "submitlabel": "{{{i18n.AddStorageSubmitLabel}}}"
+    }
+}
