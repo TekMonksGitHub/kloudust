@@ -6,6 +6,7 @@
 # {3} The new SSH port, defaults to 22 if not provided
 # {4} The agent port, defaults to 24 if not provided
 # {5} The default host network, defaults to kddefault if not provided
+# {8} true to skip the reboot at the end, addHost.js then sets up the shared storage and reboots
 
 NEW_PASSWORD="{1}"
 JSONOUT_SPLITTER="{2}"
@@ -17,6 +18,7 @@ DEFAULT_KD_NET_IN={5}
 DEFAULT_KD_NET=${DEFAULT_KD_NET_IN:-kddefault}
 DEFAULT_KD_NET_BRIDGE="${DEFAULT_KD_NET}_br"
 ENCRYPT_INTER_HOST_TRAFFIC={6}
+SKIP_REBOOT="{8}"
 
 function exitFailed() {
     echo Failed
@@ -342,8 +344,13 @@ if ! sudo sed -i 's/^#\?[ ]*[Pp]ort[ ]\+[0-9]\+[ ]*$//g' /etc/ssh/sshd_config; t
 if ! echo "Port $NEW_SSH_PORT" | sudo tee -a /etc/ssh/sshd_config > /dev/null; then exitFailed; fi
 if ! touch ~/.hushlogin; then exitFailed; fi
 if ! sudo systemctl daemon-reload; then exitFailed; fi
+if [ "$SKIP_REBOOT" == "true" ]; then    # addHost.js sets up the shared storage over the new SSH port before the reboot
+    # Ubuntu 22.10+ listens through ssh.socket, restarting it rebinds the port, restarting ssh makes sshd take the new socket
+    if systemctl is-active --quiet ssh.socket; then SSH_UNITS="ssh.socket ssh"; elif [ -f "`which yum`" ]; then SSH_UNITS=sshd; else SSH_UNITS=ssh; fi
+    if ! sudo systemctl restart $SSH_UNITS; then exitFailed; fi    # open sessions survive, only the listener restarts
+fi
 
 printf "\n\nHost initialization finished successfully. Rebooting in 1 minutes.\n"
 printConfig $JSONOUT_SPLITTER
-sudo nohup shutdown -r +1 &>/dev/null &     # Background reboot
+if [ "$SKIP_REBOOT" != "true" ]; then sudo nohup shutdown -r +1 &>/dev/null & fi     # Background reboot
 exit 0
