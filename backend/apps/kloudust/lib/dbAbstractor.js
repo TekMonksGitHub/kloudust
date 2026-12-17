@@ -710,6 +710,12 @@ exports.listVMsForCloudAdmin = async (types, hostname) => {
 }
 
 /**
+ * Returns every VM of every org with its project's name. No access check, only for jobs that run without a user.
+ * @return The list of VMs, or false on error
+ */
+exports.listAllVMs = _ => _db().getQuery("select vms.*, projects.name as project from vms left join projects on projects.id = vms.projectid collate nocase");
+
+/**
  * Adds the project to the DB if it doesn't exist for this org. Only admins
  * can add new projects.
  * @param {string} name The project name
