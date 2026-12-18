@@ -110,7 +110,13 @@ async function _assignIPToVM(params, quotaScope) {
         params.consoleHandlers.LOGERROR(`Unable to route the IP for Vnet ${vnet_name} on IP host ${hostnameIPVtep} onto the Vnet bridge.`); 
         return CMD_CONSTANTS.FALSE_RESULT();
     }
-    await dbAbstractor.allocateIP(ip, vm_name); // at this point it is allocated regardless if the VM config works or not
+    // record the IP in the pool and on the VM before configuring the VM, so both stay in step even if that fails
+    if (!await dbAbstractor.allocateIP(ip, vm_name)) {params.consoleHandlers.LOGERROR(`Unable to allocate the IP ${ip}`); return CMD_CONSTANTS.FALSE_RESULT();}
+    const vmips = vm.ips.trim() != '' ? vm.ips.split(',') : [], finalVMIPs = [...vmips, ip];
+    if (!await dbAbstractor.addOrUpdateVMToDB(vm.name, vm.description, vm.hostname, vm.arch,
+        vm.os, vm.cpus, vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, finalVMIPs.join(','))) {
+        params.consoleHandlers.LOGERROR("DB failed"); return CMD_CONSTANTS.FALSE_RESULT();
+    }
 
     // finally try to configure the VM network card and route for this IP
     const xforgeArgsVMIPCommand = {
@@ -125,12 +131,8 @@ async function _assignIPToVM(params, quotaScope) {
     }
 
     results = await xforge(xforgeArgsVMIPCommand);
-    if (results.result) {
-        const vmips = vm.ips.trim() != '' ? vm.ips.split(',') : [], finalVMIPs = [...vmips, ip];
-        if (await dbAbstractor.addOrUpdateVMToDB(vm.name, vm.description, vm.hostname, vm.arch, 
-            vm.os, vm.cpus, vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, finalVMIPs.join(','))) return results;
-        else {params.consoleHandlers.LOGERROR("DB failed"); return {...results, ...(CMD_CONSTANTS.FALSE_RESULT())};}
-    } else {
+    if (results.result) return results;
+    else {
         params.consoleHandlers.LOGWARN(`IP ${ip} was allocated to VM ${vm_name_raw}. But internal VM command to configure the network card failed. The user will need to manually configure.`)
         return {...results, ...(CMD_CONSTANTS.TRUE_RESULT())};
     }
