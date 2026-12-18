@@ -96,7 +96,7 @@ if [ -n "$CORES" ]; then
             exitFailed "vCPU resize verification failed (live=$LIVE_AFTER, config=$CONFIG_AFTER, requested=$CORES)."
         fi
 
-        if [ "$CORES" -gt "$LIVE_CORES" ]; then  # Make the newly added vCPUs online.
+        if [ "$CORES" -gt "$LIVE_CORES" ] && [ "$IS_WINDOWS" != "true" ]; then  # Bring newly hot-plugged vCPUs online inside Linux via the QEMU Guest Agent.
             if ! virsh setvcpus "$NAME" "$CORES" --guest; then
                 exitFailed "vCPUs were added but could not be brought online inside the guest."
             fi
