@@ -7,6 +7,7 @@
 if (!global.KLOUD_CONSTANTS) global.KLOUD_CONSTANTS = require(`${__dirname}/lib/constants.js`);
 
 const utils = require(`${KLOUD_CONSTANTS.LIBDIR}/utils.js`);
+const auditlog = require(`${KLOUD_CONSTANTS.LIBDIR}/auditlog.js`);
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
 const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
 const CMD_CONSTANTS = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/cmdconstants.js`);
@@ -157,9 +158,11 @@ async function _execCommand(params, consoleHandler, project) {
                 module, KLOUD_CONSTANTS.CONF.DEBUG_MODE) : module => require(module);
         const module = requireFunction(`${KLOUD_CONSTANTS.CMDDIR}/${command}.js`);
         const result = await module.exec(cmdParams);
+        await auditlog.record(command, cmdParams, result);
         return result;
     } catch (err) {
         consoleHandler.LOGERROR(`${err.toString()}${err.stack?"\n"+err.stack:""}`); 
+        await auditlog.record(command, cmdParams, {result: false, err: err.toString()});
         return {result: false, out: "", err: err.toString()};
     }
 }
