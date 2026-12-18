@@ -63,29 +63,9 @@ echo Resizing for VM $NAME started to $CORES cores, $MEMORY MB memory and $ADDIT
 if [ -n "$CORES" ]; then
     echo "Resizing vCPUs to $CORES"
 
-    if ! [[ "$CORES" =~ ^[0-9]+$ ]] || [ "$CORES" -lt 1 ]; then
-        exitFailed "Requested CPU count must be a positive integer."
-    fi
-
-    MAX_CORES=$(virsh vcpucount "$NAME" --maximum --config 2>/dev/null)
-    if [ -z "$MAX_CORES" ] || [ "$CORES" -gt "$MAX_CORES" ]; then
-        exitFailed "Requested CPU count ($CORES) exceeds the VM maximum ($MAX_CORES)."
-    fi
-
     STATE=$(virsh domstate "$NAME" 2>/dev/null)
 
-    if [ "$IS_WINDOWS" == "true" ]; then
-        # Preserve the existing Windows behavior: live CPU decreases are not
-        # attempted here; they take effect after the requested restart.
-        if ! virsh setvcpus "$NAME" "$CORES" --config; then
-            exitFailed "Persistent Windows vCPU resize failed."
-        fi
-        if [ "$STATE" == "running" ] && [ "$CORES" -lt "$(virsh vcpucount "$NAME" --live --active)" ]; then
-            echo "Windows live vCPU decrease deferred until restart."
-        elif ! virsh setvcpus "$NAME" "$CORES" --current; then
-            exitFailed "Live Windows vCPU resize failed."
-        fi
-    elif [ "$STATE" == "running" ]; then
+    if [ "$STATE" == "running" ]; then
         LIVE_CORES=$(virsh vcpucount "$NAME" --active --live 2>/dev/null)
         CONFIG_CORES=$(virsh vcpucount "$NAME" --active --config 2>/dev/null)
 
@@ -93,7 +73,7 @@ if [ -n "$CORES" ]; then
             exitFailed "Unable to determine current live and persistent vCPU counts."
         fi
         if [ "$LIVE_CORES" -ne "$CONFIG_CORES" ]; then
-            exitFailed "Live ($LIVE_CORES) and persistent ($CONFIG_CORES) vCPU counts differ. Reconcile them before resizing."
+            exitFailed "Live ($LIVE_CORES) and persistent ($CONFIG_CORES) vCPU counts differ."
         fi
 
         if [ "$CORES" -gt "$LIVE_CORES" ]; then
@@ -105,20 +85,23 @@ if [ -n "$CORES" ]; then
         elif [ "$CORES" -lt "$LIVE_CORES" ]; then
             for ((VCPU_ID=CORES; VCPU_ID<LIVE_CORES; VCPU_ID++)); do
                 if ! virsh setvcpu "$NAME" "$VCPU_ID" --disable --live --config; then
-                    exitFailed "Live vCPU hot-unplug failed for ID $VCPU_ID. The guest may not support CPU hot-unplug."
+                    exitFailed "Live vCPU hot-unplug failed for ID $VCPU_ID."
                 fi
             done
         fi
 
-        # Verify both runtime and persistent state after the operation.
         LIVE_AFTER=$(virsh vcpucount "$NAME" --active --live 2>/dev/null)
         CONFIG_AFTER=$(virsh vcpucount "$NAME" --active --config 2>/dev/null)
         if [ "$LIVE_AFTER" != "$CORES" ] || [ "$CONFIG_AFTER" != "$CORES" ]; then
             exitFailed "vCPU resize verification failed (live=$LIVE_AFTER, config=$CONFIG_AFTER, requested=$CORES)."
         fi
+
+        if [ "$CORES" -gt "$LIVE_CORES" ]; then  # Make the newly added vCPUs online.
+            if ! virsh setvcpus "$NAME" "$CORES" --guest; then
+                exitFailed "vCPUs were added but could not be brought online inside the guest."
+            fi
+        fi
     else
-        # An inactive VM can only be changed persistently; it will use this
-        # vCPU count at its next start.
         CONFIG_CORES=$(virsh vcpucount "$NAME" --active --config 2>/dev/null)
         if [ -z "$CONFIG_CORES" ]; then
             exitFailed "Unable to determine persistent vCPU count."

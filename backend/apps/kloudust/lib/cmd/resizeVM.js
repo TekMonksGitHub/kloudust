@@ -48,8 +48,21 @@ module.exports.exec = async function(params) {
     if (isAttachDisk && (!disk_name)) { params.consoleHandlers.LOGERROR(
         "Disk name is needed to attach a disk"); return CMD_CONSTANTS.FALSE_RESULT(); }
 
+    if (cores !== undefined && cores !== null && cores !== '') {
+        const requestedCores = Number(cores);
+        if (!Number.isInteger(requestedCores) || requestedCores < 1) {
+            params.consoleHandlers.LOGERROR("CPU count must be a positive integer");
+            return CMD_CONSTANTS.FALSE_RESULT();
+        }
+    }
+
     const vm = await dbAbstractor.getVM(vm_name);
     if (!vm) {params.consoleHandlers.LOGERROR("Bad VM name or VM not found"); return CMD_CONSTANTS.FALSE_RESULT();}
+
+    if(vm.max_cpus < parseInt(cores)) {
+        const error = `Cannot resize cores to ${cores}. Maximum allowed cores for this VM is ${vm.max_cpus}.`;
+        params.consoleHandlers.LOGERROR(error); return CMD_CONSTANTS.FALSE_RESULT(error);
+    }
 
     const hostInfo = await dbAbstractor.getHostEntry(vm.hostname); 
     if (!hostInfo) {params.consoleHandlers.LOGERROR("Bad hostname for the VM or host not found"); return CMD_CONSTANTS.FALSE_RESULT();}
@@ -86,7 +99,7 @@ module.exports.exec = async function(params) {
         }
 
         await dbAbstractor.addOrUpdateVMToDB(vm.name, vm.description, vm.hostname, vm.arch,
-            vm.os, cores?cores:vm.cpus, memory?memory*1024*1024:vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, vm.ips);
+            vm.os, cores?cores:vm.cpus, vm.max_cpus, memory?memory*1024*1024:vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, vm.ips);
         await vmRecovery.saveVMMetadata(vm, hostInfo, params.consoleHandlers);
         if (restart?.toLowerCase() == "true") await dbAbstractor.setVMPowerState(vm.name, CMD_CONSTANTS.VM_POWER_STATES.BOOTING); 
     }
