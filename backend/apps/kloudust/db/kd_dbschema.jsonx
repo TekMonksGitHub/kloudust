@@ -95,5 +95,15 @@
     "CREATE TABLE orgdata(org varchar not null, data varchar not null, type varchar not null, \
         timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)));",
 
+    // org resource quotas - id is org|resource_type, org * applies to all orgs which have no explicit entry
+    "CREATE TABLE quotas(id varchar not null primary key, org varchar not null, \
+        resource_type varchar not null, quota_rules_json varchar not null, \
+        timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))",
+
+    // quota reservations - held while a resource creating or growing command runs, expire if the command dies
+    "CREATE TABLE quota_reservations(id varchar not null primary key, org varchar not null, \
+        resource_type varchar not null, amounts_json varchar not null, command varchar, expires integer not null, \
+        timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))",
+
     "COMMIT TRANSACTION"
 ]
