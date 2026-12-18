@@ -26,8 +26,7 @@ let auditLogger, baselineMonth;
 /** Inits the module */
 exports.initAsync = async _ => {
     if (auditLogger) return;
-    auditLogger = require(`${CONSTANTS.LIBDIR}/log.js`).getNewLogger("audit", {logfile: `${KLOUD_CONSTANTS.LOGDIR}/${auditconf.logfile}`,
-        dbfile: `${KLOUD_CONSTANTS.DBDIR}/${auditconf.dbfile}`, dblog: true});
+    auditLogger = require(`${CONSTANTS.LIBDIR}/log.js`).getNewLogger("audit", true, `${KLOUD_CONSTANTS.LOGDIR}/${auditconf.logfile}`);
     await saveBaseline();
 }
 
@@ -51,7 +50,7 @@ exports.record = async (command, params, result) => {
             error: result?.result ? null : (result?.err || null),
             stateafter: rules.state == "vminfo" ? await getVMState(command, params) : rules.state ? await dbAbstractor.getAuditState(rules.state, createVM.resolveVMName(params[0])) : null
         };
-        const details = rules.details ? mustache.render(rules.details, {params: maskedParams, result, state: record.stateafter, vms: Object.values(record.stateafter?.vminfo || {}).filter(vm => vm)}) : "";
+        const details = rules.details ? mustache.render(rules.details, {...record, result, state: record.stateafter, vms: Object.values(record.stateafter?.vminfo || {}).filter(vm => vm)}) : "";
         auditLogger[result?.result ? "info" : "error"](details, undefined, record);
         if (rules.notify && result?.result) BLACKBOARD.publish(KLOUD_CONSTANTS.NOTIFY_EVENT_KEY,
             {notify: rules.notify, message: details, record}, {[BLACKBOARD.LOCAL_ONLY]: true});

@@ -1,7 +1,7 @@
 # Logs
 **/logs
 backend/apps/kloudust/logs/*
-backend/apps/kloudust/db/*
+backend/apps/kloudust/db/*.db
 
 # Dependency directories
 node_modules/
