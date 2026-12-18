@@ -105,12 +105,15 @@ async function _resizeVM(params, quotaScope) {
         }
         await vmRecovery.saveVMMetadata(vm, hostInfo, params.consoleHandlers);
         if (restart?.toLowerCase() == "true") await dbAbstractor.setVMPowerState(vm.name, CMD_CONSTANTS.VM_POWER_STATES.BOOTING); 
-    } else await _updateVMSizeFromHost(vm, hostInfo, params.consoleHandlers);   // part of the resize may already be done on the host
+    } else {   // part of the resize may already be done on the host, record the VM's actual size in the DB and its metadata
+        await _updateVMSizeFromHost(vm, hostInfo, params.consoleHandlers);
+        await vmRecovery.saveVMMetadata(vm, hostInfo, params.consoleHandlers);
+    }
 
     return results;
 }
 
-/** Updates the VM's cores, memory and disks in the DB with its actual size read from the host */
+/** Updates the VM's cores, memory and disks in the DB, and vm.disks, with its actual size read from the host */
 async function _updateVMSizeFromHost(vm, hostInfo, consoleHandlers) {
     const results = await xforge({
         colors: KLOUD_CONSTANTS.COLORED_OUT,
@@ -123,6 +126,7 @@ async function _updateVMSizeFromHost(vm, hostInfo, consoleHandlers) {
         ]
     });
     let size; if (results.result) try {size = JSON.parse(results.stdout.split(CMD_CONSTANTS.SCRIPT_JSONOUT_SPLITTER)[1].trim());} catch (err) {consoleHandlers.LOGERROR(`Bad VM size script output ${results.stdout}`);}
+    if (size) vm.disks = size.disks;   // so the VM's metadata is saved with its actual disks
     if ((!size) || (!await dbAbstractor.addOrUpdateVMToDB(vm.name, vm.description, vm.hostname, vm.arch,
             vm.os, size.cores, size.memory, size.disks, vm.creationcmd, vm.name_raw, vm.vmtype, vm.ips)))
         consoleHandlers.LOGERROR(`Unable to update VM ${vm.name_raw} with its actual size from the host, the DB may not match the host.`);
