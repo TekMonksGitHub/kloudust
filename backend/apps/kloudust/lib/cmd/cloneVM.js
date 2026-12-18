@@ -13,6 +13,7 @@
 
 const quota = require(`${KLOUD_CONSTANTS.LIBDIR}/quota.js`);
 const createVM = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/createVM.js`);
+const deleteVM = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/deleteVM.js`);
 const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
 const {xforge} = require(`${KLOUD_CONSTANTS.THIRD_PARTY_DIR}/xforge/xforge`);
 const CMD_CONSTANTS = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/cmdconstants.js`);
@@ -89,6 +90,10 @@ async function _cloneVMReal(vm, clone_vm_name, hostInfo, hosting_project, clone_
         if (await dbAbstractor.addOrUpdateVMToDB(clone_vm_name, vm.description, vm.hostname, vm.arch, 
             vm.os, vm.cpus, vm.memory, vm.disks, vm.creationcmd, clone_vm_name_raw, vm.vmtype, 
             undefined, hosting_project, undefined, CMD_CONSTANTS.VM_POWER_STATES.BOOTING)) return results;
-        else {params.consoleHandlers.LOGERROR("DB failed"); return {...results, result: false};}
+        else {  // adding to DB failed, remove the clone from the host and return false
+            if (!(await deleteVM.deleteVMFromHost(clone_vm_name, hostInfo, params.consoleHandlers)).result)
+                params.consoleHandlers.LOGERROR(`Unable to remove VM ${clone_vm_name_raw} from host ${hostInfo.hostname}, it must be deleted manually.`);
+            params.consoleHandlers.LOGERROR("DB failed"); return {...results, result: false};
+        }
     } else return results;
 }
