@@ -5,7 +5,8 @@
 # run stopped, and on a host already on this storage it only refreshes the iSCSI host list.
 #
 # Steps
-#   1. prepares the host: storage client software, libvirt waiting for the storage at boot, OCFS2 port (iSCSI)
+#   1. prepares the host: checks the storage client software is installed (addHost.sh installs it), makes libvirt
+#      wait for the storage at boot, opens the OCFS2 port (iSCSI)
 #   2. mounts the storage at /kloudust/shared_temp and checks it: write access, storage ID, free space, name clashes
 #   3. freezes the disks of running VMs, see freezeDisk
 #   4. copies everything in /kloudust/shared onto the storage, undone if it fails
@@ -56,12 +57,8 @@ function runningVmDisks() { for VM in $(sudo virsh list --name); do vmFiles $VM 
 # prints one field of the image info of disk file $1: format, virtual-size or backing-filename
 function imageInfo() { sudo qemu-img info -U --output=json "$1" | jq -r ".[\"$2\"] // empty"; }
 
-# installs a package if the command $1 it provides is missing, $2 is the Ubuntu package and $3 the RedHat one
-function installIfMissing() {
-    PATH=$PATH:/sbin:/usr/sbin command -v $1 > /dev/null && return 0
-    if command -v yum > /dev/null; then sudo yum -y install $3; else yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install $2; fi ||
-        exitFailed "Unable to install the package that provides $1."
-}
+# addHost.sh installs the storage client software, a host added before shared storage support needs it installed by hand
+function checkInstalled() { PATH=$PATH:/sbin:/usr/sbin command -v $1 > /dev/null || exitFailed "$1 is missing, install $2 on this host."; }
 
 
 # Each prepare function sets how the storage is mounted: MOUNT_SOURCE, MOUNT_TYPE and MOUNT_OPTIONS
@@ -238,15 +235,13 @@ function handOverToStorage() {
 
 printf "Preparing the host\n"
 exists $SHARED || exists $LOCAL_COPY || exitFailed "This host uses the old folder layout, run migrateHostLayout on it first."
-installIfMissing rsync rsync rsync
+checkInstalled rsync rsync
 case $STORAGE_TYPE in
-    nfs)   installIfMissing mount.nfs nfs-common nfs-utils; prepareNfs ;;
-    cifs)  installIfMissing mount.cifs cifs-utils cifs-utils; prepareCifs ;;
+    nfs)   checkInstalled mount.nfs "nfs-common (Ubuntu) or nfs-utils (RedHat)"; prepareNfs ;;
+    cifs)  checkInstalled mount.cifs cifs-utils; prepareCifs ;;
     iscsi) if command -v yum > /dev/null; then exitFailed "iSCSI shared storage needs Ubuntu hosts, OCFS2 isn't available on RedHat."; fi
-           installIfMissing iscsiadm open-iscsi; installIfMissing mkfs.ocfs2 ocfs2-tools
-           # minimal and cloud kernels leave the module out
-           sudo modinfo ocfs2 > /dev/null 2>&1 || yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install linux-modules-extra-$(uname -r) ||
-               exitFailed "The ocfs2 kernel module is missing and linux-modules-extra-$(uname -r) could not be installed."
+           checkInstalled iscsiadm open-iscsi; checkInstalled mkfs.ocfs2 ocfs2-tools
+           modinfo ocfs2 > /dev/null 2>&1 || exitFailed "The ocfs2 kernel module is missing, install linux-modules-extra-$(uname -r) on this host."
            if ! sudo nft list chain inet kdhostfirewall input | grep -q "tcp dport 7777 accept"; then    # OCFS2 talks between the hosts on it
                sudo nft add rule inet kdhostfirewall input tcp dport 7777 accept &&
                { echo "table inet kdhostfirewall"; echo "delete table inet kdhostfirewall"; sudo nft list table inet kdhostfirewall; } |

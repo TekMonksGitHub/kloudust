@@ -77,6 +77,7 @@ if [ -f "`which yum`" ]; then
     if ! sudo yum -y install fail2ban; then exitFailed; fi
     if ! sudo yum -y install sshpass; then exitFailed; fi
     if ! sudo yum -y install jq; then exitFailed; fi
+    if ! sudo yum -y install rsync nfs-utils cifs-utils; then exitFailed; fi    # shared storage clients, see setupSharedStorage.sh
     if ! sudo yum -y install ipvsadm jq; then exitFailed; fi
     if [ "$ENCRYPT_INTER_HOST_TRAFFIC" == "true" ] && ! sudo yum -y install strongswan; then exitFailed; fi
     if ! sudo yum -y install qemu-kvm libvirt virt-top bridge-utils libguestfs-tools virt-install tuned genisoimage; then exitFailed; fi
@@ -89,6 +90,13 @@ else
     if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install fail2ban; then exitFailed; fi
     if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install sshpass; then exitFailed; fi
     if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install jq; then exitFailed; fi
+    if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install rsync nfs-common cifs-utils open-iscsi ocfs2-tools; then exitFailed; fi    # shared storage clients, see setupSharedStorage.sh
+    # iSCSI shared storage needs the ocfs2 kernel module, minimal and cloud kernels leave it out. It goes on the kernel this
+    # host boots next (the upgrade above may have added one), when that kernel has a package with it.
+    BOOT_KERNEL=`ls /lib/modules | sort -V | tail -n1`
+    if ! modinfo -k $BOOT_KERNEL ocfs2 &> /dev/null && apt-cache show linux-modules-extra-$BOOT_KERNEL &> /dev/null; then
+        if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install linux-modules-extra-$BOOT_KERNEL; then exitFailed; fi
+    fi
     if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install ipvsadm; then exitFailed; fi
     if [ "$ENCRYPT_INTER_HOST_TRAFFIC" == "true" ] && ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install strongswan; then exitFailed; fi
     if ! yes | sudo DEBIAN_FRONTEND=noninteractive apt -qq -y install net-tools iptables-persistent; then exitFailed; fi
