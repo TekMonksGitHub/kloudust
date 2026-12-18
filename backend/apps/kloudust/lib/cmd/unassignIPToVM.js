@@ -72,7 +72,13 @@ module.exports.exec = async function(params) {
         params.consoleHandlers.LOGERROR(`Unable to remove the IP route for Vnet ${vnet_name} from IP host ${hostnameIPVtep} onto the Vnet bridge.`); 
         return CMD_CONSTANTS.FALSE_RESULT();
     }
-    await dbAbstractor.unallocateIP(ip, vm_name);
+    // free the IP in the pool and remove it from the VM before configuring the VM, so both stay in step even if that fails
+    if (!await dbAbstractor.unallocateIP(ip, vm_name)) {params.consoleHandlers.LOGERROR(`Unable to free the IP ${ip}`); return CMD_CONSTANTS.FALSE_RESULT();}
+    const vmips = vm.ips.trim() != '' ? vm.ips.split(',') : [], finalVMIPs = vmips.filter(assigned => assigned !== ip);
+    if (!await dbAbstractor.addOrUpdateVMToDB(vm.name, vm.description, vm.hostname, vm.arch,
+        vm.os, vm.cpus, vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, finalVMIPs.join(","))) {
+        params.consoleHandlers.LOGERROR("DB failed"); return CMD_CONSTANTS.FALSE_RESULT();
+    }
 
     const xforgeArgsVMIPCommand = {
         colors: KLOUD_CONSTANTS.COLORED_OUT, 
@@ -86,12 +92,8 @@ module.exports.exec = async function(params) {
     }
 
     results = await xforge(xforgeArgsVMIPCommand);
-    if (results.result) {
-        const vmips = vm.ips.trim() != '' ? vm.ips.split(',') : [], finalVMIPs = vmips.filter(assigned => assigned !== ip);
-        if (await dbAbstractor.addOrUpdateVMToDB(vm.name, vm.description, vm.hostname, vm.arch, 
-            vm.os, vm.cpus, vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, finalVMIPs.join(","))) return results;
-        else {params.consoleHandlers.LOGERROR("DB failed"); return {...results, ...(CMD_CONSTANTS.FALSE_RESULT())};}
-    } else {
+    if (results.result) return results;
+    else {
         params.consoleHandlers.LOGWARN(`IP ${ip} was removed from the VM ${vm_name_raw}. But internal VM command to configure the network card failed.`)
         return {...results, ...(CMD_CONSTANTS.TRUE_RESULT())};
     }

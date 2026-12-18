@@ -11,6 +11,7 @@
  */
 
 const vnet = require(`${KLOUD_CONSTANTS.LIBDIR}/vnet.js`);
+const quota = require(`${KLOUD_CONSTANTS.LIBDIR}/quota.js`);
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
 const createVM = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/createVM.js`);
 const addVMVnet = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/addVMVnet.js`);
@@ -27,6 +28,12 @@ const DEFAULT_VM_MTU = 1200, WILDCARD_IP_VTEP_HOSTNAME = "*", DNS1_DEFAULT="8.8.
  * @param {array} params The incoming params, see above for param documentation.
  */
 module.exports.exec = async function(params) {
+    const quotaScope = quota.createScope();   // org quota reserved by the command is released whatever the outcome
+    try {return await _assignIPToVM(params, quotaScope);} finally {await quotaScope.releaseAll();}
+}
+
+/** Assigns the IP, quota reserved through quotaScope is released by exec */
+async function _assignIPToVM(params, quotaScope) {
     if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {params.consoleHandlers.LOGUNAUTH(); return CMD_CONSTANTS.FALSE_RESULT();}
     const [vm_name_raw, ip_raw, vnet_name_raw_in, dns1_in, dns2_in, vm_mtu_raw] = [...params];   // vm_mtu_raw is undocumented for a reason - should really NOT be used
     const vm_mtu = vm_mtu_raw || DEFAULT_VM_MTU, dns1 = dns1_in || DNS1_DEFAULT, dns2 = dns2_in || DNS2_DEFAULT;
@@ -42,6 +49,9 @@ module.exports.exec = async function(params) {
         const err = "VM already has a public ip assigned to it";
         params.consoleHandlers.LOGERROR(err); return CMD_CONSTANTS.FALSE_RESULT(err);
     }
+    // reserve the org quota for the IP before one is picked, released once the IP is recorded against the VM
+    const quotaReservation = await quotaScope.reserve(quota.RESOURCE_TYPES.IP, {ips: 1}, "assignIPToVM");
+    if (!quotaReservation.allowed) {params.consoleHandlers.LOGERROR(quotaReservation.message); return CMD_CONSTANTS.FALSE_RESULT(quotaReservation.message);}
     const userSelectIP = KLOUD_CONSTANTS.CONF.OPTIONAL_FEATURES?.USER_SELECT_IP === true;
     let ipObject;
     const requestedIP = ip_raw?.trim();
@@ -100,7 +110,13 @@ module.exports.exec = async function(params) {
         params.consoleHandlers.LOGERROR(`Unable to route the IP for Vnet ${vnet_name} on IP host ${hostnameIPVtep} onto the Vnet bridge.`); 
         return CMD_CONSTANTS.FALSE_RESULT();
     }
-    await dbAbstractor.allocateIP(ip, vm_name); // at this point it is allocated regardless if the VM config works or not
+    // record the IP in the pool and on the VM before configuring the VM, so both stay in step even if that fails
+    if (!await dbAbstractor.allocateIP(ip, vm_name)) {params.consoleHandlers.LOGERROR(`Unable to allocate the IP ${ip}`); return CMD_CONSTANTS.FALSE_RESULT();}
+    const vmips = vm.ips.trim() != '' ? vm.ips.split(',') : [], finalVMIPs = [...vmips, ip];
+    if (!await dbAbstractor.addOrUpdateVMToDB(vm.name, vm.description, vm.hostname, vm.arch,
+        vm.os, vm.cpus, vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, finalVMIPs.join(','))) {
+        params.consoleHandlers.LOGERROR("DB failed"); return CMD_CONSTANTS.FALSE_RESULT();
+    }
 
     // finally try to configure the VM network card and route for this IP
     const xforgeArgsVMIPCommand = {
@@ -115,12 +131,8 @@ module.exports.exec = async function(params) {
     }
 
     results = await xforge(xforgeArgsVMIPCommand);
-    if (results.result) {
-        const vmips = vm.ips.trim() != '' ? vm.ips.split(',') : [], finalVMIPs = [...vmips, ip];
-        if (await dbAbstractor.addOrUpdateVMToDB(vm.name, vm.description, vm.hostname, vm.arch, 
-            vm.os, vm.cpus, vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, finalVMIPs.join(','))) return results;
-        else {params.consoleHandlers.LOGERROR("DB failed"); return {...results, ...(CMD_CONSTANTS.FALSE_RESULT())};}
-    } else {
+    if (results.result) return results;
+    else {
         params.consoleHandlers.LOGWARN(`IP ${ip} was allocated to VM ${vm_name_raw}. But internal VM command to configure the network card failed. The user will need to manually configure.`)
         return {...results, ...(CMD_CONSTANTS.TRUE_RESULT())};
     }

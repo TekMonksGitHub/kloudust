@@ -11,7 +11,9 @@
     {"id": "deleteimage", "label": "{{{i18n.DeleteImage}}}", "logo": "img/deleteimage.svg"},
     {"id": "livemigrate", "label": "{{{i18n.LiveMigrate}}}", "logo": "img/migratevm.svg"},
     {"id": "hostconsole", "label": "{{{i18n.HostConsole}}}", "logo": "img/hostconsole.svg"},
-    {"id": "sqlconsole", "label": "{{{i18n.SQLConsole}}}", "logo": "img/sqlconsole.svg"}
+    {"id": "sqlconsole", "label": "{{{i18n.SQLConsole}}}", "logo": "img/sqlconsole.svg"},
+    {"id": "vieworgquotas", "label": "{{{i18n.ViewQuotas}}}", "logo": "img/vieworgquotas.svg"},
+    {"id": "setorgquota", "label": "{{{i18n.SetQuota}}}", "logo": "img/setorgquota.svg"}
 ],
 "orgadmin": [
     {"id": "addimage", "label": "{{{i18n.AddImage}}}", "logo": "img/addimage.svg"},
@@ -27,7 +29,9 @@
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
     "HostConsole": "Host console",
-    "SQLConsole": "SQL console"
+    "SQLConsole": "SQL console",
+    "ViewQuotas": "View quotas",
+    "SetQuota": "Set quota"
 },
 
 "hi": {
@@ -37,7 +41,9 @@
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
     "HostConsole": "Host console",
-    "SQLConsole": "SQL console"
+    "SQLConsole": "SQL console",
+    "ViewQuotas": "View quotas",
+    "SetQuota": "Set quota"
 },
 
 "ja": {
@@ -47,7 +53,9 @@
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
     "HostConsole": "Host console",
-    "SQLConsole": "SQL console"
+    "SQLConsole": "SQL console",
+    "ViewQuotas": "View quotas",
+    "SetQuota": "Set quota"
 },
 
 "zh": {
@@ -57,7 +65,9 @@
     "DeleteImage": "Delete image",
     "LiveMigrate": "Live migrate",
     "HostConsole": "Host console",
-    "SQLConsole": "SQL console"
+    "SQLConsole": "SQL console",
+    "ViewQuotas": "View quotas",
+    "SetQuota": "Set quota"
 }
 }
 }

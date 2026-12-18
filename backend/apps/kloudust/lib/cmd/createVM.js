@@ -17,6 +17,7 @@
 const vnet = require(`${KLOUD_CONSTANTS.LIBDIR}/vnet.js`);
 const kdutils = require(`${KLOUD_CONSTANTS.LIBDIR}/utils.js`);
 const cpumodels = require(`${KLOUD_CONSTANTS.LIBDIR}/cpumodels.js`);
+const quota = require(`${KLOUD_CONSTANTS.LIBDIR}/quota.js`);
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
 const deleteVM = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/deleteVM.js`);
 const addVMVnet = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/addVMVnet.js`);
@@ -29,6 +30,12 @@ const CMD_CONSTANTS = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/cmdconstants.js`);
  * @param {array} params See documented params
  */
 module.exports.exec = async function(params) {
+    const quotaScope = quota.createScope();   // org quota reserved by the command is released whatever the outcome
+    try {return await _createVM(params, quotaScope);} finally {await quotaScope.releaseAll();}
+}
+
+/** Creates the VM, quota reserved through quotaScope is released by exec */
+async function _createVM(params, quotaScope) {
     if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {params.consoleHandlers.LOGUNAUTH(); return CMD_CONSTANTS.FALSE_RESULT();}
 
     const [vm_name_raw, vm_description, cores_s, memory_s, disk_s, vnet_name, creation_image_name, cloudinit_data, 
@@ -60,6 +67,10 @@ module.exports.exec = async function(params) {
     if (!kdResource) {
         params.consoleHandlers.LOGERROR("Bad resource name or resource not found"); return CMD_CONSTANTS.FALSE_RESULT();
     }
+
+    // reserve the org quota first, if allowed then the normal host capacity check below runs
+    const quotaReservation = await quotaScope.reserve(quota.RESOURCE_TYPES.VM, {vms: 1, cores, memory_mb: memory, disk_gb: diskgb}, "createVM");
+    if (!quotaReservation.allowed) {params.consoleHandlers.LOGERROR(quotaReservation.message); return CMD_CONSTANTS.FALSE_RESULT(quotaReservation.message);}
 
     const forceHostByAdmin = hostname && hostname.trim().length && roleman.isCloudAdminLoggedIn();
     const hostInfo = forceHostByAdmin ? await dbAbstractor.getHostEntry(hostname) : 
