@@ -395,7 +395,7 @@ exports.getAvailableHosts = async (vcpu, ram, disk, arch, factors) => {
  * @param {string} powerstate The power state for a new VM row, one of CMD_CONSTANTS.VM_POWER_STATES, default is UNKNOWN. Ignored on update.
  * @return true on success or false otherwise
  */
-exports.addOrUpdateVMToDB = async (name, description, hostname, arch, os, cpus, memory, disks, creation_cmd="undefined",
+exports.addOrUpdateVMToDB = async (name, description, hostname, arch, os, cpus, max_cpus, memory, disks, creation_cmd="undefined",
         name_raw, vmtype, ips='', project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CONSTANTS.env.org(), powerstate=CMD_CONSTANTS.VM_POWER_STATES.UNKNOWN) => {
 
     if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {_logUnauthorized(); return false;}
@@ -404,13 +404,13 @@ exports.addOrUpdateVMToDB = async (name, description, hostname, arch, os, cpus, 
     let totaldisk = 0; for (const disk of disks) totaldisk += disk.size;
 
     const id = `${org}_${project}_${name}`;
-    const query = "insert into vms (id, name, description, hostname, arch, org, projectid, os, cpus, memory, disk, disksjson, creationcmd, name_raw, vmtype, ips, powerstate, pslastchecked) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) \
+    const query = "insert into vms (id, name, description, hostname, arch, org, projectid, os, cpus, max_cpus, memory, disk, disksjson, creationcmd, name_raw, vmtype, ips, powerstate, pslastchecked) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) \
         on conflict(id) do update set name=excluded.name, description=excluded.description, hostname=excluded.hostname, \
-        arch=excluded.arch, org=excluded.org, projectid=excluded.projectid, os=excluded.os, cpus=excluded.cpus, memory=excluded.memory, \
+        arch=excluded.arch, org=excluded.org, projectid=excluded.projectid, os=excluded.os, cpus=excluded.cpus, max_cpus=excluded.max_cpus, memory=excluded.memory, \
         disk=excluded.disk, disksjson=excluded.disksjson, creationcmd=excluded.creationcmd, name_raw=excluded.name_raw, \
         vmtype=excluded.vmtype, ips=excluded.ips";
     return await _db().runCmd(query, [id, name, description, hostname, arch, org, _getProjectID(project, org), 
-        os, cpus, memory, totaldisk, JSON.stringify(disks), creation_cmd, name_raw, vmtype, ips, powerstate, Date.now()]);
+        os, cpus, max_cpus, memory, totaldisk, JSON.stringify(disks), creation_cmd, name_raw, vmtype, ips, powerstate, Date.now()]);
 }
 
 /**
@@ -544,7 +544,7 @@ exports.renameVM = async (name, newname, newname_raw, project=KLOUD_CONSTANTS.en
         newproject = roleman.getNormalizedProject(newproject||project);
 
     const vm = await exports.getVM(name, project, org); if (!vm) return false;
-    if (!await exports.addOrUpdateVMToDB(newname, vm.description, vm.hostname, vm.os, vm.cpus, vm.memory, 
+    if (!await exports.addOrUpdateVMToDB(newname, vm.description, vm.hostname, vm.os, vm.cpus, vm.max_cpus, vm.memory, 
         JSON.parse(vm.disksjson), vm.creation_cmd, newname_raw, vm.vmtype, vm.ips, newproject, org)) return false;
     return await exports.deleteVM(name, project, org); 
 }
