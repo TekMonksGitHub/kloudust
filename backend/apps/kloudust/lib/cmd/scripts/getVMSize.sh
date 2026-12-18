@@ -26,13 +26,13 @@ MEMORY=`grep -oP "<currentMemory unit='KiB'>\K[0-9]+" <<< "$XML"`
 if [ -z "$CORES" ] || [ -z "$MEMORY" ]; then echo "Error: unable to read the size of VM $NAME."; echo Failed; exit 1; fi
 
 DISKS=""
-for F in `grep -oP "source\s+file='\K/kloudust/disks/${NAME}(_[^']+)?\.qcow2" <<< "$XML"`; do
-    DISK=${F#/kloudust/disks/${NAME}_}; DISK=${DISK%.qcow2}
-    if [ "$F" == "/kloudust/disks/$NAME.qcow2" ]; then DISK=$PRIMARY_DISK; fi
+for F in `grep -oP "source\s+file='\K/kloudust/shared/disks/${NAME}(_[^']+)?\.qcow2" <<< "$XML"`; do
+    DISK=${F#/kloudust/shared/disks/${NAME}_}; DISK=${DISK%.qcow2}
+    if [ "$F" == "/kloudust/shared/disks/$NAME.qcow2" ]; then DISK=$PRIMARY_DISK; fi
     addDisk $DISK $F true
 done
 for DISK in $DB_DISKS; do
-    F=/kloudust/disks/${NAME}_$DISK.qcow2
+    F=/kloudust/shared/disks/${NAME}_$DISK.qcow2
     if [ -f $F ] && ! grep -qF "'$F'" <<< "$XML"; then addDisk $DISK $F false; fi
 done
 

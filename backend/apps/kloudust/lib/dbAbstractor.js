@@ -91,15 +91,153 @@ exports.updateHostCPUModel = async (hostname, cpumodel) => {
 }
 
 /**
- * Deletes the given host from the catalog. Only cloud admin can delete hosts.
+ * Deletes the given host from the catalog, with its shared storage entries. Only cloud admin can delete hosts.
  * @param {string} hostname The hostname
  * @return true on success or false otherwise
  */
 exports.deleteHostFromDB = async (hostname) => {
     if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {_logUnauthorized(); return false; }
 
-    const query = "delete from hosts where hostname = ? collate nocase";
-    return await _db().runCmd(query, [hostname]);
+    return await _db().runTransaction([
+        {cmd: "delete from hosts where hostname = ? collate nocase", params: [hostname]},
+        {cmd: "delete from hoststorage where hostname = ? collate nocase", params: [hostname]}
+    ]);
+}
+
+/**
+ * Adds a shared storage (NAS or SAN) to the cloud, hosts are then added to it by its ID. Only cloud admin can do this.
+ * @param {string} id The storage ID
+ * @param {string} type The storage type - nfs, cifs or iscsi
+ * @param {string} address The storage server IP or DNS
+ * @param {string} path The export path (NFS), share name (CIFS) or target IQN (iSCSI)
+ * @param {string} userid The storage login ID (CIFS, or iSCSI CHAP)
+ * @param {string} password The storage password (CIFS, or iSCSI CHAP), stored encrypted
+ * @return true on success or false otherwise
+ */
+exports.addSharedStorageToDB = async (id, type, address, path, userid, password) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {_logUnauthorized(); return false;}
+
+    const query = "insert into sharedstorage(id, type, address, path, userid, password) values (?,?,?,?,?,?)";
+    return await _db().runCmd(query, [id, type, address, path, userid||"", password ? crypt.encrypt(password) : ""]);
+}
+
+/**
+ * Returns the shared storages added to the cloud, without their login details
+ * @return [{id, type, address, path}] or false on errors
+ */
+exports.getSharedStorages = async _ => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_cloud_resource)) {_logUnauthorized(); return false; }
+
+    return await _db().getQuery("select id, type, address, path from sharedstorage order by timestamp", []);
+}
+
+/**
+ * Returns the given shared storage
+ * @param {string} id The storage ID
+ * @return {id, type, address, path, userid, password} or null if not found
+ */
+exports.getSharedStorage = async id => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_cloud_resource_for_project)) {_logUnauthorized(); return false; }
+
+    const storage = await _db().getQuery("select id, type, address, path, userid, password from sharedstorage where id = ?", [id]);
+    if (!storage || !storage.length) return null;
+
+    if (storage[0].password) storage[0].password = crypt.decrypt(storage[0].password);
+    return storage[0];
+}
+
+/**
+ * Adds or replaces the shared storage entry for the given host. Only cloud admin can do this.
+ * @param {string} hostname The hostname
+ * @param {string} storageid The ID of the shared storage it mounts, hosts with the same ID share the storage
+ * @param {number} disk Optional, the storage size in bytes, saved as the host's disk size as its VMs now use the storage
+ * @param {number} nodenum Optional, the host's OCFS2 node number (iSCSI only)
+ * @param {string} nodename Optional, the host's system name, its OCFS2 node name (iSCSI only)
+ * @return true on success or false otherwise
+ */
+exports.addHostStorageToDB = async (hostname, storageid, disk, nodenum, nodename) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {_logUnauthorized(); return false;}
+
+    return await _db().runTransaction([
+        {cmd: "replace into hoststorage(hostname, storageid, storagenodenum, storagenodename) values (?,?,?,?)",
+            params: [hostname, storageid, nodenum ?? null, nodename || null]},
+        {cmd: "update hosts set disk = ifnull(?, disk) where hostname = ? collate nocase", params: [disk || null, hostname]}
+    ]);
+}
+
+/**
+ * Returns the ID the given shared storage was added under. iSCSI storage is matched by its target IQN alone,
+ * as a target can be reached at more than one address.
+ * @param {string} type The storage type - nfs, cifs or iscsi
+ * @param {string} address The storage server IP or DNS
+ * @param {string} path The export path (NFS), share name (CIFS) or target IQN (iSCSI)
+ * @return The storage ID, or null if the storage was not added yet
+ */
+exports.getSharedStorageID = async (type, address, path) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_cloud_resource_for_project)) {_logUnauthorized(); return false; }
+
+    const storage = await _db().getQuery(`select id from sharedstorage where type = ? and path = ? and
+        (type = 'iscsi' or address = ? collate nocase)`, [type, path, address]);
+    return storage && storage.length ? storage[0].id : null;
+}
+
+/**
+ * Returns the hosts on the given iSCSI shared storage, they share its disk as one OCFS2 cluster
+ * @param {string} storageid The storage ID
+ * @return [{hostname, hostaddress, nodenum, nodename}] or false on errors
+ */
+exports.getISCSIStorageNodes = async storageid => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_cloud_resource_for_project)) {_logUnauthorized(); return false; }
+
+    return await _db().getQuery(`select h.hostname, h.hostaddress, hs.storagenodenum as nodenum, hs.storagenodename as nodename
+        from hoststorage hs join hosts h on h.hostname = hs.hostname collate nocase where hs.storageid = ?`, [storageid]);
+}
+
+/**
+ * Claims the given shared storage for a host joining its OCFS2 cluster. Only one host may join at a time, as each picks
+ * its node number from the hosts already on the storage. The same host can claim it again, e.g. to retry after a crash,
+ * and a claim older than a day is from a crashed run and is taken over. Only cloud admin can do this.
+ * @param {string} storageid The storage ID
+ * @param {string} hostname The host joining
+ * @return The host holding the claim afterwards, the given one if claimed, or false on errors
+ */
+exports.claimSharedStorageJoin = async (storageid, hostname) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {_logUnauthorized(); return false;}
+
+    const now = Date.now();   // one atomic update, so of two hosts claiming at once only one gets it
+    if (!await _db().runCmd(`update sharedstorage set joininghost = ?, joiningsince = ? where id = ? and
+            (joininghost is null or joininghost = ? collate nocase or joiningsince < ?)`, [hostname, now, storageid, hostname, now-86400000])) return false;
+    const storage = await _db().getQuery("select joininghost from sharedstorage where id = ?", [storageid]);
+    return storage && storage.length ? storage[0].joininghost : false;
+}
+
+/**
+ * Releases the claim of the given host on the given shared storage, see claimSharedStorageJoin
+ * @param {string} storageid The storage ID
+ * @param {string} hostname The host that joined
+ * @return true on success or false otherwise
+ */
+exports.releaseSharedStorageJoin = async (storageid, hostname) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_cloud_resource)) {_logUnauthorized(); return false;}
+
+    return await _db().runCmd(`update sharedstorage set joininghost = null, joiningsince = null
+        where id = ? and joininghost = ? collate nocase`, [storageid, hostname]);
+}
+
+/**
+ * Returns the shared storage (NAS or SAN) entry for the given host.
+ * @param {string} hostname The hostname
+ * @return {hostname, nodenum, nodename, id, type, address, path, userid, password} or null if the host has no shared storage
+ */
+exports.getHostStorage = async hostname => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_cloud_resource_for_project)) {_logUnauthorized(); return false; }
+
+    const storage = await _db().getQuery(`select hs.hostname, hs.storagenodenum as nodenum, hs.storagenodename as nodename, t.id, t.type,
+        t.address, t.path, t.userid, t.password from hoststorage hs join sharedstorage t on t.id = hs.storageid where hs.hostname = ? collate nocase`, hostname);
+    if (!storage || !storage.length) return null;
+
+    if (storage[0].password) storage[0].password = crypt.decrypt(storage[0].password);
+    return storage[0];
 }
 
 /**
@@ -340,6 +478,9 @@ exports.getAvailableHosts = async (vcpu, ram, disk, arch, factors) => {
     const org = roleman.getCurrentOrg(); 
     const isOrgUsingReservedHosts = await _db().getQuery('select count(*) as count from hosts where org = ? collate nocase', [org]);
     const orgMatch = isOrgUsingReservedHosts[0].count ? org : '*';
+    // hosts on the same shared storage share its space, so count the disks of the VMs on all of them
+    const usedDiskSQL = `CASE WHEN hs.storageid IS NULL THEN IFNULL(SUM(v.disk), 0) ELSE (SELECT IFNULL(SUM(sv.disk), 0)
+        FROM vms sv JOIN hoststorage shs ON shs.hostname = sv.hostname COLLATE NOCASE WHERE shs.storageid = hs.storageid) END`;
 
     const query = `
         WITH host_usage AS (
@@ -350,8 +491,9 @@ exports.getAvailableHosts = async (vcpu, ram, disk, arch, factors) => {
                 h.disk                                      AS total_disk,
                 IFNULL(SUM(v.cpus), 0)                      AS used_cpu,
                 IFNULL(SUM(v.memory), 0)                    AS used_ram,
-                IFNULL(SUM(v.disk), 0)                      AS used_disk
+                ${usedDiskSQL}                      AS used_disk
             FROM hosts h
+            LEFT JOIN hoststorage hs ON hs.hostname = h.hostname COLLATE NOCASE    -- a host has one shared storage at most
             LEFT JOIN vms v ON v.hostname = h.hostname
             WHERE h.processorarchitecture = ?
             AND h.org = ? COLLATE NOCASE
@@ -2101,7 +2243,7 @@ async function _initMonkshuGlobalAndGetDBModuleAsync() {
     const dbDriverMonkshu = await monkshuDBWrapped.getDBDriver("sqlite", KLOUDUST_MAIN_DBFILE, dbschema);
     const monkshuDBDriverWrapped = kdutils.wrapObjectInNewContext(dbDriverMonkshu, {CONSTANTS, LOG});
     const db = monkshuDBDriverWrapped; await db.init(); 
-    await _addHostCPUModelColumnIfMissing(db); await _addQuotaTablesIfMissing(db); return db;
+    await _addHostCPUModelColumnIfMissing(db); await _addQuotaTablesIfMissing(db); await _addSharedStorageTablesIfMissing(db); return db;
 }
 
 /** Existing databases predate the quota tables, create them once if missing. Keep in sync with kd_dbschema.jsonx */
@@ -2112,6 +2254,14 @@ async function _addQuotaTablesIfMissing(db) {
     await db.runCmd("CREATE TABLE IF NOT EXISTS quota_reservations(id varchar not null primary key, org varchar not null, \
         resource_type varchar not null, amounts_json varchar not null, command varchar, expires integer not null, \
         timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))", []);
+}
+
+/** Existing databases predate shared storage and the schema only runs on new ones, add its tables once if missing */
+async function _addSharedStorageTablesIfMissing(db) {
+    for (const table of ["sharedstorage", "hoststorage"]) {
+        const tableSQL = dbschema.find(sql => sql.trim().startsWith(`CREATE TABLE ${table}(`));
+        await db.runCmd(tableSQL.replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS"), []);
+    }
 }
 
 /** Existing databases predate the hosts.cpumodel column, add it once if missing */

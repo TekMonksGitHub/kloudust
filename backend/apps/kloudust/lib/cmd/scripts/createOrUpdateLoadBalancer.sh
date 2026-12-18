@@ -18,7 +18,7 @@ BACKENDS={6}
 VNET_GATEWAYS={7}
 
 SCRIPT_PATH=$(readlink -f "$0")
-LB_BOOT_SCRIPT="/kloudust/system/hostinit/30loadbalancer_${LB_NAME}.sh"
+LB_BOOT_SCRIPT="/kloudust/local/system/hostinit/30loadbalancer_${LB_NAME}.sh"
 
 function exitFailed() {
     echo "Failed"

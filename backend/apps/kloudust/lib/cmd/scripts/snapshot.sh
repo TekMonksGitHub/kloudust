@@ -8,13 +8,13 @@ VM_NAME={1}
 SNAPSHOT_NAME={2}
 
 function exitFailed() {
-    sudo rm -rf /kloudust/snapshots/$VM_NAME.$SNAPSHOT_NAME.timestamp
-    sudo rm -rf /kloudust/snapshots/$VM_NAME.$SNAPSHOT_NAME.*.qcow2
+    sudo rm -rf /kloudust/shared/snapshots/$VM_NAME.$SNAPSHOT_NAME.timestamp
+    sudo rm -rf /kloudust/shared/snapshots/$VM_NAME.$SNAPSHOT_NAME.*.qcow2
     echo Failed
     exit 1
 }
 
-if sudo ls /kloudust/snapshots/$VM_NAME.$SNAPSHOT_NAME.disk.qcow2; then 
+if sudo ls /kloudust/shared/snapshots/$VM_NAME.$SNAPSHOT_NAME.disk.qcow2; then 
     echo Error: Snapshot $SNAPSHOT_NAME for VM $VM_NAME already exists.
     echo Failed; exit 1
 fi
@@ -37,14 +37,14 @@ if [ "$STATE" != "shut off" ]; then
 fi
 
 printf "\n\nAdding additional snapshot metadata\n"
-sudo echo $TIMESTAMP > /kloudust/snapshots/$VM_NAME.$SNAPSHOT_NAME.timestamp
-sudo echo UTC Date: $UTC_DATE >> /kloudust/snapshots/$VM_NAME.$SNAPSHOT_NAME.timestamp
+sudo echo $TIMESTAMP > /kloudust/shared/snapshots/$VM_NAME.$SNAPSHOT_NAME.timestamp
+sudo echo UTC Date: $UTC_DATE >> /kloudust/shared/snapshots/$VM_NAME.$SNAPSHOT_NAME.timestamp
 
 printf "\n\nCopying disks to the snapshot\n"
 FAILED=0
 while read T F; do
-    S=/kloudust/snapshots/$VM_NAME.$SNAPSHOT_NAME.`basename ${F%.*}`.qcow2
-    if [[ $F == /kloudust/disks/$VM_NAME.* ]]; then S=/kloudust/snapshots/$VM_NAME.$SNAPSHOT_NAME.disk.qcow2; fi
+    S=/kloudust/shared/snapshots/$VM_NAME.$SNAPSHOT_NAME.`basename ${F%.*}`.qcow2
+    if [[ $F == /kloudust/shared/disks/$VM_NAME.* ]]; then S=/kloudust/shared/snapshots/$VM_NAME.$SNAPSHOT_NAME.disk.qcow2; fi
     echo Copying $F to $S
     if [ $FAILED == 0 ] && ! qemu-img convert -U -O qcow2 $F $S; then FAILED=1; sudo rm -f $S; fi
     if [ "$STATE" != "shut off" ]; then

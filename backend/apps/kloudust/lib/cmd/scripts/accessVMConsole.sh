@@ -14,8 +14,8 @@ JSONOUT_SPLITTER="{4}"
 PASSWORD_EXPIRY="{5}"
 RULE_COMMENT="kdconsole_$VM_NAME"
 UNIT="kdconsole-$(systemd-escape "$VM_NAME")"
-CERT=/kloudust/etc/kdconsole.crt
-KEY=/kloudust/etc/kdconsole.key
+CERT=/kloudust/local/etc/kdconsole.crt
+KEY=/kloudust/local/etc/kdconsole.key
 DETACH_LISTENER='{"execute":"display-update","arguments":{"type":"vnc","addresses":[]}}'
 
 function exitFailed() {

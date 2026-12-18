@@ -11,7 +11,7 @@ function exitFailed() {
 }
 
 printf "\nInformation on $VM_NAME\n"
-if ! cat /kloudust/metadata/$VM_NAME.metadata | grep -v INSTALL | grep -v CLOUDINIT_USERDATA; then exitFailed; fi
+if ! cat /kloudust/shared/metadata/$VM_NAME.metadata | grep -v INSTALL | grep -v CLOUDINIT_USERDATA; then exitFailed; fi
 if ! virsh dominfo $VM_NAME; then exitFailed; fi
 if ! virsh domblklist $VM_NAME; then exitFailed; fi
 if ! virsh domiflist $VM_NAME; then exitFailed; fi

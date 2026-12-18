@@ -28,7 +28,7 @@ function exitFailed() {
 }
 
 # Get VM's MAC address 
-MAC_ADDRESS=`xmllint --xpath "string(//interface[@type='bridge'][source/@bridge='$BR_NAME']/mac/@address)" /kloudust/metadata/${VM_NAME}.xml`
+MAC_ADDRESS=`xmllint --xpath "string(//interface[@type='bridge'][source/@bridge='$BR_NAME']/mac/@address)" /kloudust/shared/metadata/${VM_NAME}.xml`
 if [ -z "$MAC_ADDRESS" ]; then
     echoerr "Could not locate MAC for the VM $VM_NAME attached to VNet $VNET_ID or already detached, skipping."
     exitFailed
@@ -130,9 +130,9 @@ if [ "$RULES_FAILED" = "1" ]; then
 fi
 
 # Persist only if not already running from the firewall directory
-if [ "$0" != "/kloudust/system/firewall/fw_${VM_NAME}_${VNET_NAME}.sh" ]; then
-    if ! cp "$0" "/kloudust/system/firewall/fw_${VM_NAME}_${VNET_NAME}.sh"; then exitFailed; fi
-    if ! sudo chmod 755 "/kloudust/system/firewall/fw_${VM_NAME}_${VNET_NAME}.sh"; then exitFailed; fi
+if [ "$0" != "/kloudust/local/system/firewall/fw_${VM_NAME}_${VNET_NAME}.sh" ]; then
+    if ! cp "$0" "/kloudust/local/system/firewall/fw_${VM_NAME}_${VNET_NAME}.sh"; then exitFailed; fi
+    if ! sudo chmod 755 "/kloudust/local/system/firewall/fw_${VM_NAME}_${VNET_NAME}.sh"; then exitFailed; fi
 fi
 
 echo "Firewall rules applied for $VM_NAME, ruleset $RULESET_NAME and Vnet $VNET_ID"

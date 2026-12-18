@@ -6,7 +6,7 @@
 
 NAME="{1}"
 DETACHED="{2}"
-META=/kloudust/metadata/$NAME
+META=/kloudust/shared/metadata/$NAME
 
 function diskSizeGB() {
     local BYTES=`qemu-img info -U $1 2>/dev/null | grep -oP '^virtual size:.*\(\K[0-9]+'`
@@ -19,17 +19,17 @@ echo "$XML" > $META.xml
 
 if [ -f $META.metadata ]; then
     DATA_DISKS=""
-    for F in `grep -oP "source\s+file='\K/kloudust/disks/${NAME}_[^']+\.qcow2" <<< "$XML"`; do
-        DISK=${F#/kloudust/disks/${NAME}_}; DISK=${DISK%.qcow2}
+    for F in `grep -oP "source\s+file='\K/kloudust/shared/disks/${NAME}_[^']+\.qcow2" <<< "$XML"`; do
+        DISK=${F#/kloudust/shared/disks/${NAME}_}; DISK=${DISK%.qcow2}
         DATA_DISKS="$DATA_DISKS $DISK:`diskSizeGB $F`:attached"
     done
     for DISK in $DETACHED; do
-        F=/kloudust/disks/${NAME}_$DISK.qcow2
+        F=/kloudust/shared/disks/${NAME}_$DISK.qcow2
         if [ -f $F ] && ! grep -qF "'$F'" <<< "$XML"; then DATA_DISKS="$DATA_DISKS $DISK:`diskSizeGB $F`:detached"; fi
     done
     sed -i -e "s/^VCPUS=.*/VCPUS=`virsh vcpucount $NAME --active --config`/" \
         -e "s/^\(MEMORY\|RAM\)=.*/\1=$((`grep -oP "<currentMemory unit='KiB'>\K[0-9]+" <<< "$XML"`/1024))/" \
-        -e "s/^DISK_SIZE=.*/DISK_SIZE=`diskSizeGB /kloudust/disks/$NAME.qcow2`/" \
+        -e "s/^DISK_SIZE=.*/DISK_SIZE=`diskSizeGB /kloudust/shared/disks/$NAME.qcow2`/" \
         -e '/^DATA_DISKS=/d' $META.metadata
     echo "DATA_DISKS=\"${DATA_DISKS# }\"" >> $META.metadata
 fi
