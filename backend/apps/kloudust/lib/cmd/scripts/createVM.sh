@@ -58,6 +58,17 @@ function exitFailed() {
     exit 1
 }
 
+# only used once virt-install has created the VM in this run, so a VM that existed before is never removed
+function exitFailedRemoveVM() {
+    virsh destroy $NAME
+    if virsh undefine $NAME --nvram; then
+        rm -f /kloudust/disks/$NAME.qcow2
+    else
+        echo Error: Unable to remove VM $NAME, it must be deleted manually. >&2
+    fi
+    exitFailed
+}
+
 function waitProcessKilled() {
     PID=$1
     TIME_TO_WAIT=$2
@@ -193,7 +204,7 @@ if ! virt-install --name $NAME --metadata name=$NAME --metadata title="$DESCRIPT
     $BOOTCMD $CLOUD_INIT; then exitFailed; fi
 
 printf "\n\nEnabling autostart\n"
-if ! virsh autostart $NAME; then exitFailed; fi
+if ! virsh autostart $NAME; then exitFailedRemoveVM; fi
 
 printf "\n\nGenerating metadata\n"
 cat <<EOF > /kloudust/metadata/$NAME.metadata
@@ -229,7 +240,7 @@ CLOUDINIT_USERDATA="$CLOUDINIT_USERDATA"
 ORG="$ORG"
 PROJECT="$PROJECT"
 EOF
-if ! virsh dumpxml --inactive --security-info $NAME > /kloudust/metadata/$NAME.xml; then exitFailed; fi
+if ! virsh dumpxml --inactive --security-info $NAME > /kloudust/metadata/$NAME.xml; then exitFailedRemoveVM; fi
 
 # this seems to stop cloudinit - we can't really do this - reason was that first
 # reboot doesn't auto restart VM - the solution is to add a wait in reboot command

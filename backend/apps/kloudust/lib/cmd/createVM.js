@@ -125,7 +125,8 @@ async function _createVM(params, quotaScope) {
             return results; // adding to host, database and virtual network all worked
         }
         else {  // adding to DB failed, cleanup and return false
-            await deleteVM.deleteVMFromHost(vm_name, hostInfo, params.consoleHandlers);
+            if (!(await deleteVM.deleteVMFromHost(vm_name, hostInfo, params.consoleHandlers)).result)
+                params.consoleHandlers.LOGERROR(`Unable to remove VM ${vm_name_raw} from host ${hostInfo.hostname}, it must be deleted manually.`);
             params.consoleHandlers.LOGERROR("DB failed"); return {...results, result: false};
         }
     } else return results;  // creating the VM on the host itself failed
