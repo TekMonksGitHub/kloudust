@@ -19,7 +19,7 @@ const VM_CHANGES = `(SELECT id, timestamp, message AS details,
     additional_info->>'$.userid' AS userid,
     additional_info->>'$.command' AS command,
     additional_info->>'$.resource' AS resource,
-    additional_info->>'$.stateafter.vm' AS vms
+    additional_info->>'$.stateafter.vminfo' AS vms
     FROM logs WHERE level = 'info' AND vms IS NOT NULL)`;
 let auditLogger, baselineMonth;
 
@@ -41,7 +41,7 @@ exports.record = async (command, params, result) => {
     if (READ_ONLY_COMMANDS.test(command)) return;
     try {
         const env = KLOUD_CONSTANTS.env, rules = auditconf.commands[command] || {};
-        if (rules.vm) await saveBaseline();
+        if (rules.state == "vminfo") await saveBaseline();
         const maskedParams = params.map((value, i) => rules.secret?.includes(i) ? "*****" : value);
         const record = {
             org: env.org(), project: CMD_CONSTANTS.PROJECT_EXCLUDED_COMMANDS.includes(command) ? null : env.prj(),
@@ -49,9 +49,9 @@ exports.record = async (command, params, result) => {
             command, resource: params[rules.resource || 0], params: maskedParams,
             status: result?.result ? "completed" : "failed",
             error: result?.result ? null : (result?.err || null),
-            stateafter: rules.vm ? await getVMState(command, params) : null
+            stateafter: rules.state == "vminfo" ? await getVMState(command, params) : rules.state ? await dbAbstractor.getAuditState(rules.state, createVM.resolveVMName(params[0])) : null
         };
-        const details = rules.details ? mustache.render(rules.details, {params: maskedParams, result, vms: Object.values(record.stateafter?.vm || {}).filter(vm => vm)}) : "";
+        const details = rules.details ? mustache.render(rules.details, {params: maskedParams, result, state: record.stateafter, vms: Object.values(record.stateafter?.vminfo || {}).filter(vm => vm)}) : "";
         auditLogger[result?.result ? "info" : "error"](details, undefined, record);
         if (rules.notify && result?.result) BLACKBOARD.publish(KLOUD_CONSTANTS.NOTIFY_EVENT_KEY,
             {notify: rules.notify, message: details, record}, {[BLACKBOARD.LOCAL_ONLY]: true});
@@ -98,7 +98,7 @@ async function saveBaseline() {
     if (!baseline) return;
     if (baseline.timestamp < month) {
         const vms = await dbAbstractor.listAllVMs(); if (!vms) return;
-        auditLogger.info("", undefined, {command: "baseline", stateafter: {vm: Object.fromEntries(vms.map(vm => [vm.id, getSize(vm, vm.project)]))}});
+        auditLogger.info("", undefined, {command: "baseline", stateafter: {vminfo: Object.fromEntries(vms.map(vm => [vm.id, getSize(vm, vm.project)]))}});
     }
     baselineMonth = month;
 }
@@ -113,10 +113,10 @@ async function getVMState(command, params) {
         const name = createVM.resolveVMName(vmName, project), vm = await dbAbstractor.getVM(name, project);
         vms[vm?.id || `${KLOUD_CONSTANTS.env.org()}_${project}_${name}`] = vm ? getSize(vm, project) : null;
     }
-    return {vm: vms};
+    return {vminfo: vms};
 }
 
-const getSize = (vm, project) => ({org: vm.org, name: vm.name_raw, project, cpus: vm.cpus, memory: vm.memory, disk: vm.disk, ips: vm.ips, hostname: vm.hostname});
+const getSize = (vm, project) => ({...vm, name: vm.name_raw, project, creationcmd: undefined, disks: undefined});    // creationcmd can have passwords
 
 const query = (sql, params) => new Promise(resolve => auditLogger.getLogContents((err, rows) => {
     if (err) KLOUD_CONSTANTS.LOGERROR(`Unable to read the audit log: ${err}`);

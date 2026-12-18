@@ -714,6 +714,9 @@ exports.listVMsForCloudAdmin = async (types, hostname) => {
  * @return The list of VMs, or false on error
  */
 exports.listAllVMs = _ => _db().getQuery("select vms.*, projects.name as project from vms left join projects on projects.id = vms.projectid collate nocase");
+/** Latest row the current project has for the resource in the given table. No access check, only for the audit log. */
+exports.getAuditState = async (table, name) => (await _db().getQuery(`select * from ${table} where instr(lower(id), ?) = 1 order by timestamp desc, rowid desc limit 1`,
+    [`${KLOUD_CONSTANTS.env.org()}_${KLOUD_CONSTANTS.env.prj()}_${name}`.toLowerCase()]))?.[0];
 
 /**
  * Adds the project to the DB if it doesn't exist for this org. Only admins
