@@ -66,7 +66,7 @@
     // VMs container table
     "CREATE TABLE vms(id varchar not null primary key, name varchar not null, \
         description varchar, hostname varchar not null, arch varchar not null default 'amd64', \
-        org varchar not null, projectid varchar not null, os varchar not null, cpus integer not null, \
+        org varchar not null, projectid varchar not null, os varchar not null, cpus integer not null, max_cpus integer not null, \
         memory integer not null, disk integer not null default 0, disksjson varchar not null, creationcmd varchar not null, \
         name_raw varchar not null, vmtype varchar default 'vm', ips varchar not null default '', \
         powerstate varchar not null, \
