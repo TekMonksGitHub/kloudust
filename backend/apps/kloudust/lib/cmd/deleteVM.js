@@ -49,7 +49,12 @@ module.exports.exec = async function(params) {
     } else return results;
 }
 
-exports.deleteVMFromHost = async function(vm_name, hostInfo, console) {
+/**
+ * Deletes the VM from the given host
+ * @param {boolean} migrated Optional, true if the VM was live migrated off this host, then only this host's
+ *                           leftovers are removed and disks on the shared storage are kept
+ */
+exports.deleteVMFromHost = async function(vm_name, hostInfo, console, migrated) {
     const xforgeArgs = {
         colors: KLOUD_CONSTANTS.COLORED_OUT, 
         file: `${KLOUD_CONSTANTS.THIRD_PARTY_DIR}/xforge/samples/remoteCmd.xf.js`,
@@ -57,7 +62,7 @@ exports.deleteVMFromHost = async function(vm_name, hostInfo, console) {
         other: [
             hostInfo.hostaddress, hostInfo.rootid, hostInfo.rootpw, hostInfo.hostkey, hostInfo.port,
             `${KLOUD_CONSTANTS.LIBDIR}/cmd/scripts/deleteVM.sh`,
-            vm_name
+            vm_name, migrated ? "true" : "false"
         ]
     }
 

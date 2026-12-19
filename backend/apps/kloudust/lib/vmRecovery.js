@@ -7,7 +7,7 @@
 const {xforge} = require(`${KLOUD_CONSTANTS.THIRD_PARTY_DIR}/xforge/xforge`);
 
 /**
- * Saves the VM's current config (XML, cores, memory, disks) to /kloudust/metadata on its host.
+ * Saves the VM's current config (XML, cores, memory, disks) to /kloudust/shared/metadata on its host.
  * @param {object} vm The VM from the DB, with its disks already updated
  * @param {object} hostInfo The host the VM is on
  * @param {object} consoleHandlers The console handlers

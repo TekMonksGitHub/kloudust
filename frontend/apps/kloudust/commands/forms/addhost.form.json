@@ -3,7 +3,8 @@
 "command": "addHost",
 "type": "kloudust_cmdline",
 "kloudust_cmdline_params": ["hostname", "hostip", "ostype", "adminid", "adminpass", "hostsshkey", "sshport", "cores", 
-    "memory", "disk", "netspeed", "processor", "processorarch", "sockets", "nochangepassword", "encrypt_inter_host_traffic"],
+    "memory", "disk", "netspeed", "processor", "processorarch", "sockets", "nochangepassword", "encrypt_inter_host_traffic",
+    "storageid"],
 
 "title": "{{{i18n.RegisterHost}}}",
 
@@ -25,6 +26,7 @@
         "HostSockets": "Number of sockets",
         "EncryptInterHostTraffic": "Encrypt inter-host VxLAN traffic?",
         "SSHPort": "SSH port",
+        "StorageID": "Shared storage (NAS or SAN) for VM disks and images",
         "HostAddButtonLabel": "Add Host",
         "Advanced": "Optional",
         "Required": "Required",
@@ -47,6 +49,7 @@
         "HostSockets": "Number of sockets",
         "EncryptInterHostTraffic": "Encrypt inter-host VxLAN traffic?",
         "SSHPort": "SSH port",
+        "StorageID": "Shared storage (NAS or SAN) for VM disks and images",
         "HostAddButtonLabel": "Add Host",
         "Advanced": "Optional",
         "Required": "Required",
@@ -69,6 +72,7 @@
         "HostSockets": "Number of sockets",
         "EncryptInterHostTraffic": "Encrypt inter-host VxLAN traffic?",
         "SSHPort": "SSH port",
+        "StorageID": "Shared storage (NAS or SAN) for VM disks and images",
         "HostAddButtonLabel": "Add Host",
         "Advanced": "Optional",
         "Required": "Required",
@@ -91,6 +95,7 @@
         "HostSockets": "Number of sockets",
         "EncryptInterHostTraffic": "Encrypt inter-host VxLAN traffic?",
         "SSHPort": "SSH port",
+        "StorageID": "Shared storage (NAS or SAN) for VM disks and images",
         "HostAddButtonLabel": "Add Host",
         "Advanced": "Optional",
         "Required": "Required",
@@ -130,7 +135,17 @@
     {"id": "nochangepassword", "multioption": true, "type": "select", "label": "{{{i18n.HostChangeAdminPassword}}}", 
         "options":[{"value":"change", "label":"Yes"}, {"value":"nochange", "label":"No"}]},
     {"id": "encrypt_inter_host_traffic", "multioption": true, "type": "select", "label": "{{{i18n.EncryptInterHostTraffic}}}",
-        "options":[{"value":"false", "label":"No"}, {"value":"true", "label":"Yes"}]}
+        "options":[{"value":"false", "label":"No"}, {"value":"true", "label":"Yes"}]},
+    {"id": "storageid", "multioption": true, "type": "select", "label": "{{{i18n.StorageID}}}", "options":[{"value":"none", "label":"None"}]}
+    ],
+
+    "load_javascript": [
+        "const { cmdmanager } = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
+        "const form = arguments[0]||{}, storageSelect = form.optional_fields.find(field => field.id == 'storageid');",
+        "const storageResult = await cmdmanager.kdcmd('listSharedStorages', [], {}, undefined, true);",
+        "if (storageResult.result) for (const storage of storageResult.storages)",
+        "    storageSelect.options.push({value: storage.id, label: `${storage.id} - ${storage.type} ${storage.address} ${storage.path}`});",
+        "return form;"
     ],
 
     "submitlabel": "{{{i18n.HostAddButtonLabel}}}"

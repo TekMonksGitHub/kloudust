@@ -36,8 +36,8 @@ done < <(sudo nft -j list ruleset | jq -r --arg comment "$RULESET_NAME-$VM_NAME-
 ')
 
 # Remove only the persisted replay script for this specific VM/VNet/ruleset.
-if [ -f "/kloudust/system/firewall/fw_${VM_NAME}_${VNET_NAME}.sh" ]; then
-    if ! rm -f "/kloudust/system/firewall/fw_${VM_NAME}_${VNET_NAME}.sh"; then exitFailed; fi
+if [ -f "/kloudust/local/system/firewall/fw_${VM_NAME}_${VNET_NAME}.sh" ]; then
+    if ! rm -f "/kloudust/local/system/firewall/fw_${VM_NAME}_${VNET_NAME}.sh"; then exitFailed; fi
 fi
 
 # No persist step needed - VM firewalls are added if VM is up using Hooks

@@ -18,7 +18,7 @@ function exitFailed() {
 # Makes sure the VM's CPU model can run on this host, switches it to the host's CPU
 # model family if not (eg the VM was cold migrated here from a newer host).
 function ensureVMCPURunsOnHost() {
-    local XML="/kloudust/temp/cpucheck_$VM_NAME.xml"
+    local XML="/kloudust/local/temp/cpucheck_$VM_NAME.xml"
     if ! virsh dumpxml --inactive "$VM_NAME" > "$XML"; then return 1; fi
 
     local CPU_MODE=`grep -o "<cpu [^>]*mode='[^']*'" "$XML" | sed -E "s/.*mode='([^']*)'.*/\1/"`
@@ -45,7 +45,7 @@ function ensureVMCPURunsOnHost() {
 
     if ! virsh define "$XML"; then return 1; fi
     rm -f "$XML"
-    virsh dumpxml "$VM_NAME" > "/kloudust/metadata/$VM_NAME.xml"
+    virsh dumpxml "$VM_NAME" > "/kloudust/shared/metadata/$VM_NAME.xml"
     return 0
 }
 

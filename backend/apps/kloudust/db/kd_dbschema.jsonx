@@ -39,6 +39,24 @@
         timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)), \
         org varchar default '*', projectid varchar default '*')",
 
+    // shared storage (NAS or SAN) added to the cloud, its ID is also written on the storage itself, see setupSharedStorage.sh
+    // joininghost is the host joining its OCFS2 cluster right now (iSCSI only), since joiningsince, see addHostStorage.js
+    "CREATE TABLE sharedstorage(id varchar not null primary key, type varchar not null, \
+        address varchar not null, path varchar not null, userid varchar, password varchar, \
+        joininghost varchar, joiningsince integer, \
+        timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))",
+
+    // the shared storage each host mounts, hosts with the same storageid share it. storagenodenum and storagenodename
+    // are the host's OCFS2 node number and system name (iSCSI only). A host has one shared storage for now, mounted
+    // at /kloudust/shared. SQLite here doesn't enforce the foreign keys: deleteHostFromDB removes a host's rows itself,
+    // and re-adding a host (replace into hosts) keeps them, which enforced cascades would break.
+    "CREATE TABLE hoststorage(hostname varchar not null, storageid varchar not null, \
+        storagenodenum integer, storagenodename varchar, \
+        timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)), \
+        primary key (hostname, storageid), \
+        foreign key (hostname) references hosts(hostname) on delete cascade, \
+        foreign key (storageid) references sharedstorage(id) on delete cascade)",
+
     // host resources container table
     "CREATE TABLE hostresources(name varchar not null primary key, uri varchar not null, \
         processorarchitecture varchar not null, description varchar, extrainfo varchar, \

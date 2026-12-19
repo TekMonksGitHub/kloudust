@@ -26,7 +26,7 @@ exports.CONF = require(`${CONSTANTS.LIBDIR}/utils.js`).loadAndResolveConf(`${exp
 exports.CMDDIR = path.resolve(`${exports.ROOTDIR}/lib/cmd`);
 exports.THIRD_PARTY_DIR = path.resolve(`${exports.ROOTDIR}/3p`);
 exports.FRONTENDROOTDIR = path.resolve(`${exports.ROOTDIR}/../../../frontend/apps/kloudust`);
-exports.KDHOST_SYSTEMDIR = "/kloudust/system";
+exports.KDHOST_SYSTEMDIR = "/kloudust/local/system";
 exports.MONKSHU_BACKEND_LIBDIR = CONSTANTS.LIBDIR||`${exports.THIRD_PARTY_DIR}/monkshu/backend/server/lib`;
 
 exports.ROLES = Object.freeze({CLOUD_ADMIN: "cloudadmin", ORG_ADMIN: "orgadmin", USER: "user"});
