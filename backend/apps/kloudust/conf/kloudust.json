@@ -7,7 +7,7 @@
 	],
 	"HOST_TYPES": ["rhel9", "rhel9_compatible", "ubuntu22"],
     "OS_MAPPINGS": [],
-    "INIT_MODULES": ["lib/dbAbstractor.js", "lib/jobs.js"],
+    "INIT_MODULES": ["lib/dbAbstractor.js", "lib/jobs.js", "lib/auditlog.js"],
     "HOSTCHOOSER_ALGO": "LEAST_CPU",
     "DEFAULT_VM_SHUTDOWN_WAIT": 90,
     "MAX_GUEST_AGENT_CHECK_WAIT" : 120,
