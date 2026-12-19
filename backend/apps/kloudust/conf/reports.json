@@ -1,0 +1,110 @@
+[
+{
+    "name": "vm_changes",
+    "whocanrun": ["cloudadmin", "orgadmin"],
+    "sql": {
+        "rows": [
+            "SELECT timestamp, additional_info->>'$.org' AS org, additional_info->>'$.project' AS project, additional_info->>'$.resource' AS resource,",
+            "    additional_info->>'$.command' AS command, message AS details, additional_info->>'$.userid' AS userid",
+            "FROM logs WHERE level = 'info' AND additional_info->>'$.stateafter.vminfo' IS NOT NULL AND command != 'baseline'",
+            "    AND timestamp BETWEEN :from AND :to AND :org IN ('', org) AND :project IN ('', project) AND :operation IN ('', command)",
+            "ORDER BY timestamp DESC, id DESC LIMIT :limit OFFSET :offset"
+        ],
+        "totals": [
+            "SELECT additional_info->>'$.org' AS org, additional_info->>'$.project' AS project, additional_info->>'$.command' AS command, count(*) AS count",
+            "FROM logs WHERE level = 'info' AND additional_info->>'$.stateafter.vminfo' IS NOT NULL AND command != 'baseline'",
+            "    AND timestamp BETWEEN :from AND :to AND :org IN ('', org) AND :project IN ('', project)",
+            "GROUP BY 1, 2, 3"
+        ]
+    }
+},
+{
+    "name": "vm_resources",
+    "whocanrun": ["cloudadmin", "orgadmin"],
+    "sql": {
+        "rows": [
+            "WITH changes AS (",
+            "    SELECT id, timestamp, additional_info->>'$.command' AS command, additional_info->'$.stateafter.vminfo' AS vms",
+            "    FROM logs WHERE level = 'info' AND vms IS NOT NULL AND timestamp <= :to",
+            "), sizes AS (",
+            "    SELECT changes.id, timestamp, command, key AS vmid, value AS vm, row_number() OVER (PARTITION BY key ORDER BY timestamp, changes.id) AS nth",
+            "    FROM changes, json_each(vms)",
+            "    WHERE timestamp >= (SELECT ifnull(max(timestamp), 0) FROM changes WHERE command = 'baseline' AND timestamp <= :from)",
+            "), spans AS (",
+            "    SELECT *, max(timestamp, :from) AS starts, lead(timestamp, 1, :to) OVER (PARTITION BY vmid ORDER BY timestamp, id) AS ends",
+            "    FROM sizes WHERE command != 'baseline' OR nth = 1",
+            "), hours AS (",
+            "    SELECT vmid, command, timestamp, starts, ends, vm->>'$.org' AS org, ifnull(vm->>'$.project', '') AS project, vm->>'$.name' AS name,",
+            "        vm->>'$.cpus' AS cpus, round((vm->>'$.memory')/1073741824.0, 2) AS memory, round((vm->>'$.disk')/1073741824.0, 2) AS disk,",
+            "        CASE WHEN trim(ifnull(vm->>'$.ips', '')) = '' THEN 0 ELSE length(vm->>'$.ips') - length(replace(vm->>'$.ips', ',', '')) + 1 END AS ips,",
+            "        round((ends-starts)/3600000.0, 2) AS hours",
+            "    FROM spans WHERE vm IS NOT NULL AND ends > starts",
+            "), vm_periods AS (",
+            "    SELECT vmid, org, project, name AS vm, starts AS \"from\", ends AS \"to\", hours, cpus, memory, disk, ips, round(cpus*hours, 2) AS vcpuhours,",
+            "        round(memory*hours, 2) AS memoryhours, round(disk*hours, 2) AS diskhours, round(ips*hours, 2) AS iphours, command AS startedby,",
+            "        command = 'resizeVM' AND timestamp >= :from AS resized, row_number() OVER (PARTITION BY vmid ORDER BY starts DESC) AS latest",
+            "    FROM hours WHERE :org IN ('', org) AND :project IN ('', project)",
+            ")",
+            "SELECT vmid, org, project, vm, max(iif(latest = 1, cpus, NULL)) AS cpus, max(iif(latest = 1, memory, NULL)) AS memory, max(iif(latest = 1, disk, NULL)) AS disk,",
+            "    min(\"from\") AS activefrom, max(\"to\") AS activeto, round(sum(vcpuhours), 2) AS vcpuhours, round(sum(memoryhours), 2) AS memoryhours,",
+            "    round(sum(diskhours), 2) AS diskhours, round(sum(iphours), 2) AS iphours, sum(resized) AS resizes",
+            "FROM vm_periods GROUP BY vmid ORDER BY org, project, vm, vmid LIMIT :limit OFFSET :offset"
+        ],
+        "totals": [
+            "WITH changes AS (",
+            "    SELECT id, timestamp, additional_info->>'$.command' AS command, additional_info->'$.stateafter.vminfo' AS vms",
+            "    FROM logs WHERE level = 'info' AND vms IS NOT NULL AND timestamp <= :to",
+            "), sizes AS (",
+            "    SELECT changes.id, timestamp, command, key AS vmid, value AS vm, row_number() OVER (PARTITION BY key ORDER BY timestamp, changes.id) AS nth",
+            "    FROM changes, json_each(vms)",
+            "    WHERE timestamp >= (SELECT ifnull(max(timestamp), 0) FROM changes WHERE command = 'baseline' AND timestamp <= :from)",
+            "), spans AS (",
+            "    SELECT *, max(timestamp, :from) AS starts, lead(timestamp, 1, :to) OVER (PARTITION BY vmid ORDER BY timestamp, id) AS ends",
+            "    FROM sizes WHERE command != 'baseline' OR nth = 1",
+            "), hours AS (",
+            "    SELECT vmid, command, timestamp, starts, ends, vm->>'$.org' AS org, ifnull(vm->>'$.project', '') AS project, vm->>'$.name' AS name,",
+            "        vm->>'$.cpus' AS cpus, round((vm->>'$.memory')/1073741824.0, 2) AS memory, round((vm->>'$.disk')/1073741824.0, 2) AS disk,",
+            "        CASE WHEN trim(ifnull(vm->>'$.ips', '')) = '' THEN 0 ELSE length(vm->>'$.ips') - length(replace(vm->>'$.ips', ',', '')) + 1 END AS ips,",
+            "        round((ends-starts)/3600000.0, 2) AS hours",
+            "    FROM spans WHERE vm IS NOT NULL AND ends > starts",
+            "), vm_periods AS (",
+            "    SELECT vmid, org, project, round(cpus*hours, 2) AS vcpuhours, round(memory*hours, 2) AS memoryhours, round(disk*hours, 2) AS diskhours,",
+            "        round(ips*hours, 2) AS iphours, command = 'resizeVM' AND timestamp >= :from AS resized",
+            "    FROM hours WHERE :org IN ('', org) AND :project IN ('', project)",
+            ")",
+            "SELECT org, project, count(DISTINCT vmid) AS vms, round(sum(vcpuhours), 2) AS vcpuhours, round(sum(memoryhours), 2) AS memoryhours,",
+            "    round(sum(diskhours), 2) AS diskhours, round(sum(iphours), 2) AS iphours, sum(resized) AS resizes",
+            "FROM vm_periods GROUP BY org, project"
+        ]
+    }
+},
+{
+    "name": "vm_periods",
+    "whocanrun": ["cloudadmin", "orgadmin"],
+    "sql": {
+        "rows": [
+            "WITH changes AS (",
+            "    SELECT id, timestamp, additional_info->>'$.command' AS command, additional_info->'$.stateafter.vminfo' AS vms",
+            "    FROM logs WHERE level = 'info' AND vms IS NOT NULL AND timestamp <= :to",
+            "), sizes AS (",
+            "    SELECT changes.id, timestamp, command, key AS vmid, value AS vm, row_number() OVER (PARTITION BY key ORDER BY timestamp, changes.id) AS nth",
+            "    FROM changes, json_each(vms)",
+            "    WHERE timestamp >= (SELECT ifnull(max(timestamp), 0) FROM changes WHERE command = 'baseline' AND timestamp <= :from)",
+            "), spans AS (",
+            "    SELECT *, max(timestamp, :from) AS starts, lead(timestamp, 1, :to) OVER (PARTITION BY vmid ORDER BY timestamp, id) AS ends",
+            "    FROM sizes WHERE command != 'baseline' OR nth = 1",
+            "), hours AS (",
+            "    SELECT vmid, command, timestamp, starts, ends, vm->>'$.org' AS org, ifnull(vm->>'$.project', '') AS project, vm->>'$.name' AS name,",
+            "        vm->>'$.cpus' AS cpus, round((vm->>'$.memory')/1073741824.0, 2) AS memory, round((vm->>'$.disk')/1073741824.0, 2) AS disk,",
+            "        CASE WHEN trim(ifnull(vm->>'$.ips', '')) = '' THEN 0 ELSE length(vm->>'$.ips') - length(replace(vm->>'$.ips', ',', '')) + 1 END AS ips,",
+            "        round((ends-starts)/3600000.0, 2) AS hours",
+            "    FROM spans WHERE vm IS NOT NULL AND ends > starts",
+            ")",
+            "SELECT vmid, org, project, name AS vm, starts AS \"from\", ends AS \"to\", hours, cpus, memory, disk, ips, round(cpus*hours, 2) AS vcpuhours,",
+            "    round(memory*hours, 2) AS memoryhours, round(disk*hours, 2) AS diskhours, round(ips*hours, 2) AS iphours, command AS startedby,",
+            "    command = 'resizeVM' AND timestamp >= :from AS resized, row_number() OVER (PARTITION BY vmid ORDER BY starts DESC) AS latest",
+            "FROM hours WHERE :org IN ('', org) AND :project IN ('', project) ORDER BY org, project, vm, vmid, starts"
+        ]
+    }
+}
+]

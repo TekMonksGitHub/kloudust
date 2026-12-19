@@ -20,6 +20,9 @@
     {"id": "projects", "label": "{{{i18n.Projects}}}", "logo": "img/projects.svg"},
     {"id": "cloudcommand", "label": "{{{i18n.CloudCommand}}}", "logo": "img/cloudcommand.svg"},
     {"id": "alerts", "label": "{{{i18n.Alerts}}}", "logo": "img/alerts.svg"}
+],
+"!user":[
+    {"id": "usage", "label": "{{{i18n.Usage}}}", "logo": "img/usage.svg"}
 ]
 },
 
@@ -39,6 +42,7 @@
     "CloudServices": "Cloud services",
     "CloudCommand": "Run cloud command",
     "Alerts": "Alerts",
+    "Usage": "Usage",
 
     "Containers": "Containers",
     "CloudFunctions": "Cloud functions",
@@ -59,7 +63,8 @@
     "FirewallRulesets": "Firewall Rulesets",
     "CloudServices": "Cloud services",
     "CloudCommand": "Run cloud command",
-    "Alerts": "Alerts"
+    "Alerts": "Alerts",
+    "Usage": "Usage"
 },
 
 "ja": {
@@ -76,7 +81,8 @@
     "FirewallRulesets": "Firewall Rulesets",
     "CloudServices": "Cloud services",
     "CloudCommand": "Run cloud command",
-    "Alerts": "Alerts"
+    "Alerts": "Alerts",
+    "Usage": "Usage"
 },
 
 "zh": {
@@ -93,7 +99,8 @@
     "FirewallRulesets": "Firewall Rulesets",
     "CloudServices": "Cloud services",
     "CloudCommand": "Run cloud command",
-    "Alerts": "Alerts"
+    "Alerts": "Alerts",
+    "Usage": "Usage"
 }
 }
 }

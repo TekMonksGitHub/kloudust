@@ -1,0 +1,34 @@
+{
+"id": "usage",
+"command": "iconlist",
+"type": "frontend_module",
+
+"rolelist": {
+"!user": [
+    {"id": "usageresources", "label": "{{{i18n.UsageResources}}}", "logo": "img/usageresources.svg"},
+    {"id": "usagechanges", "label": "{{{i18n.UsageChanges}}}", "logo": "img/usagechanges.svg"}
+]
+},
+
+"i18n": {
+"en": {
+    "UsageResources": "Resources",
+    "UsageChanges": "Changes"
+},
+
+"hi": {
+    "UsageResources": "Resources",
+    "UsageChanges": "Changes"
+},
+
+"ja": {
+    "UsageResources": "Resources",
+    "UsageChanges": "Changes"
+},
+
+"zh": {
+    "UsageResources": "Resources",
+    "UsageChanges": "Changes"
+}
+}
+}
