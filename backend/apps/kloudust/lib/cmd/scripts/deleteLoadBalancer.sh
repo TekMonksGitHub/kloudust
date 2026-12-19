@@ -4,7 +4,7 @@
 # {1} Load Balancer Name
 
 LB_NAME="{1}"
-LB_BOOT_SCRIPT="/kloudust/system/hostinit/30loadbalancer_${LB_NAME}.sh"
+LB_BOOT_SCRIPT="/kloudust/local/system/hostinit/30loadbalancer_${LB_NAME}.sh"
 
 function exitFailed() {
     echo Failed

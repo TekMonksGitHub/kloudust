@@ -1,0 +1,124 @@
+{
+    "id": "addsharedstorage",
+    "command": "addSharedStorage",
+    "type": "kloudust_cmdline",
+    "kloudust_cmdline_params": [
+        "storagetype",
+        "storageaddress",
+        "storagepath",
+        "storageuser",
+        "storagepass"
+    ],
+    "title": "{{{i18n.AddStorageTitle}}}",
+    "i18n": {
+        "en": {
+            "AddStorageTitle": "Add shared storage",
+            "AddStorageDescription": "Add a shared storage (NAS or SAN) to the cloud, then add it to hosts with Add shared storage to host. A cloud can have many shared storages.",
+            "StorageType": "Storage type",
+            "StorageAddress": "Shared storage server IP or DNS",
+            "StoragePath": "NFS export path, CIFS share name or iSCSI target IQN",
+            "StorageUser": "CIFS user ID or iSCSI CHAP user ID",
+            "StoragePassword": "CIFS or iSCSI CHAP password",
+            "AddStorageSubmitLabel": "Add",
+            "FieldValidationErrorGeneric": "Validation error",
+            "Advanced": "Optional",
+            "Required": "Required"
+        },
+        "hi": {
+            "AddStorageTitle": "Add shared storage",
+            "AddStorageDescription": "Add a shared storage (NAS or SAN) to the cloud, then add it to hosts with Add shared storage to host. A cloud can have many shared storages.",
+            "StorageType": "Storage type",
+            "StorageAddress": "Shared storage server IP or DNS",
+            "StoragePath": "NFS export path, CIFS share name or iSCSI target IQN",
+            "StorageUser": "CIFS user ID or iSCSI CHAP user ID",
+            "StoragePassword": "CIFS or iSCSI CHAP password",
+            "AddStorageSubmitLabel": "Add",
+            "FieldValidationErrorGeneric": "Validation error",
+            "Advanced": "Optional",
+            "Required": "Required"
+        },
+        "ja": {
+            "AddStorageTitle": "Add shared storage",
+            "AddStorageDescription": "Add a shared storage (NAS or SAN) to the cloud, then add it to hosts with Add shared storage to host. A cloud can have many shared storages.",
+            "StorageType": "Storage type",
+            "StorageAddress": "Shared storage server IP or DNS",
+            "StoragePath": "NFS export path, CIFS share name or iSCSI target IQN",
+            "StorageUser": "CIFS user ID or iSCSI CHAP user ID",
+            "StoragePassword": "CIFS or iSCSI CHAP password",
+            "AddStorageSubmitLabel": "Add",
+            "FieldValidationErrorGeneric": "Validation error",
+            "Advanced": "Optional",
+            "Required": "Required"
+        },
+        "zh": {
+            "AddStorageTitle": "Add shared storage",
+            "AddStorageDescription": "Add a shared storage (NAS or SAN) to the cloud, then add it to hosts with Add shared storage to host. A cloud can have many shared storages.",
+            "StorageType": "Storage type",
+            "StorageAddress": "Shared storage server IP or DNS",
+            "StoragePath": "NFS export path, CIFS share name or iSCSI target IQN",
+            "StorageUser": "CIFS user ID or iSCSI CHAP user ID",
+            "StoragePassword": "CIFS or iSCSI CHAP password",
+            "AddStorageSubmitLabel": "Add",
+            "FieldValidationErrorGeneric": "Validation error",
+            "Advanced": "Optional",
+            "Required": "Required"
+        }
+    },
+    "form": {
+        "description": "{{{i18n.AddStorageDescription}}}",
+        "required_label": "{{{i18n.Required}}}",
+        "required_fields": [
+            {
+                "id": "storagetype",
+                "multioption": true,
+                "type": "select",
+                "label": "{{{i18n.StorageType}}}",
+                "options": [
+                    {
+                        "value": "nfs",
+                        "label": "NFS"
+                    },
+                    {
+                        "value": "cifs",
+                        "label": "CIFS / SMB"
+                    },
+                    {
+                        "value": "iscsi",
+                        "label": "iSCSI (Ubuntu hosts)"
+                    }
+                ]
+            },
+            {
+                "id": "storageaddress",
+                "type": "text",
+                "placeholder": "{{{i18n.StorageAddress}}}",
+                "required": true,
+                "pattern": "\\s*[A-Za-z0-9\\.\\-]+\\s*",
+                "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"
+            },
+            {
+                "id": "storagepath",
+                "type": "text",
+                "placeholder": "{{{i18n.StoragePath}}}",
+                "required": true,
+                "pattern": "\\s*[A-Za-z0-9\\._/:\\-]+\\s*",
+                "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"
+            }
+        ],
+        "optional_label": "{{{i18n.Advanced}}}",
+        "optional_fields": [
+            {
+                "id": "storageuser",
+                "type": "text",
+                "placeholder": "{{{i18n.StorageUser}}}",
+                "pattern": "\\s*[A-Za-z0-9\\._@\\-]+\\s*"
+            },
+            {
+                "id": "storagepass",
+                "type": "password",
+                "placeholder": "{{{i18n.StoragePassword}}}"
+            }
+        ],
+        "submitlabel": "{{{i18n.AddStorageSubmitLabel}}}"
+    }
+}

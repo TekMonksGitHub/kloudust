@@ -11,10 +11,10 @@ if virsh list --all | grep {1}; then
 fi
 
 printf "Creating KDS Instance {1}\n"
-if ! cp /kloudust/catalog/kds.qcow2 /kloudust/disks/{1}.qcow2; then existFailed; fi
+if ! cp /kloudust/shared/catalog/kds.qcow2 /kloudust/shared/disks/{1}.qcow2; then existFailed; fi
 if ! virt-install --name {1} --metadata title="{2}" --metadata description="{1}-{2}-{5}-{6}" \
     --vcpus {3} --ram {4} \
-    --disk path=/kloudust/disks/{1}.qcow2,format=qcow2 --import \
+    --disk path=/kloudust/shared/disks/{1}.qcow2,format=qcow2 --import \
     --os-type linux --os-variant centos8 \
     --network network=default \
     --controller type=scsi,model=virtio-scsi \
@@ -25,16 +25,16 @@ printf "\n\nEnabling autostart\n"
 if ! virsh autostart {1}; then exitFailed; fi
 
 printf "\n\nGenerating metadata\n"
-cat <<EOF > /kloudust/metadata/{1}.metadata
+cat <<EOF > /kloudust/shared/metadata/{1}.metadata
 NAME={1}
 DESCRIPTION="{2}"
 VCPUS={3}
 RAM={4}
-INSTALL_DISK=/kloudust/catalog/kds.qcow2
+INSTALL_DISK=/kloudust/shared/catalog/kds.qcow2
 ORG="{5}"
 PROJECT="{6}"
 EOF
-if ! virsh dumpxml {1} > /kloudust/metadata/{1}.xml; then exitFailed; fi
+if ! virsh dumpxml {1} > /kloudust/shared/metadata/{1}.xml; then exitFailed; fi
 
 
 printf "\n\nConnect via VNC to one of the following\n"

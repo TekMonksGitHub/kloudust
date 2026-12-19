@@ -68,7 +68,7 @@ printf "Renaming $OLD_NAME to $NEW_NAME\n"
 if ! shutdownVM $OLD_NAME; then exitFailed; fi
 
 # modify hypervisor domain files and rename at the hypervisor level
-OLD_DISK=`virsh dumpxml $OLD_NAME | grep -oP "source\sfile=\s*'\K\/kloudust\/disks\/$OLD_NAME.+?(?=')"`
+OLD_DISK=`virsh dumpxml $OLD_NAME | grep -oP "source\sfile=\s*'\K\/kloudust\/shared\/disks\/$OLD_NAME.+?(?=')"`
 if [ -z $OLD_DISK ]; then
     echo Error!! Unable to find VM disk. 
     exitFailed
@@ -78,10 +78,10 @@ if ! virsh domrename $OLD_NAME $NEW_NAME; then exitFailed; fi   # rename the dom
 if ! virt-xml $NEW_NAME --edit source.file=$OLD_DISK --disk source.file=$NEW_DISK; then exitFailed; fi
 
 # now move/migrate the host files
-if ! cat /kloudust/metadata/$OLD_NAME.metadata | sed -e "s/$OLD_NAME/$NEW_NAME/g" > /kloudust/metadata/$NEW_NAME.metadata; then exitFailed; fi
-if ! rm /kloudust/metadata/$OLD_NAME.metadata; then exitFailed; fi
-if ! virsh dumpxml $NEW_NAME > /kloudust/metadata/$NEW_NAME.xml; then exitFailed; fi
-if ! rm /kloudust/metadata/$OLD_NAME.xml; then exitFailed; fi
+if ! cat /kloudust/shared/metadata/$OLD_NAME.metadata | sed -e "s/$OLD_NAME/$NEW_NAME/g" > /kloudust/shared/metadata/$NEW_NAME.metadata; then exitFailed; fi
+if ! rm /kloudust/shared/metadata/$OLD_NAME.metadata; then exitFailed; fi
+if ! virsh dumpxml $NEW_NAME > /kloudust/shared/metadata/$NEW_NAME.xml; then exitFailed; fi
+if ! rm /kloudust/shared/metadata/$OLD_NAME.xml; then exitFailed; fi
 if ! mv $OLD_DISK $NEW_DISK; then exitFailed; fi
 
 printf "Restarting VM as new name $NEW_NAME\n"
