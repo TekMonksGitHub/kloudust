@@ -21,6 +21,7 @@ exports.DBDIR = path.resolve(`${exports.ROOTDIR}/db`);
 exports.LIBDIR = path.resolve(`${exports.ROOTDIR}/lib`);
 exports.APIDIR = path.resolve(`${exports.ROOTDIR}/apis`);
 exports.CONFDIR = path.resolve(`${exports.ROOTDIR}/conf`);
+exports.LOGDIR = path.resolve(`${exports.ROOTDIR}/logs`);
 exports.CONF = require(`${CONSTANTS.LIBDIR}/utils.js`).loadAndResolveConf(`${exports.CONFDIR}/kloudust.json`);
 exports.CMDDIR = path.resolve(`${exports.ROOTDIR}/lib/cmd`);
 exports.THIRD_PARTY_DIR = path.resolve(`${exports.ROOTDIR}/3p`);
