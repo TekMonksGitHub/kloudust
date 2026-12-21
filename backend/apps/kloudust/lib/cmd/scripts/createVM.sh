@@ -10,7 +10,7 @@
 # {7} Install disk download URI, CURL will be used
 # {8} OS Variant as per virt-install --os-variant list
 # {9} true means this is a pre-installed cloud image, false means no it is an ISO
-# {10} Cloudinit YAML data or undefined if not available
+# {10} Cloudinit YAML data or undefined if not available, base64 encoded so the shell never interprets it
 # {11} Org which owns this VM
 # {12} Project which owns this VM
 # {13} Force overwrite, if VM with same name exists overwrite it
@@ -31,7 +31,7 @@ INSTALL_DISK="{6}"
 INSTALL_URI="{7}"
 OS_VARIANT={8}
 CLOUD_IMAGE={9}
-CLOUDINIT_USERDATA="{10}"
+CLOUDINIT_USERDATA=`echo "{10}" | base64 -d`
 ORG="{11}"
 ORG="${ORG// /_}"
 PROJECT="{12}"
@@ -124,7 +124,7 @@ if [ "$CLOUD_IMAGE" == "true" ]; then # this is a cloud image file in QCow2 form
     if ! qemu-img convert -f qcow2 -O qcow2 "$INSTALL_PATH" /kloudust/shared/disks/$NAME.qcow2; then exitFailed; fi
     if ! qemu-img resize /kloudust/shared/disks/$NAME.qcow2 "$DISK_SIZE"G; then exitFailed; fi
     if [ "$CLOUDINIT_USERDATA" != "undefined" ] && [ -n "$CLOUDINIT_USERDATA" ]; then # check if a cloud init is provided 
-        if ! printf "#cloud-config\n\n$CLOUDINIT_USERDATA" > /kloudust/local/temp/ci_$NAME.yaml; then exitFailed; fi
+        if ! printf "#cloud-config\n\n%s" "$CLOUDINIT_USERDATA" > /kloudust/local/temp/ci_$NAME.yaml; then exitFailed; fi
     else
         CLOUD_INIT=""
         echo !WARNING! $NAME is a cloud image but no cloud init was provided. Image may not boot or work properly.
@@ -155,7 +155,7 @@ if [[ "$OS_VARIANT" = win* ]]; then
         DISKPATH="$DISKIMAGEPATH"/cidata.iso
 
         mkdir -p $DISKIMAGEPATH
-        if ! printf "#cloud-config\n\n$CLOUDINIT_USERDATA" > "$DISKIMAGEPATH"/user-data; then exitFailed; fi
+        if ! printf "#cloud-config\n\n%s" "$CLOUDINIT_USERDATA" > "$DISKIMAGEPATH"/user-data; then exitFailed; fi
         if ! printf "instance-id: windows-$ORG-$PROJECT-$RANDOMSTR\n" > "$DISKIMAGEPATH"/meta-data; then exitFailed; fi
         genisoimage -output $DISKPATH -V cidata -r -J "$DISKIMAGEPATH"/user-data "$DISKIMAGEPATH"/meta-data
         CLOUD_INIT="--disk path=$DISKPATH,device=cdrom --install no_install=yes"

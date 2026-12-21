@@ -101,7 +101,7 @@ async function _createVM(params, quotaScope) {
             hostInfo.hostaddress, hostInfo.rootid, hostInfo.rootpw, hostInfo.hostkey, hostInfo.port,
             `${KLOUD_CONSTANTS.LIBDIR}/cmd/scripts/createVM.sh`,
             vm_name, vm_description, cores, memory, diskgb, creation_image_name, kdResource.uri, ostype, 
-            fromCloudImg, cloudinit_data||"undefined", KLOUD_CONSTANTS.env.org(), KLOUD_CONSTANTS.env.prj(),
+            fromCloudImg, Buffer.from(cloudinit_data||"undefined").toString("base64"), KLOUD_CONSTANTS.env.org(), KLOUD_CONSTANTS.env.prj(),
             force_overwrite||"false", max_cores, max_memory, additional_params, no_qemu_agent, 
             kvm_network_name, vmNanoID, cpu_model_arg, dontCacheImage 
         ]

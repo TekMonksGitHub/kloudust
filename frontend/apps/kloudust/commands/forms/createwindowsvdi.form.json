@@ -166,7 +166,7 @@
         "const cloudinitTemplateWindows = `{hostname: \\u{007B}\\u{007B}\\u{007B}vm_name\\u{007D}\\u{007D}\\u{007D}, users: [{name: Admin, passwd: ${randomWindowsStr}, inactive: true, no_create_home: true, primary_group: Administrators}, {name: \\u{007B}\\u{007B}\\u{007B}adminid\\u{007D}\\u{007D}\\u{007D}, passwd: \\u{007B}\\u{007B}\\u{007B}adminpass\\u{007D}\\u{007D}\\u{007D}, inactive: false, primary_group: Administrators}], runcmd: [powershell -NoProfile -Command Set-StorageSetting -NewDiskPolicy OnlineAll]}`;",
         "const router = (await import(\"/framework/js/router.mjs\")).router;",
         "const mustache = await router.getMustache();",
-        "const cloudInit = mustache.render(retObject.creation_image_name.toLowerCase().startsWith(\"windows\")?cloudinitTemplateWindows:cloudinitTemplate, retObject);",
+        "const cloudInit = mustache.render(retObject.creation_image_name.toLowerCase().startsWith(\"windows\")?cloudinitTemplateWindows:cloudinitTemplate, {...retObject, adminpass: JSON.stringify(JSON.stringify(retObject.adminpass)).slice(1, -1)});   // quoted once for YAML, once for the command line",
         "LOG.info(`Generated cloudinit is: ${cloudInit}`);",
         "retObject.cloudinit_data = cloudInit;",
         "if (retObject.override_host && retObject.override_host.trim() == '') delete retObject.override_host;",
