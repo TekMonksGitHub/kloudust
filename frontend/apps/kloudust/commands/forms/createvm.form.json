@@ -195,7 +195,7 @@
         "const router = (await import(\"/framework/js/router.mjs\")).router;",
         "const mustache = await router.getMustache();",
         "const cloudInit = mustache.render(retObject.creation_image_name.toLowerCase().startsWith(\"windows\") ? ",
-        "   cloudinitTemplateWindows : cloudinitTemplate, retObject);",
+        "   cloudinitTemplateWindows : cloudinitTemplate, {...retObject, adminpass: JSON.stringify(JSON.stringify(retObject.adminpass)).slice(1, -1)});   // quoted once for YAML, once for the command line",
         "LOG.info(`Generated cloudinit is: ${cloudInit}`);",
         "retObject.cloudinit_data = retObject.swap > 0 ? `${cloudInit.slice(0, -1)}, swap: {filename: /swapfile, size: ${parseInt(retObject.swap)*1048576}}}` : cloudInit;",
         "if (retObject.override_host && retObject.override_host.trim() == '') delete retObject.override_host;",
