@@ -91,13 +91,14 @@ exports.kloudust = async function(inprocessArgs) {
 }
 
 exports.loginUser = async function(args, consoleHandler) {
+    const assignedRole = args.loginAssignedRole?.[0];
     if (!args.user) { consoleHandler.LOGERROR(`User not authorized as user ID is missing."`); consoleHandler.EXITFAILED(); return false; }
     const asyncStorage = args.getAsyncStorage?args.getAsyncStorage():{getStore: _ => {return {}}};
 
     const userObject = await dbAbstractor.loginUser(args.user[0], args.project?.[0]);
     if (!userObject) {  
         consoleHandler.LOGERROR(`User ${args.user[0]} not found in the cloud, will be allowed if identified as org admin by login.`); 
-        if (args.loginAssignedRole?.[0] == KLOUD_CONSTANTS.LOGINAPP_ORG_ADMIN || args.loginAssignedRole?.[0] == KLOUD_CONSTANTS.LOGINAPP_SUPERADMIN) { // if user is org admin, register the org and the user into the Kloudust DB
+        if (assignedRole == KLOUD_CONSTANTS.LOGINAPP_ORG_ADMIN || assignedRole == KLOUD_CONSTANTS.LOGINAPP_SUPERADMIN) { // if user is org admin, register the org and the user into the Kloudust DB
             const roleAssigned = await roleman.canBeSetupMode() ? KLOUD_CONSTANTS.ROLES.CLOUD_ADMIN : KLOUD_CONSTANTS.ROLES.ORG_ADMIN;
             _setupKloudustEnvironment(asyncStorage, args.name[0], args.user[0], args.org[0], roleAssigned, args.project?.[0]);
             if ((await _execCommand(["addUser", args.user[0], args.name[0], args.org[0], roleAssigned], consoleHandler)).result) {
@@ -107,15 +108,15 @@ exports.loginUser = async function(args, consoleHandler) {
                     return true;
                 }
             } else consoleHandler.LOGERROR(`User ${args.user[0]} not found in the cloud and adding to Kloudust failed.`); 
-        } else if(args.loginAssignedRole?.[0] == KLOUD_CONSTANTS.LOGINAPP_ORG_USER) {
-            _setupKloudustEnvironment(asyncStorage, args.name[0], args.user[0], args.org[0], args.loginAssignedRole[0], args.project?.[0]);
+        } else if(assignedRole == KLOUD_CONSTANTS.LOGINAPP_ORG_USER) {
+            _setupKloudustEnvironment(asyncStorage, args.name[0], args.user[0], args.org[0], assignedRole, args.project?.[0]);
             let userProjects = await _execCommand(["getUserProjects"], consoleHandler);
             if (userProjects.result && userProjects.projects.length !== 0) {
-                if (await _execCommand(["addUser", args.user[0], args.name[0], args.org[0], args.loginAssignedRole[0]], consoleHandler)) {
-                    consoleHandler.LOGINFO(`User ${args.user[0]} from org ${args.org[0]} added to the cloud as ${args.loginAssignedRole[0]}.`); 
+                if (await _execCommand(["addUser", args.user[0], args.name[0], args.org[0], assignedRole], consoleHandler)) {
+                    consoleHandler.LOGINFO(`User ${args.user[0]} from org ${args.org[0]} added to the cloud as ${assignedRole}.`); 
                     return true;
                 }else{
-                    consoleHandler.LOGERROR(`User ${args.user[0]} from org ${args.org[0]} could not be added to the cloud as ${args.loginAssignedRole[0]}.`); 
+                    consoleHandler.LOGERROR(`User ${args.user[0]} from org ${args.org[0]} could not be added to the cloud as ${assignedRole}.`); 
                     return false;
                 }
             }
@@ -125,7 +126,7 @@ exports.loginUser = async function(args, consoleHandler) {
     
     asyncStorage.getStore().org = userObject.org;
     KLOUD_CONSTANTS.env.org = _=> asyncStorage.getStore().org; // the project check below needs this
-    const isRoleAligned = await _alignUserRoleToLoginRole(args.loginAssignedRole[0], userObject, consoleHandler);
+    const isRoleAligned = await _alignUserRoleToLoginRole(assignedRole, userObject, consoleHandler);
     if (!isRoleAligned) return false;  // loginapp user role got changed 
     const project_check = (userObject.role == KLOUD_CONSTANTS.ROLES.ORG_ADMIN || 
         userObject.role == KLOUD_CONSTANTS.ROLES.CLOUD_ADMIN) ? true : await dbAbstractor.checkUserBelongsToAnyProject(userObject.id);  
