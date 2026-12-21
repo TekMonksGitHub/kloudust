@@ -30,6 +30,7 @@ exports.KDHOST_SYSTEMDIR = "/kloudust/local/system";
 exports.MONKSHU_BACKEND_LIBDIR = CONSTANTS.LIBDIR||`${exports.THIRD_PARTY_DIR}/monkshu/backend/server/lib`;
 
 exports.ROLES = Object.freeze({CLOUD_ADMIN: "cloudadmin", ORG_ADMIN: "orgadmin", USER: "user"});
+exports.LOGINAPP_SUPERADMIN = "superadmin";
 exports.LOGINAPP_ORG_ADMIN = "admin";
 exports.LOGINAPP_ORG_USER = "user";
 exports.DEFAULT_PROJECT = "default";    // every org should have this and every user for an org should be part of this project
