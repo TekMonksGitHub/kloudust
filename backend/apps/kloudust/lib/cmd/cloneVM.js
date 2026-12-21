@@ -88,7 +88,7 @@ async function _cloneVMReal(vm, clone_vm_name, hostInfo, hosting_project, clone_
     const results = await xforge(xforgeArgs);
     if (results.result) {
         if (await dbAbstractor.addOrUpdateVMToDB(clone_vm_name, vm.description, vm.hostname, vm.arch, 
-            vm.os, vm.cpus, vm.memory, vm.disks, vm.creationcmd, clone_vm_name_raw, vm.vmtype, 
+            vm.os, vm.cpus, vm.max_cpus, vm.memory, vm.disks, vm.creationcmd, clone_vm_name_raw, vm.vmtype, 
             undefined, hosting_project, undefined, CMD_CONSTANTS.VM_POWER_STATES.BOOTING)) return results;
         else {  // adding to DB failed, remove the clone from the host and return false
             if (!(await deleteVM.deleteVMFromHost(clone_vm_name, hostInfo, params.consoleHandlers)).result)

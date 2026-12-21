@@ -114,7 +114,7 @@ async function _assignIPToVM(params, quotaScope) {
     if (!await dbAbstractor.allocateIP(ip, vm_name)) {params.consoleHandlers.LOGERROR(`Unable to allocate the IP ${ip}`); return CMD_CONSTANTS.FALSE_RESULT();}
     const vmips = vm.ips.trim() != '' ? vm.ips.split(',') : [], finalVMIPs = [...vmips, ip];
     if (!await dbAbstractor.addOrUpdateVMToDB(vm.name, vm.description, vm.hostname, vm.arch,
-        vm.os, vm.cpus, vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, finalVMIPs.join(','))) {
+        vm.os, vm.cpus, vm.max_cpus, vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, finalVMIPs.join(','))) {
         params.consoleHandlers.LOGERROR("DB failed"); return CMD_CONSTANTS.FALSE_RESULT();
     }
 

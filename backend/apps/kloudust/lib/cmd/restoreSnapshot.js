@@ -58,7 +58,7 @@ module.exports.exec = async function(params) {
         const snapshotDisks = JSON.parse(snapshotInfo.extrainfo).map(disk => ({...disk, attached: true}));
         vm.disks = [...snapshotDisks, ...vm.disks.filter(disk => !snapshotDisks.some(snapshotDisk => snapshotDisk.diskname == disk.diskname))];
         await dbAbstractor.addOrUpdateVMToDB(vm.name, vm.description, vm.hostname, vm.arch,
-            vm.os, vm.cpus, vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, vm.ips);
+            vm.os, vm.cpus, vm.max_cpus, vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, vm.ips);
     }
     if (results.result) await vmRecovery.saveVMMetadata(vm, hostInfo, params.consoleHandlers);
     if (results.result && start?.trim().toLowerCase() == "true") await dbAbstractor.setVMPowerState(vm.name, CMD_CONSTANTS.VM_POWER_STATES.BOOTING);
