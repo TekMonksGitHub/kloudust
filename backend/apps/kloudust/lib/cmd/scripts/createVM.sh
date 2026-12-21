@@ -62,7 +62,7 @@ function exitFailed() {
 function exitFailedRemoveVM() {
     virsh destroy $NAME
     if virsh undefine $NAME --nvram; then
-        rm -f /kloudust/disks/$NAME.qcow2
+        rm -f /kloudust/shared/disks/$NAME.qcow2
     else
         echo Error: Unable to remove VM $NAME, it must be deleted manually. >&2
     fi
@@ -266,7 +266,7 @@ CLOUDINIT_USERDATA="$CLOUDINIT_USERDATA"
 ORG="$ORG"
 PROJECT="$PROJECT"
 EOF
-if ! virsh dumpxml --inactive --security-info $NAME > /kloudust/shared/metadata/$NAME.xml; then exitFailed; fi
+if ! virsh dumpxml --inactive --security-info $NAME > /kloudust/shared/metadata/$NAME.xml; then exitFailedRemoveVM; fi
 
 # this seems to stop cloudinit - we can't really do this - reason was that first
 # reboot doesn't auto restart VM - the solution is to add a wait in reboot command
