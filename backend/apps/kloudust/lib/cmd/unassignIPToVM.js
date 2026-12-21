@@ -76,7 +76,7 @@ module.exports.exec = async function(params) {
     if (!await dbAbstractor.unallocateIP(ip, vm_name)) {params.consoleHandlers.LOGERROR(`Unable to free the IP ${ip}`); return CMD_CONSTANTS.FALSE_RESULT();}
     const vmips = vm.ips.trim() != '' ? vm.ips.split(',') : [], finalVMIPs = vmips.filter(assigned => assigned !== ip);
     if (!await dbAbstractor.addOrUpdateVMToDB(vm.name, vm.description, vm.hostname, vm.arch,
-        vm.os, vm.cpus, vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, finalVMIPs.join(","))) {
+        vm.os, vm.cpus, vm.max_cpus, vm.memory, vm.disks, vm.creationcmd, vm.name_raw, vm.vmtype, finalVMIPs.join(","))) {
         params.consoleHandlers.LOGERROR("DB failed"); return CMD_CONSTANTS.FALSE_RESULT();
     }
 
