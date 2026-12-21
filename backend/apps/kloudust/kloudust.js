@@ -97,7 +97,7 @@ exports.loginUser = async function(args, consoleHandler) {
     const userObject = await dbAbstractor.loginUser(args.user[0], args.project?.[0]);
     if (!userObject) {  
         consoleHandler.LOGERROR(`User ${args.user[0]} not found in the cloud, will be allowed if identified as org admin by login.`); 
-        if (args.loginAssignedRole?.[0] == KLOUD_CONSTANTS.LOGINAPP_ORG_ADMIN) { // if user is org admin, register the org and the user into the Kloudust DB
+        if (args.loginAssignedRole?.[0] == KLOUD_CONSTANTS.LOGINAPP_ORG_ADMIN || args.loginAssignedRole?.[0] == KLOUD_CONSTANTS.LOGINAPP_SUPERADMIN) { // if user is org admin, register the org and the user into the Kloudust DB
             const roleAssigned = await roleman.canBeSetupMode() ? KLOUD_CONSTANTS.ROLES.CLOUD_ADMIN : KLOUD_CONSTANTS.ROLES.ORG_ADMIN;
             _setupKloudustEnvironment(asyncStorage, args.name[0], args.user[0], args.org[0], roleAssigned, args.project?.[0]);
             if ((await _execCommand(["addUser", args.user[0], args.name[0], args.org[0], roleAssigned], consoleHandler)).result) {
@@ -201,7 +201,8 @@ async function _alignUserRoleToLoginRole(loginAssignedRole, userObject, consoleH
 
     const roleMap = {
         [KLOUD_CONSTANTS.LOGINAPP_ORG_USER]: KLOUD_CONSTANTS.ROLES.USER,
-        [KLOUD_CONSTANTS.LOGINAPP_ORG_ADMIN]: KLOUD_CONSTANTS.ROLES.ORG_ADMIN
+        [KLOUD_CONSTANTS.LOGINAPP_ORG_ADMIN]: KLOUD_CONSTANTS.ROLES.ORG_ADMIN,
+        [KLOUD_CONSTANTS.LOGINAPP_SUPERADMIN]: KLOUD_CONSTANTS.ROLES.ORG_ADMIN
     };
 
     const targetRole = roleMap[loginAssignedRole];
