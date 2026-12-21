@@ -25,6 +25,12 @@ const CMD_LINE_ARGS = { "__description": "Kloudust - (C) TekMonks\nHybrid Cloud 
 
 let initComplete = false;   // init flag
 
+const roleMap = {
+    [KLOUD_CONSTANTS.LOGINAPP_ORG_USER]: KLOUD_CONSTANTS.ROLES.USER,
+    [KLOUD_CONSTANTS.LOGINAPP_ORG_ADMIN]: KLOUD_CONSTANTS.ROLES.ORG_ADMIN,
+    [KLOUD_CONSTANTS.LOGINAPP_SUPERADMIN]: KLOUD_CONSTANTS.ROLES.ORG_ADMIN
+};
+
 /** Inits the Kloudust runtime. Can check for double initialization so safe to call multiple times. */
 exports.initAsync = async _ => {
     if (initComplete) return; 
@@ -98,7 +104,7 @@ exports.loginUser = async function(args, consoleHandler) {
     const userObject = await dbAbstractor.loginUser(args.user[0], args.project?.[0]);
     if (!userObject) {  
         consoleHandler.LOGERROR(`User ${args.user[0]} not found in the cloud, will be allowed if identified as org admin by login.`); 
-        if (assignedRole == KLOUD_CONSTANTS.LOGINAPP_ORG_ADMIN || assignedRole == KLOUD_CONSTANTS.LOGINAPP_SUPERADMIN) { // if user is org admin, register the org and the user into the Kloudust DB
+        if (roleMap[assignedRole] == KLOUD_CONSTANTS.ROLES.ORG_ADMIN) { // if user is org admin, register the org and the user into the Kloudust DB
             const roleAssigned = await roleman.canBeSetupMode() ? KLOUD_CONSTANTS.ROLES.CLOUD_ADMIN : KLOUD_CONSTANTS.ROLES.ORG_ADMIN;
             _setupKloudustEnvironment(asyncStorage, args.name[0], args.user[0], args.org[0], roleAssigned, args.project?.[0]);
             if ((await _execCommand(["addUser", args.user[0], args.name[0], args.org[0], roleAssigned], consoleHandler)).result) {
@@ -108,7 +114,7 @@ exports.loginUser = async function(args, consoleHandler) {
                     return true;
                 }
             } else consoleHandler.LOGERROR(`User ${args.user[0]} not found in the cloud and adding to Kloudust failed.`); 
-        } else if(assignedRole == KLOUD_CONSTANTS.LOGINAPP_ORG_USER) {
+        } else if(roleMap[assignedRole] == KLOUD_CONSTANTS.ROLES.USER) {
             _setupKloudustEnvironment(asyncStorage, args.name[0], args.user[0], args.org[0], assignedRole, args.project?.[0]);
             let userProjects = await _execCommand(["getUserProjects"], consoleHandler);
             if (userProjects.result && userProjects.projects.length !== 0) {
@@ -199,12 +205,6 @@ function _createConsoleHandler(consoleStreamHandler) {
 
 async function _alignUserRoleToLoginRole(loginAssignedRole, userObject, consoleHandler) {
     if (userObject.role === KLOUD_CONSTANTS.ROLES.CLOUD_ADMIN) return true;
-
-    const roleMap = {
-        [KLOUD_CONSTANTS.LOGINAPP_ORG_USER]: KLOUD_CONSTANTS.ROLES.USER,
-        [KLOUD_CONSTANTS.LOGINAPP_ORG_ADMIN]: KLOUD_CONSTANTS.ROLES.ORG_ADMIN,
-        [KLOUD_CONSTANTS.LOGINAPP_SUPERADMIN]: KLOUD_CONSTANTS.ROLES.ORG_ADMIN
-    };
 
     const targetRole = roleMap[loginAssignedRole];
     if (!targetRole || (userObject.role === targetRole)) return true;
