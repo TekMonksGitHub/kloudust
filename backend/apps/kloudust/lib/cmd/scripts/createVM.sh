@@ -228,9 +228,6 @@ if ! virt-install --name $NAME --metadata name=$NAME --metadata title="$DESCRIPT
     $WIN_DISK_ARGS \
     $BOOTCMD $CLOUD_INIT; then exitFailed; fi
 
-printf "\n\nEnabling autostart\n"
-if ! virsh autostart $NAME; then exitFailedRemoveVM; fi
-
 printf "\n\nGenerating metadata\n"
 cat <<EOF > /kloudust/shared/metadata/$NAME.metadata
 INSTALL="virt-install --name $NAME --metadata name=$NAME --metadata title=\"$DESCRIPTION\" \
