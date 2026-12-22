@@ -56,12 +56,12 @@
     "required_fields": [
     {"id": "sql", "inputtype": "textarea", "type": "text", "placeholder": "{{{i18n.CloudAdminSQL}}}", 
         "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}", 
-        "style":"height: 20vh; font-family: monospace; font-size: larger; background-color: #212121;"},
+        "style":"height: 20vh; font-family: monospace; font-size: larger;"},
     {"id": "hostname", "multioption": true, "type": "select", "label": "{{{i18n.Hostname}}}", 
         "options":[]},
     {"id": "hostcommand", "inputtype": "textarea", "type": "text", "placeholder": "{{{i18n.HostCommand}}}", 
         "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}", 
-        "style":"height: 35vh; font-family: monospace; font-size: larger; background-color: #212121;"}
+        "style":"height: 35vh; font-family: monospace; font-size: larger;"}
     ],
 
     "load_javascript": [

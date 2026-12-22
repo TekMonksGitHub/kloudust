@@ -1,0 +1,178 @@
+/**
+ * Kloudust design tokens, light and dark.
+ *
+ * Warm neutral surfaces, one orange accent, hairline borders and Outfit type.
+ * The dark theme applies when <html data-kd-theme="dark"> is set. js/theme.mjs
+ * resolves it from the user's saved choice, else the operating system setting.
+ *
+ * Imported by the top level pages (main, landing, kdvnc). Custom properties
+ * inherit through shadow DOM, so components consume these via var(--kd-*).
+ * Change a value here to restyle the whole console.
+ *
+ * Contrast: accent, text and status colours meet WCAG AA (4.5:1) against the
+ * surfaces they are used on, in both themes.
+ *
+ * (C) 2026 TekMonks. All rights reserved.
+ * License: See enclosed license.txt file.
+ */
+
+:root {
+	color-scheme: light;
+
+	/* Navigation rail: same warm family as the page, separated by a hairline */
+	--kd-nav-bg: #FAF8F4;
+	--kd-nav-raised: #FFFFFF;
+	--kd-nav-hover: rgba(20, 22, 28, 0.05);
+	--kd-nav-active: rgba(20, 22, 28, 0.08);
+	--kd-nav-line: rgba(20, 22, 28, 0.08);
+	--kd-nav-text: #4F5157;
+	--kd-nav-text-active: #14161C;
+	--kd-nav-text-muted: #6E6F73;
+
+	/* Surfaces */
+	--kd-canvas: #F4F1EA;
+	--kd-surface: #FFFFFF;
+	--kd-surface-sunken: #FAF8F4;
+	--kd-surface-hover: #F7F5F0;
+	--kd-dots: rgba(20, 22, 28, 0.07);
+	--kd-scrim: rgba(8, 8, 12, 0.55);
+
+	/* Hairlines */
+	--kd-line: rgba(20, 22, 28, 0.08);
+	--kd-line-soft: rgba(20, 22, 28, 0.05);
+	--kd-line-strong: rgba(20, 22, 28, 0.14);
+
+	/* Text: primary / secondary / muted */
+	--kd-ink: #14161C;
+	--kd-ink-2: #4F5157;
+	--kd-ink-3: #6E6F73;
+
+	/* Single accent. --kd-accent-bright is the pure brand orange, used only
+	 * for marks and indicators that carry no text. */
+	--kd-accent: #C73B17;
+	--kd-accent-hover: #A93012;
+	--kd-accent-bright: #FF5A34;
+	--kd-accent-tint: rgba(255, 90, 52, 0.10);
+	--kd-accent-ring: rgba(255, 90, 52, 0.30);
+	--kd-accent-glow: 0 10px 28px -12px rgba(255, 90, 52, 0.70);
+	--kd-on-accent: #FFFFFF;
+
+	/* Status, used only to communicate state */
+	--kd-success: #15803D;
+	--kd-warning: #B45309;
+	--kd-danger: #C9352B;
+	--kd-danger-hover: #A82A22;
+	--kd-danger-tint: rgba(201, 53, 43, 0.08);
+
+	/* Code fields stay dark in both themes */
+	--kd-code-bg: #14161C;
+	--kd-code-ink: #ECE9E3;
+	--kd-code-line: rgba(236, 233, 227, 0.12);
+	/* On code surfaces, which stay dark in both themes */
+	--kd-code-error: #FF7A70;
+	--kd-code-success: #4ADE80;
+	--kd-code-icon-bg: #FAF8F4;
+
+	/* Brand images. Filters keep dark artwork readable on the dark theme. */
+	--kd-logo-filter: none;
+	--kd-icon-filter: none;
+	/* White-only module icons (e.g. alerts_clear.svg) are drawn in ink on light surfaces */
+	--kd-white-icon-filter: brightness(0) opacity(0.78);
+	/* The sign-in artwork (img/logob.png) has a white tagline; a hairline outline keeps it legible on light */
+
+	/* Typography */
+	--kd-font-sans: 'Outfit', 'Red Hat Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--kd-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+	--kd-text-xs: 12px;
+	--kd-text-sm: 13px;
+	--kd-text-md: 14px;
+	--kd-text-lg: 16px;
+	--kd-text-xl: 20px;
+
+	/* Spacing, 4px grid */
+	--kd-space-1: 4px;
+	--kd-space-2: 8px;
+	--kd-space-3: 12px;
+	--kd-space-4: 16px;
+	--kd-space-5: 20px;
+	--kd-space-6: 24px;
+	--kd-space-8: 32px;
+	--kd-space-10: 40px;
+
+	/* Shape */
+	--kd-radius-sm: 8px;
+	--kd-radius-md: 12px;
+	--kd-radius-lg: 16px;
+	--kd-radius-pill: 999px;
+	--kd-control-h: 40px;
+
+	/* Depth: hairline border first, shadow only for things that float */
+	--kd-shadow-card: 0 0 0 1px var(--kd-line-strong);
+	--kd-shadow-raised: 0 0 0 1px var(--kd-line-strong), 0 8px 24px rgba(20, 22, 28, 0.08);
+	--kd-shadow-overlay: 0 0 0 1px var(--kd-line-strong), 0 22px 60px rgba(20, 22, 28, 0.22);
+	--kd-shadow-showcase: 0 40px 100px -30px rgba(20, 22, 28, 0.35), 0 0 0 6px var(--kd-line-soft);
+	--kd-focus-ring: 0 0 0 3px var(--kd-accent-ring);
+
+	/* Motion */
+	--kd-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--kd-dur-fast: 150ms;
+	--kd-dur-base: 200ms;
+	--kd-dur-slow: 250ms;
+}
+
+/* Dark theme, selected by js/theme.mjs (saved choice, else the OS setting) */
+:root[data-kd-theme="dark"] {
+	color-scheme: dark;
+
+	--kd-nav-bg: #121315;
+	--kd-nav-raised: #1C1D21;
+	--kd-nav-hover: rgba(245, 245, 246, 0.06);
+	--kd-nav-active: rgba(245, 245, 246, 0.10);
+	--kd-nav-line: rgba(245, 245, 246, 0.08);
+	--kd-nav-text: #B9BABD;
+	--kd-nav-text-active: #F5F5F6;
+	--kd-nav-text-muted: #8C8D91;
+
+	--kd-canvas: #0E0F11;
+	--kd-surface: #15161A;
+	--kd-surface-sunken: #121315;
+	--kd-surface-hover: #1C1D21;
+	--kd-dots: rgba(255, 255, 255, 0.06);
+	--kd-scrim: rgba(0, 0, 0, 0.62);
+
+	--kd-line: rgba(245, 245, 246, 0.08);
+	--kd-line-soft: rgba(245, 245, 246, 0.05);
+	--kd-line-strong: rgba(245, 245, 246, 0.16);
+
+	--kd-ink: #F5F5F6;
+	--kd-ink-2: #B9BABD;
+	--kd-ink-3: #8C8D91;
+
+	/* Brighter orange with dark text, so both links and filled buttons pass AA */
+	--kd-accent: #FF6A45;
+	--kd-accent-hover: #FF8565;
+	--kd-accent-bright: #FF5A34;
+	--kd-accent-tint: rgba(255, 106, 69, 0.14);
+	--kd-accent-ring: rgba(255, 106, 69, 0.38);
+	--kd-accent-glow: 0 10px 28px -12px rgba(255, 90, 52, 0.55);
+	--kd-on-accent: #14161C;
+
+	--kd-success: #4ADE80;
+	--kd-warning: #FBBF24;
+	--kd-danger: #F87171;
+	--kd-danger-hover: #FCA5A5;
+	--kd-danger-tint: rgba(248, 113, 113, 0.12);
+
+	--kd-code-bg: #0B0C0E;
+	--kd-code-ink: #ECE9E3;
+	--kd-code-line: rgba(236, 233, 227, 0.10);
+
+	/* Grey Kloudust artwork is lightened; the Tekmonks mark is shown in white */
+	--kd-logo-filter: invert(1) brightness(1.15);
+	--kd-icon-filter: brightness(1.15);
+	--kd-white-icon-filter: none;
+
+	--kd-shadow-card: 0 0 0 1px var(--kd-line-strong);
+	--kd-shadow-raised: 0 0 0 1px var(--kd-line-strong), 0 8px 24px rgba(0, 0, 0, 0.45);
+	--kd-shadow-overlay: 0 0 0 1px var(--kd-line-strong), 0 22px 60px rgba(0, 0, 0, 0.60);
+}

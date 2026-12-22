@@ -3,118 +3,273 @@
 -->
 <style>
 @import url('./fonts/appfonts.css');
+@import url('./css/theme.css');
 
 body {
 	margin: 0;
 	padding: 0;
-	font-family: 'Red Hat Text';
-	background-color: #E5E5E5;
-	color: #4C4C4C;
+	font-family: var(--kd-font-sans);
+	font-size: var(--kd-text-md);
+	line-height: 1.45;
+	background-color: var(--kd-canvas);
+	color: var(--kd-ink);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
 	user-select: none;
 	display: flex;
 	flex-direction: row;
 	width: 100%;
-	font-size: medium;
 	height: 100%;
 	justify-content: space-between;
 }
 
+/* Left navigation */
 div#leftbar {
-	width: 16em;
-    background-color: #D9D9D9;
-    display: flex;
-    flex-direction: column;
-    padding: 2.5em 1.5em;
-    justify-content: space-between;
-    box-sizing: border-box;
-	min-width: 16em;
+	width: 248px;
+	min-width: 248px;
+	background-color: var(--kd-nav-bg);
+	border-right: 1px solid var(--kd-nav-line);
+	color: var(--kd-nav-text);
+	display: flex;
+	flex-direction: column;
+	padding: var(--kd-space-5) var(--kd-space-3) var(--kd-space-4);
+	justify-content: space-between;
+	box-sizing: border-box;
 }
 div#leftbar span.leftbaritem {
 	display: flex;
-    flex-direction: row;
-    gap: 1em;
-    align-items: center;
+	flex-direction: row;
+	gap: var(--kd-space-3);
+	align-items: center;
 	cursor: pointer;
-	height: 2em;
+	min-height: 38px;
+	padding: var(--kd-space-1) var(--kd-space-3);
+	box-sizing: border-box;
+	border-radius: var(--kd-radius-sm);
+	font-size: 14.5px;
+	font-weight: 500;
+	line-height: 1.25;
+	transition: background-color var(--kd-dur-fast) var(--kd-ease-out), color var(--kd-dur-fast) var(--kd-ease-out);
 }
-span.leftbaritem img {height: 80%;}
+div#leftbar span.leftbaritem:hover {
+	background-color: var(--kd-nav-hover);
+	color: var(--kd-nav-text-active);
+}
+div#leftbar span.leftbaritem:active {background-color: var(--kd-nav-active);}
+div#leftbar span.leftbaritem:focus-visible {outline: none; box-shadow: var(--kd-focus-ring);}
+
+/* Theme toggle: offers the theme that is not active */
+span#themetoggle .themelight {display: none;}
+:root[data-kd-theme="dark"] span#themetoggle .themedark {display: none;}
+:root[data-kd-theme="dark"] span#themetoggle .themelight {display: inline;}
+span.leftbaritem img {
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+	object-fit: contain;
+	filter: var(--kd-icon-filter);
+}
 div#topleftbaritems, div#bottomleftbaritems {
 	display: flex;
-    flex-direction: column;
-    gap: 1em;
+	flex-direction: column;
+	gap: 2px;
 }
 div#topleftbaritems {
-	margin-bottom: 2rem;
-    max-height: 75%;
+	margin-bottom: var(--kd-space-8);
+	max-height: 75%;
 	overflow-y: auto;
+	scrollbar-width: thin;
+	scrollbar-color: var(--kd-line-strong) transparent;
+}
+div#bottomleftbaritems {
+	padding-top: var(--kd-space-4);
+	border-top: 1px solid var(--kd-nav-line);
 }
 
+label#projects {
+	font-size: 11.5px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	margin: 0 var(--kd-space-3) var(--kd-space-2);
+	color: var(--kd-nav-text-muted);
+}
+div#bottomleftbaritems span.leftbaritem:has(select#projects) {
+	padding: 0 0 var(--kd-space-3);
+	cursor: default;
+}
+div#bottomleftbaritems span.leftbaritem:has(select#projects):hover {background-color: transparent;}
+select#projects {
+	appearance: none;
+	-webkit-appearance: none;
+	width: 100%;
+	height: var(--kd-control-h);
+	padding: 0 var(--kd-space-8) 0 var(--kd-space-3);
+	margin: 0;
+	border: 1px solid var(--kd-line-strong);
+	border-radius: var(--kd-radius-sm);
+	outline: none;
+	background-color: var(--kd-nav-raised);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238C8D91' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right var(--kd-space-3) center;
+	color: var(--kd-nav-text-active);
+	font: inherit;
+	font-weight: 500;
+	text-transform: capitalize;
+	text-overflow: ellipsis;
+	cursor: pointer;
+	transition: border-color var(--kd-dur-fast) var(--kd-ease-out), box-shadow var(--kd-dur-fast) var(--kd-ease-out);
+}
+select#projects:hover {border-color: var(--kd-ink-3);}
+select#projects:focus-visible {
+	border-color: var(--kd-accent);
+	box-shadow: var(--kd-focus-ring);
+}
+option.projects {
+	text-transform: capitalize;
+	background-color: var(--kd-nav-raised);
+	color: var(--kd-nav-text-active);
+}
+
+/* Main content host */
 div#maincontent {
 	flex-grow: 1;
-    height: 100%;
-	transition: all 500ms;
+	height: 100%;
 	width: 100%;
+	min-width: 0;
 	overflow: hidden;
+	background-image: radial-gradient(circle, var(--kd-dots) 1px, transparent 1.5px);
+	background-size: 24px 24px;
+	opacity: 1;
+	transition: opacity var(--kd-dur-base) var(--kd-ease-out);
 }
-div#maincontent.close {
-	height: 0;
-	width: 100%;
-}
-div#welcomediv {
-	display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1em;
-    margin-top: 20vh;
-    margin-bottom: 20vh
-}
-img#mainlogo {width: 20vw;}
+div#maincontent.close {opacity: 0;}
 
-div#buttons {
-	display: flex;
-    flex-direction: row;
-    align-items: center;
-    width: 100%;
-    justify-content: space-around;
-}
-div#button {
+/* Welcome (home) view */
+div#welcomediv {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	width: 10em;
-	cursor: pointer;
+	gap: var(--kd-space-3);
+	padding: 0 var(--kd-space-6);
+	margin-top: 14vh;
+	margin-bottom: var(--kd-space-10);
+	text-align: center;
 }
-div#button img {width: 5em; height: 5em;}
+img#mainlogo {
+	width: clamp(180px, 20vw, 280px);
+	margin-bottom: var(--kd-space-3);
+	filter: var(--kd-logo-filter);
+}
+span#welcome {
+	font-size: clamp(28px, 3vw, 40px);
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	line-height: 1.15;
+	color: var(--kd-ink);
+	text-wrap: balance;
+}
+span#welcome_subheading {
+	font-size: var(--kd-text-lg);
+	color: var(--kd-ink-2);
+	max-width: 52ch;
+	text-wrap: pretty;
+}
 
-select#projects {
-	padding: 0.5em;
-    border-radius: 0.5em;
-    width: 100%;
-    outline: none;
-    border-color: transparent;
-    margin-bottom: 2em;
-    text-transform: capitalize;
-    background-color: #F2FAFF;
-    color: #4C4C4C;
+div#maincontent > div#buttons {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: stretch;
+	justify-content: center;
+	gap: var(--kd-space-4);
+	width: 100%;
+	max-width: 1040px;
+	margin: 0 auto;
+	padding: 0 var(--kd-space-6) var(--kd-space-10);
+	box-sizing: border-box;
 }
-option.projects {text-transform: capitalize;}
-label#projects {
-	font-size: 0.9em;
-    margin-left: 0.2em;
-    color: #4c4c4c;
+div#maincontent > div#buttons > div#button {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--kd-space-3);
+	width: 168px;
+	padding: var(--kd-space-6) var(--kd-space-4) var(--kd-space-5);
+	box-sizing: border-box;
+	background-color: var(--kd-surface);
+	border: 1px solid var(--kd-line);
+	border-radius: var(--kd-radius-md);
+	font-weight: 600;
+	text-align: center;
+	color: var(--kd-ink);
+	cursor: pointer;
+	transition: border-color var(--kd-dur-fast) var(--kd-ease-out), transform var(--kd-dur-fast) var(--kd-ease-out);
+}
+div#maincontent > div#buttons > div#button:hover {
+	border-color: var(--kd-line-strong);
+	transform: translateY(-2px);
+}
+div#maincontent > div#buttons > div#button:active {transform: scale(0.98);}
+div#maincontent > div#buttons > div#button img {width: 56px; height: 56px; object-fit: contain; filter: var(--kd-icon-filter);}
+
+/*
+ * Hosted frontend modules (commands/modules/iconlist.mjs, alerts.mjs) carry their own
+ * themed styles. Only the responsive adjustments for them live here (see the media queries below).
+ */
+
+/* Tablet */
+@media only screen and (max-width: 1100px) {
+	div#leftbar {width: 216px; min-width: 216px;}
+	div#maincontent > div#buttons > div#button {width: 148px;}
+}
+
+/* Mobile, matches MOBILE_MEDIA_QUERY in conf/app.json */
+@media only screen and (max-width: 959px) {
+	div#leftbar {width: 184px; min-width: 184px; padding: var(--kd-space-5) var(--kd-space-2);}
+	div#leftbar span.leftbaritem {gap: var(--kd-space-2); padding: var(--kd-space-1) var(--kd-space-2);}
+	div#welcomediv {margin-top: 8vh;}
+	span#welcome {font-size: var(--kd-text-xl);}
+	span#welcome_subheading {font-size: var(--kd-text-md);}
+	div#maincontent > div#buttons {gap: var(--kd-space-3); padding: 0 var(--kd-space-4) var(--kd-space-8);}
+	div#maincontent > div#buttons > div#button {width: 140px; padding: var(--kd-space-4) var(--kd-space-3);}
+	div#maincontent div#body > div#buttons {padding: 0 var(--kd-space-4) var(--kd-space-6); gap: var(--kd-space-3);}
+	div#maincontent div#body > div#buttons > div#button {width: 140px;}
+	div#maincontent div#body span#alertpartition, div#maincontent div#body div#alertcontainer,
+	div#maincontent div#body div#main > div#alertdiv[data-kd-noalerts] {margin-left: var(--kd-space-3); margin-right: var(--kd-space-3);}
+}
+
+/* Phones: navigation collapses to an icon rail */
+@media only screen and (max-width: 640px) {
+	div#leftbar {width: 64px; min-width: 64px; padding: var(--kd-space-4) var(--kd-space-2);}
+	div#leftbar span.leftbaritem {justify-content: center; padding: var(--kd-space-2); font-size: 0;}
+	span.leftbaritem img {width: 24px; height: 24px;}
+	label#projects {display: none;}
+	div#bottomleftbaritems span.leftbaritem:has(select#projects) {padding: 0 0 var(--kd-space-2);}
+	select#projects {padding: 0 var(--kd-space-1); background-image: none; font-size: var(--kd-text-xs); text-align: center;}
+	img#mainlogo {width: 160px;}
+	div#maincontent > div#buttons > div#button, div#maincontent div#body > div#buttons > div#button {width: calc(50% - var(--kd-space-2)); max-width: 160px;}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	div#maincontent, div#leftbar span.leftbaritem, div#maincontent div#button {transition: none;}
+	div#maincontent div#button:hover {transform: none;}
 }
 </style>
 
 <!doctype html>
-<html>
+<html data-kd-theme="{{KD_THEME}}">
 <head>
 	<meta charset="UTF-8">
 
-	<link href="./img/favicon.png" rel="icon" type="image/x-icon">
+	<link href="./img/favicon.svg" rel="icon" type="image/svg+xml">
 
 	<script type="module">
 	import {main} from "./js/main.mjs"; window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].main = main; 
 	import {loginmanager} from "./js/loginmanager.mjs"; window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].loginmanager = loginmanager;
+	import {theme} from "./js/theme.mjs"; window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].theme = theme;
 	main.registerHostingDivAndInitialContentTemplate(document.querySelector("div#maincontent"), 
 		document.querySelector("template#initialContent"), "close", 500);
 	main.showContent();
@@ -139,6 +294,12 @@ label#projects {
 	<span class="leftbaritem"><select id="projects" onchange="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].main.activeProjectChanged(this.value)">
 		{{#mainPageData.userprojects}}<option class="projects" name="{{{name}}}" value="{{{name}}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/mainPageData.userprojects}}
 	</select></span>
+	<span class="leftbaritem" id="themetoggle" role="button" tabindex="0" title="{{i18n.ToggleTheme}}" aria-label="{{i18n.ToggleTheme}}"
+			onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].theme.toggle()"
+			onkeydown="if (event.key == 'Enter' || event.key == ' ') {event.preventDefault(); this.click();}">
+		<img class="themedark" src="img/themedark.svg" alt=""><span class="themedark">{{i18n.ThemeDark}}</span>
+		<img class="themelight" src="img/themelight.svg" alt=""><span class="themelight">{{i18n.ThemeLight}}</span>
+	</span>
 	<span class="leftbaritem" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].loginmanager.logout()"><img src="img/door.svg"><span>Logout</span></span>
 </div>
 </div>

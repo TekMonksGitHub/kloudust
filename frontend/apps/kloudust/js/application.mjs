@@ -41,7 +41,8 @@ const main = async _ => {
 	const decodedURL = new URL($$.librouter.decodeURL(window.location.href)), 
 		justURL = new URL(`${decodedURL.protocol}//${decodedURL.host}${decodedURL.pathname}`).href;
 	if ($$.libsecurityguard.isAllowed(justURL)) $$.librouter.loadPage(decodedURL.href);
-	else $$.librouter.loadPage(APP_CONSTANTS.LOGIN_HTML);
+	else if (!$$.libsession.get(APP_CONSTANTS.USERID)) $$.librouter.loadPage(APP_CONSTANTS.LANDING_HTML);	// signed out visitors see the landing page
+	else $$.librouter.loadPage(APP_CONSTANTS.MAIN_HTML);
 }
 
 const interceptPageLoadData = _ => $$.librouter.addOnLoadPageData("*", async (data, _url) => {

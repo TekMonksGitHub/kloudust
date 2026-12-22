@@ -1,14 +1,17 @@
 <style>
 body {
-    width: 350px;
+    width: min(350px, calc(100vw - 6 * var(--kd-space-4)));
 }
 
 span#error {
     font: inherit;
-    font-size: smaller;
+    font-size: var(--kd-text-md);
+    line-height: 1.55;
+    color: var(--kd-ink);
     text-align: center;
-    width: 350px;
+    width: 100%;
     display: inline-block;
+    text-wrap: pretty;
 }
 </style>
 

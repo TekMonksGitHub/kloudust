@@ -1,15 +1,18 @@
 <style>
 span#message {
     font: inherit;
-    font-size: smaller;
+    font-size: var(--kd-text-md);
+    line-height: 1.55;
+    color: var(--kd-ink);
     text-align: center;
-    padding: 0px 2em 0px 2em;
+    padding: 0 var(--kd-space-4);
     display: inline-block;
+    text-wrap: pretty;
 }
 
 @media (hover: none) and (pointer: coarse) and (orientation: portrait) {
     span#message {padding: 0px;}
-    div#dialog {width: 90%;}
+    div#dialog {width: calc(100vw - 2 * var(--kd-space-4));}
 }
 </style>
 
