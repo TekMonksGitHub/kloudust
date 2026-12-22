@@ -1,0 +1,268 @@
+<!doctype html>
+<html data-kd-theme="{{KD_THEME}}">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="description" content="{{i18n.LandingHeroSub}}">
+
+	<link href="./img/favicon.svg" rel="icon" type="image/svg+xml">
+	<link href="./css/landing.css" rel="stylesheet">
+
+	<script type="module">
+	import {theme} from "./js/theme.mjs"; window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].theme = theme;
+	import {language} from "./js/language.mjs"; window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].language = language;
+	import {landing} from "./js/landing.mjs"; window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].landing = landing;
+	landing.init();
+	</script>
+
+	<title>{{i18n.LandingTitle}}</title>
+</head>
+
+<body>
+<header id="topbar">
+<div class="wrap">
+	<button type="button" class="brand" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].landing.scrollToSection('hero')"><img src="./img/kloudustlogo.svg" alt=""><span>Kloudust</span></button>
+	<nav id="sitenav" aria-label="{{i18n.LandingTitle}}">
+		<button type="button" class="linkbtn" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].landing.scrollToSection('compute')">{{i18n.LandingNavCompute}}</button>
+		<button type="button" class="linkbtn" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].landing.scrollToSection('networking')">{{i18n.LandingNavNetworking}}</button>
+		<button type="button" class="linkbtn" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].landing.scrollToSection('security')">{{i18n.LandingNavSecurity}}</button>
+		<button type="button" class="linkbtn" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].landing.scrollToSection('operations')">{{i18n.LandingNavOperations}}</button>
+	</nav>
+	<div class="actions">
+		<button type="button" class="icon" id="themetoggle" title="{{i18n.ToggleTheme}}" aria-label="{{i18n.ToggleTheme}}"
+				onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].theme.toggle()">
+			<img class="themedark" src="./img/themedark.svg" alt=""><img class="themelight" src="./img/themelight.svg" alt="">
+		</button>
+		<button type="button" class="btn ghost" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].landing.signIn()">{{i18n.LandingSignIn}}</button>
+		<a class="btn primary" href="mailto:sales@tekmonks.com">{{i18n.LandingTalkToSales}}</a>
+	</div>
+</div>
+</header>
+
+<main>
+<section id="hero">
+<div class="wrap">
+	{{#url._error}}<p class="loginerror" role="alert">{{i18n.LoginFailed}}</p>{{/url._error}}
+	<span class="pill reveal"><i></i>{{i18n.LandingEyebrow}}</span>
+	<h1 class="reveal">{{i18n.LandingHeroTitle}}</h1>
+	<p class="lede reveal">{{i18n.LandingHeroSub}}</p>
+	<div class="ctas reveal">
+		<button type="button" class="btn primary large" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].landing.signIn()">{{i18n.LandingHeroCTA}}
+			<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+		<a class="btn ghost large" href="mailto:sales@tekmonks.com">{{i18n.LandingTalkToSales}}</a>
+	</div>
+
+	<div class="shot reveal" role="img" aria-label="{{i18n.LandingHeroShot}}">
+	<div class="win" aria-hidden="true">
+		<div class="win-side">
+			<b><img src="./img/kloudustlogo.svg" alt="">Kloudust</b>
+			<span class="on"><img src="./img/vms.svg" alt="">Virtual machines</span>
+			<span><img src="./img/vnets.svg" alt="">Virtual networks</span>
+			<span><img src="./img/firewall.svg" alt="">Firewall rulesets</span>
+			<span><img src="./img/routers.svg" alt="">Routers</span>
+			<span><img src="./img/loadbalancers.svg" alt="">Load balancers</span>
+			<span><img src="./img/projects.svg" alt="">Projects</span>
+			<span><img src="./img/alerts.svg" alt="">Alerts</span>
+			<em>default</em>
+		</div>
+		<div class="win-main">
+			<div class="win-head"><strong>Virtual machines</strong><small>9</small><u><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>Search virtual machines…</u><i>Create</i></div>
+			<table class="mock">
+				<thead><tr><th>Name</th><th>Status</th><th>Private IP</th><th>Network</th><th>vCPU</th><th>Memory</th><th>OS</th></tr></thead>
+				<tbody>
+				<tr><td>webprod01</td><td><span class="state run">Running</span></td><td>10.10.1.11</td><td>webtier</td><td>4</td><td>8 GB</td><td>rhel9.6</td></tr>
+				<tr><td>webprod02</td><td><span class="state run">Running</span></td><td>10.10.1.12</td><td>webtier</td><td>4</td><td>8 GB</td><td>rhel9.6</td></tr>
+				<tr class="hl"><td>dbprimary</td><td><span class="state run">Running</span></td><td>10.10.2.21</td><td>datatier</td><td>8</td><td>32 GB</td><td>ubuntu22</td></tr>
+				<tr><td>dbreplica</td><td><span class="state run">Running</span></td><td>10.10.2.22</td><td>datatier</td><td>8</td><td>32 GB</td><td>ubuntu22</td></tr>
+				<tr><td>analytics</td><td><span class="state">Stopped</span></td><td>10.10.2.30</td><td>datatier</td><td>16</td><td>64 GB</td><td>ubuntu22</td></tr>
+				<tr><td>bastion</td><td><span class="state run">Running</span></td><td>10.10.0.5</td><td>mgmt</td><td>2</td><td>4 GB</td><td>rhel9.6</td></tr>
+				<tr><td>monitoring</td><td><span class="state run">Running</span></td><td>10.10.0.10</td><td>mgmt</td><td>2</td><td>8 GB</td><td>rhel9.6</td></tr>
+				<tr><td>cirunner</td><td><span class="state">Stopped</span></td><td>10.10.0.20</td><td>mgmt</td><td>4</td><td>8 GB</td><td>ubuntu22</td></tr>
+				</tbody>
+			</table>
+		</div>
+	</div>
+	</div>
+</div>
+</section>
+
+<section id="flow">
+<div class="wrap">
+	<h2 class="statement reveal">{{i18n.LandingFlowTitle}} <span>{{i18n.LandingFlowMuted}}</span></h2>
+	<ol class="flow">
+		<li class="reveal"><h3>{{i18n.LandingFlow1Title}}</h3><p>{{i18n.LandingFlow1Text}}</p></li>
+		<li class="reveal"><h3>{{i18n.LandingFlow2Title}}</h3><p>{{i18n.LandingFlow2Text}}</p></li>
+		<li class="reveal"><h3>{{i18n.LandingFlow3Title}}</h3><p>{{i18n.LandingFlow3Text}}</p></li>
+		<li class="reveal"><h3>{{i18n.LandingFlow4Title}}</h3><p>{{i18n.LandingFlow4Text}}</p></li>
+	</ol>
+</div>
+</section>
+
+<section id="compute">
+<div class="wrap feature">
+	<div class="copy reveal">
+		<span class="eyebrow">{{i18n.LandingNavCompute}}</span>
+		<h2 class="statement">{{i18n.LandingComputeTitle}} <span>{{i18n.LandingComputeMuted}}</span></h2>
+		<ul class="checks">
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingCompute1}}</li>
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingCompute2}}</li>
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingCompute3}}</li>
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingCompute4}}</li>
+		</ul>
+	</div>
+	<div class="stage reveal" id="computestage" aria-hidden="true">
+		<div class="card">
+			<header>Create virtual machine<small>default</small></header>
+			<div class="form">
+				<div><label>Name</label><div class="field focus">webprod03</div></div>
+				<div><label>Image</label><div class="field">Ubuntu Noble 24.04<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></div></div>
+				<div class="sizes"><div><b>4</b><span>vCPU</span></div><div><b>8 GB</b><span>Memory</span></div><div><b>80 GB</b><span>Disk</span></div></div>
+				<div><label>Network</label><div class="field">webtier</div></div>
+				<div class="submit"><span>Create</span></div>
+			</div>
+		</div>
+		<div class="toast"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4"/></svg>Snapshot of dbprimary saved</div>
+	</div>
+</div>
+</section>
+
+<section id="networking" class="flip">
+<div class="wrap feature">
+	<div class="copy reveal">
+		<span class="eyebrow">{{i18n.LandingNavNetworking}}</span>
+		<h2 class="statement">{{i18n.LandingNetTitle}} <span>{{i18n.LandingNetMuted}}</span></h2>
+		<ul class="checks">
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingNet1}}</li>
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingNet2}}</li>
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingNet3}}</li>
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingNet4}}</li>
+		</ul>
+	</div>
+	<div class="stage reveal" aria-hidden="true">
+		<div class="topology">
+			<div class="node lb accent">Load balancer · weblb<small>:443</small></div>
+			<div class="tiers">
+				<div class="tier"><b>webtier</b><code>10.10.1.0/24</code><span>webprod01<em>.11</em></span><span>webprod02<em>.12</em></span></div>
+				<div class="tier"><b>datatier</b><code>10.10.2.0/24</code><span>dbprimary<em>.21</em></span><span>dbreplica<em>.22</em></span></div>
+				<div class="tier"><b>mgmt</b><code>10.10.0.0/24</code><span>bastion<em>.5</em></span><span>monitoring<em>.10</em></span></div>
+			</div>
+			<div class="node">Router · edgerouter<small>.1 on each network</small></div>
+		</div>
+	</div>
+</div>
+</section>
+
+<section id="security">
+<div class="wrap feature">
+	<div class="copy reveal">
+		<span class="eyebrow">{{i18n.LandingNavSecurity}}</span>
+		<h2 class="statement">{{i18n.LandingSecTitle}} <span>{{i18n.LandingSecMuted}}</span></h2>
+		<ul class="checks">
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingSec1}}</li>
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingSec2}}</li>
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingSec3}}</li>
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingSec4}}</li>
+		</ul>
+	</div>
+	<div class="stage reveal" aria-hidden="true">
+		<div class="card">
+			<header>webpublic<small>Firewall ruleset</small></header>
+			<table class="rules">
+				<thead><tr><th>Direction</th><th>Protocol</th><th>Source</th><th>Port</th><th>Action</th></tr></thead>
+				<tbody>
+				<tr><td>in</td><td>tcp</td><td>*</td><td>80</td><td><span class="tag allow">Allow</span></td></tr>
+				<tr><td>in</td><td>tcp</td><td>*</td><td>443</td><td><span class="tag allow">Allow</span></td></tr>
+				<tr><td>in</td><td>tcp</td><td>203.0.113.0/24</td><td>22</td><td><span class="tag allow">Allow</span></td></tr>
+				<tr><td>in</td><td>all</td><td>*</td><td>*</td><td><span class="tag deny">Deny</span></td></tr>
+				</tbody>
+			</table>
+			<div class="applied"><span>webprod01</span><span>webprod02</span><span>bastion</span></div>
+		</div>
+	</div>
+</div>
+</section>
+
+<section id="operations" class="flip">
+<div class="wrap feature">
+	<div class="copy reveal">
+		<span class="eyebrow">{{i18n.LandingNavOperations}}</span>
+		<h2 class="statement">{{i18n.LandingOpsTitle}} <span>{{i18n.LandingOpsMuted}}</span></h2>
+		<ul class="checks">
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingOps1}}</li>
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingOps2}}</li>
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingOps3}}</li>
+			<li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>{{i18n.LandingOps4}}</li>
+		</ul>
+	</div>
+	<div class="stage reveal" id="opsstage" aria-hidden="true">
+		<div class="term">
+			<header><i></i><i></i><i></i>webprod01 · Console<span>Ctrl+Alt+Del</span></header>
+<pre>Ubuntu 24.04 LTS webprod01 tty1
+
+webprod01 login: <b>admin</b>
+Password:
+Welcome to Ubuntu 24.04 LTS
+
+<b>admin@webprod01:~$</b> systemctl is-active nginx
+active
+<b>admin@webprod01:~$</b> <i></i></pre>
+		</div>
+		<div class="toast"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v2M8 12v2M2 8h2M12 8h2"/><circle cx="8" cy="8" r="3"/></svg>Automation “nightly snapshots” finished</div>
+	</div>
+</div>
+</section>
+
+<section id="platform">
+<div class="wrap">
+	<h2 class="statement reveal">{{i18n.LandingGridTitle}} <span>{{i18n.LandingGridMuted}}</span></h2>
+	<div class="grid reveal">
+		<article><img src="./img/projects.svg" alt="">
+			<h3>{{i18n.LandingGrid1Title}}</h3><p>{{i18n.LandingGrid1Text}}</p></article>
+		<article><img src="./img/addhost.svg" alt="">
+			<h3>{{i18n.LandingGrid2Title}}</h3><p>{{i18n.LandingGrid2Text}}</p></article>
+		<article><img src="./img/addimage.svg" alt="">
+			<h3>{{i18n.LandingGrid3Title}}</h3><p>{{i18n.LandingGrid3Text}}</p></article>
+		<article><img src="./img/createwindowsvdi.svg" alt="">
+			<h3>{{i18n.LandingGrid4Title}}</h3><p>{{i18n.LandingGrid4Text}}</p></article>
+		<article><img src="./img/snapshot.svg" alt="">
+			<h3>{{i18n.LandingGrid5Title}}</h3><p>{{i18n.LandingGrid5Text}}</p></article>
+		<article><img src="./img/languages.svg" alt="">
+			<h3>{{i18n.LandingGrid6Title}}</h3><p>{{i18n.LandingGrid6Text}}</p></article>
+	</div>
+</div>
+</section>
+
+<section id="cta">
+<div class="wrap">
+	<div class="closing reveal">
+		<h2 class="statement">{{i18n.LandingCTATitle}}</h2>
+		<p>{{i18n.LandingCTAText}}</p>
+		<div class="ctas">
+			<button type="button" class="btn primary large" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].landing.signIn()">{{i18n.LandingHeroCTA}}
+				<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+			<a class="btn ghost large" href="mailto:sales@tekmonks.com">{{i18n.LandingTalkToSales}}</a>
+		</div>
+	</div>
+</div>
+</section>
+</main>
+
+<footer>
+<div class="wrap">
+	<button type="button" class="brand" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].landing.scrollToSection('hero')"><img src="./img/kloudustlogo.svg" alt=""><span>Kloudust</span></button>
+	<span>© 2026 {{i18n.LandingFooterRights}}</span>
+	<nav>
+		<button type="button" class="linkbtn" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].landing.signIn()">{{i18n.LandingSignIn}}</button>
+		<a class="linkbtn" href="mailto:sales@tekmonks.com">{{i18n.LandingTalkToSales}}</a>
+		<a class="linkbtn" href="{{{APP_CONSTANTS.APP_ABOUT_URL}}}" target="_blank" rel="noopener">{{i18n.LandingFooterAbout}}</a>
+	</nav>
+	<div class="langs" role="group" aria-label="{{i18n.LandingLanguage}}">
+		<button type="button" class="linkbtn" lang="en" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].language.changeLanguage('en')">English</button>
+		<button type="button" class="linkbtn" lang="hi" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].language.changeLanguage('hi')">हिंदी</button>
+		<button type="button" class="linkbtn" lang="ja" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].language.changeLanguage('ja')">日本語</button>
+		<button type="button" class="linkbtn" lang="zh" onclick="window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].language.changeLanguage('zh')">中文</button>
+	</div>
+</div>
+</footer>
+</body>
+</html>

@@ -19,7 +19,7 @@ async function handleLoginResult(fetchResponse) {
         const projectsLookupResult = await $$.libapimanager.rest(APP_CONSTANTS.API_KLOUDUSTCMD, 'POST', {cmd: 'getUserProjects'}, true);
         if (!projectsLookupResult.result) {
             LOG.error(`Login failed due to no Kloudust projects assigned to the user.`); 
-            $$.librouter.loadPage(`${APP_CONSTANTS.LOGIN_HTML}?_error=true`);
+            $$.librouter.loadPage(`${APP_CONSTANTS.LANDING_HTML}?_error=true`);
             return;
         } else $$.libsession.set(APP_CONSTANTS.ASSIGNED_PROJECTS_SESSION_KEY, projectsLookupResult.projects);
 
@@ -36,7 +36,7 @@ async function handleLoginResult(fetchResponse) {
         $$.libsecurityguard.setCurrentRole(APP_CONSTANTS.USER_ROLE);  // we only have user and guest at this level 
         if (!APP_CONSTANTS.INSECURE_DEVELOPMENT_MODE) startAutoLogoutTimer();   
         $$.librouter.loadPage(APP_CONSTANTS.MAIN_HTML);
-    } else {LOG.error(`Kloudust or MonkVision login failed.`); $$.librouter.loadPage(`${APP_CONSTANTS.LOGIN_HTML}?_error=true`);}
+    } else {LOG.error(`Kloudust or MonkVision login failed.`); $$.librouter.loadPage(`${APP_CONSTANTS.LANDING_HTML}?_error=true`);}
 }
 
 const addLogoutListener = listener => logoutListeners.push(listener);
@@ -59,8 +59,6 @@ async function logout() {
 }
 
 const interceptPageLoadData = _ => {
-    $$.librouter.addOnLoadPageData(APP_CONSTANTS.LOGIN_HTML, async (data, _url) => {
-	    data.LOGIN_API_KEY = apiman.getAPIKeyFor(`${APP_CONSTANTS.API_PATH}}/login`); });
     $$.librouter.addOnLoadPageData(APP_CONSTANTS.LOGINRESULT_HTML, async (data, _url) => {
         data.LOGIN_API_KEY = apiman.getAPIKeyFor(`${APP_CONSTANTS.API_PATH}}/login`); });
 }
