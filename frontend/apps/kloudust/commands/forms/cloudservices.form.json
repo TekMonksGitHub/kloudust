@@ -86,11 +86,7 @@
     "i18nPrefix": "VMS",
 
     "onclickrow_html": [
-        "<style>div#onclick_html{background-color: #F8F8F8; width: auto;} div#close{display: none !important}</style>",
-        "<style>div#onclickrow_html{height: 3.5em;} div#body{background-color: #F8F8F8 !important}</style>",
-        "<style>div#buttons{margin: 0 !important; justify-content: space-between !important; height: 100% !important; gap: 3em !important;}</style>",
-        "<style>div#button{height: 100% !important; max-height: 100% !important; margin: 0 !important; color: #BC5205 !important; width: 5em !important; font-size: 0.8em !important;}</style>",
-        "<style>div#button img {width: 3em !important; height: 3em !important;}</style>"
+        "<style>div#onclickrow_html{height: 3.5em;} div#buttons{justify-content: space-between; gap: 3em;} div#button{width: 5em;}</style>"
     ],
 
     "clickrow_javascript": [
