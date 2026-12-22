@@ -8,69 +8,78 @@
 
 const HTML_TEMPLATE = `
 <style>
-::-webkit-scrollbar {
-    width: 0.5em !important;
-    height: 0.5em !important;
-    scroll-behavior: smooth !important;
-}
-::-webkit-scrollbar-track {
-    -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3) !important;
-    box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3) !important;
-    margin: 5em;
-    border-radius: 1em !important;
-}
-::-webkit-scrollbar-thumb {
-    background-color: darkgrey !important;
-    border-radius: 1em !important;
-    background-clip: padding-box;
-}
-
-body {height: 100%; margin: 0;}
-
 div#body {
     overflow: hidden;
     max-height: 100%;
     box-sizing: border-box;
-    color: #4C4C4C;
-    background-color: #EBECEE;
     height: 100%;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
+    font-family: var(--kd-font-sans);
+    color: var(--kd-ink);
+    background-color: transparent;
 }
 
 div#close {
-    padding: 0.2em 0.6em;
-    background-color: #BC5205;
-    border-radius: 0.2em;
-    margin: 1em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    margin: var(--kd-space-3) var(--kd-space-4);
+    box-sizing: border-box;
+    border-radius: var(--kd-radius-sm);
+    background-color: transparent;
+    color: var(--kd-ink-2);
+    font-size: 0;
     cursor: pointer;
-    color: #EBECEE;
+    transition: background-color var(--kd-dur-fast) var(--kd-ease-out), color var(--kd-dur-fast) var(--kd-ease-out);
 }
+div#close::after {content: "\\2715"; font-size: var(--kd-text-lg); line-height: 1;}
+div#close:hover {background-color: var(--kd-surface-hover); color: var(--kd-ink);}
+div#close:active {transform: scale(0.96);}
 
 div#buttons {
-	display: flex;
+    display: flex;
     flex-direction: row;
     align-items: center;
-    width: 100%;
-    justify-content: left;
-    margin-top: 2em;
+    justify-content: flex-start;
     flex-wrap: wrap;
+    gap: var(--kd-space-4);
+    width: 100%;
+    margin-top: 0;
+    padding: var(--kd-space-1) var(--kd-space-8) var(--kd-space-8);   /* top room so the hover lift is not clipped by overflow-y */
+    box-sizing: border-box;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--kd-line-strong) transparent;
 }
 div#button {
-	display: flex;
+    display: flex;
     flex-direction: column;
     align-items: center;
-    width: 10em;
-    cursor: pointer;
     justify-content: center;
-    height: 7em;
-    max-height: 7em;
+    gap: var(--kd-space-3);
+    width: 160px;
+    height: auto;
+    margin: 0;
+    padding: var(--kd-space-5) var(--kd-space-3) var(--kd-space-4);
+    box-sizing: border-box;
     overflow: hidden;
-    font-size: 0.9em;
-    margin: 1.5em;
+    background-color: var(--kd-surface);
+    border: 1px solid var(--kd-line);
+    border-radius: var(--kd-radius-md);
+    color: var(--kd-ink);
+    font-size: var(--kd-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color var(--kd-dur-fast) var(--kd-ease-out), transform var(--kd-dur-fast) var(--kd-ease-out);
 }
-div#button img {width: 5em; height: 5em;}
+div#button:hover {border-color: var(--kd-line-strong); transform: translateY(-2px);}
+div#button:active {transform: scale(0.98);}
+div#button img {width: 48px; height: 48px; object-fit: contain; filter: var(--kd-icon-filter);}
 div#button span {text-align: center;}
 </style>
 {{#style}}<style>{{{.}}}</style>{{/style}}
