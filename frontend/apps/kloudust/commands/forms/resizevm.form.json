@@ -149,7 +149,7 @@
         "const vm = APP_CONSTANTS.ENV._vms_form_data||{}, cores = shadowRoot.querySelector('#cores'), memory = shadowRoot.querySelector('#memory'), restart = shadowRoot.querySelector('#restart');",
         "if ((vm.os||'').toLowerCase().startsWith('win') && vm.powerstate !== 'stopped') {",
         "    const note = Object.assign(document.createElement('div'), {hidden: true, innerHTML: '<b>&#9888; Note:</b> {{{i18n.VMResizeWindowsNote}}}'});",
-        "    note.style.cssText = 'font-size:smaller; color:#F5A623; background:rgba(245,166,35,0.12); border-radius:0.3em; padding:0.5em 0.7em; margin:-1.2em 0 2em 0;'; restart.after(note);",
+        "    note.style.cssText = 'font-size:smaller; color:var(--kd-warning); background:color-mix(in srgb, var(--kd-warning) 12%, transparent); border-radius:var(--kd-radius-sm); padding:0.5em 0.7em; margin:-1.2em 0 2em 0;'; restart.after(note);",
         "    let userRestart = restart.value; restart.addEventListener('change', () => userRestart = restart.value);",
         "    const toggle = () => { const show = !!((cores.value && +cores.value < vm.cpus) || (memory.value && +memory.value < vm.memory)); if (show === !note.hidden) return; note.hidden = !show; restart.value = show ? 'true' : userRestart; };",
         "    cores.addEventListener('input', toggle); memory.addEventListener('input', toggle);",

@@ -6,7 +6,7 @@
  -->
 
 <style>
-body{
+body {
     margin: 0; padding: 0;
     font-family: inherit;
     font-size: inherit;
@@ -14,40 +14,92 @@ body{
 }
 
 select, input {
-    background-color: inherit;
-    color: inherit;
-    border: none;
-    border-bottom: 1px solid;
-    padding: 0.2em 0em 0.2em 0.5em;
+    min-width: 0;
+    height: var(--kd-control-h);
+    padding: 0 var(--kd-space-3);
+    box-sizing: border-box;
+    background-color: var(--kd-canvas);
+    color: var(--kd-ink);
+    border: 1px solid var(--kd-line-strong);
+    border-radius: var(--kd-radius-sm);
     outline: none;
+    font-family: inherit;
+    font-size: var(--kd-text-md);
+    transition: border-color var(--kd-dur-fast) var(--kd-ease-out), box-shadow var(--kd-dur-fast) var(--kd-ease-out);
+}
+select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: var(--kd-space-8);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238C8D91' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right var(--kd-space-3) center;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+select:hover, input:hover {border-color: var(--kd-ink-3);}
+select:focus, input:focus {
+    border-color: var(--kd-accent);
+    box-shadow: var(--kd-focus-ring);
 }
 
-select option {
-    background-color: white;
-    color: black;
+span#vnetsrow select option {
+    background-color: var(--kd-surface);
+    color: var(--kd-ink);
 }
+span#vnetsrow input::placeholder {color: var(--kd-ink-3); opacity: 1;}
 
 span#vnetsrow {
     width: 100%;
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
-    margin-bottom: 2em;
+    align-items: center;
+    gap: var(--kd-space-2);
+    margin-bottom: var(--kd-space-2);
 }
+span#vnetsrow select, span#vnetsrow input {flex: 1 1 0;}
 
 span#buttonspan {
     display: flex;
-    min-width: 4em;
-    justify-content: space-between;
-    margin-left: 0.5em 
+    flex-shrink: 0;
+    gap: var(--kd-space-1);
+    align-items: center;
 }
-span.roundbutton {
-    border: 1px solid black;
-    width: 1.4em;
-    height: 1.4em;
-    border-radius: 1.4em;
-    text-align: center;
-    font-size: 1em;
+span#vnetsrow span.roundbutton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    box-sizing: border-box;
+    border: 1px solid var(--kd-line-strong);
+    border-radius: var(--kd-radius-pill);
+    background-color: var(--kd-surface);
+    color: var(--kd-ink-2);
+    font-size: var(--kd-text-lg);
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color var(--kd-dur-fast) var(--kd-ease-out), border-color var(--kd-dur-fast) var(--kd-ease-out), color var(--kd-dur-fast) var(--kd-ease-out);
+}
+span#vnetsrow span.roundbutton:hover {
+    background-color: var(--kd-accent-tint);
+    border-color: var(--kd-accent);
+    color: var(--kd-accent);
+}
+span#vnetsrow span.roundbutton:active {transform: scale(0.94);}
+
+@media (prefers-reduced-motion: reduce) {
+    select, input, span#vnetsrow span.roundbutton {transition: none;}
+    span#vnetsrow span.roundbutton:active {transform: none;}
+}
+
+/* Mobile, matches MOBILE_MEDIA_QUERY in conf/app.json */
+@media only screen and (max-width: 959px) {
+    span#vnetsrow {flex-wrap: wrap; margin-bottom: var(--kd-space-4);}
+    span#vnetsrow select, span#vnetsrow input {flex: 1 1 100%;}
+    span#vnetsrow span#buttonspan {margin-left: auto;}
 }
 
 {{#style}}{{{.}}}{{/style}}

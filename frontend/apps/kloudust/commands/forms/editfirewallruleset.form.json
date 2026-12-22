@@ -49,8 +49,7 @@
     {"id": "firewall_description", "type": "text", "placeholder": "{{{i18n.FirewallDescription}}}", "value":"{{{APP_CONSTANTS.ENV._firewallruleset_form_data.description}}}"},
     {"id": "firewall_settings", "type": "hidden", "value":"[]"},
     {"id": "update", "type": "hidden", "value": "true"},
-    {"id": "firewallRulesComponent", "inputtype": "firewall-rules",
-        "style":"body{background-color: #4C4C4C; color: #DCDCDC} select option{background-color: #4c4c4cc9; color: #DCDCDC} input::placeholder{color: #DCDCDC} span.roundbutton{border: 1px solid #DCDCDC}"}
+    {"id": "firewallRulesComponent", "inputtype": "firewall-rules"}
     ],
 
     "submitlabel": "{{{i18n.FirewallSubmitLabel}}}",

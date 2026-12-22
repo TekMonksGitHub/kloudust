@@ -50,8 +50,7 @@
         "pattern":"[0-9a-zA-Z]+", "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"},
     {"id": "firewall_description", "type": "text", "placeholder": "{{{i18n.FirewallRulesetDescription}}}"},
     {"id": "firewall_settings", "type": "hidden", "value":"[]"},
-    {"id": "firewallRulesComponent", "inputtype": "firewall-rules", 
-        "style":"body{background-color: #4C4C4C; color: #DCDCDC} select option{background-color: #4c4c4cc9; color: #DCDCDC} input::placeholder{color: #DCDCDC} span.roundbutton{border: 1px solid #DCDCDC}"}
+    {"id": "firewallRulesComponent", "inputtype": "firewall-rules"}
     ],
 
     "submitlabel": "{{{i18n.FirewallSubmitLabel}}}",
