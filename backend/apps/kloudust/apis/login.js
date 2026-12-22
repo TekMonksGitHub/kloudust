@@ -47,7 +47,7 @@ function _getOTK(_jsonReq) {
 async function _verifyJWT(jsonReq) {
     let tokenValidationResult; try {
         tokenValidationResult = await httpClient.fetch(
-            `${API_JWT_VALIDATION}?jwt=${jsonReq.jwt}${jsonReq.cmdline?"&noonce=true":""}`);    // if not command line, then keep session alive
+            `${API_JWT_VALIDATION}?jwt=${jsonReq.jwt}${(jsonReq.cmdline||LOGIN_LISTENERS.length)?"&noonce=true":""}`);    // if not command line, then keep session alive
     } catch (err) {
         KLOUD_CONSTANTS.LOGERROR(`Network error validating JWT token ${jsonReq.jwt}, validation failed.`);
         return CONSTANTS.FALSE_RESULT;
