@@ -7,23 +7,6 @@
 
 "i18n": {
     "en": {
-        "CONSOLE_COLORS": {
-            "ACCENT": "#03B3FF",
-            "BACKGROUND": "#1b1b1d",
-            "BORDER": "#38383b",
-            "CONNECTED": "#40c463",
-            "CONNECTING": "#e9a34a",
-            "CONNECTION_BORDER": "#3a3a3d",
-            "CONNECTION_TEXT": "#bfc3c9",
-            "DISCONNECTED": "#888",
-            "ERROR": "#ff6b6b",
-            "HOST_PICKER_BORDER": "#4788C7",
-            "ICON_BACKGROUND": "#F1F2F4",
-            "TEXT": "#e6e6e6",
-            "TITLE": "#f0f0f0",
-            "TOOLBAR": "#252528",
-            "UNREACHABLE": "#ff5555"
-        },
         "CONSOLE_IMAGES": {
             "HOST_CONSOLE_IMG": "img/hostconsole.svg",
             "HOST_SELECTION_CONSOLE_IMG": "img/hostSelectionConsole.svg"
@@ -31,23 +14,6 @@
         "CUSTOM_CMD_PARAMS": ["sql","hostname","hostcommand","workingDirectory"]
     },
     "hi": {
-        "CONSOLE_COLORS": {
-            "ACCENT": "#03B3FF",
-            "BACKGROUND": "#1b1b1d",
-            "BORDER": "#38383b",
-            "CONNECTED": "#40c463",
-            "CONNECTING": "#e9a34a",
-            "CONNECTION_BORDER": "#3a3a3d",
-            "CONNECTION_TEXT": "#bfc3c9",
-            "DISCONNECTED": "#888",
-            "ERROR": "#ff6b6b",
-            "HOST_PICKER_BORDER": "#4788C7",
-            "ICON_BACKGROUND": "#F1F2F4",
-            "TEXT": "#e6e6e6",
-            "TITLE": "#f0f0f0",
-            "TOOLBAR": "#252528",
-            "UNREACHABLE": "#ff5555"
-        },
         "CONSOLE_IMAGES": {
             "HOST_CONSOLE_IMG": "img/hostconsole.svg",
             "HOST_SELECTION_CONSOLE_IMG": "img/hostSelectionConsole.svg"
@@ -55,23 +21,6 @@
         "CUSTOM_CMD_PARAMS": ["sql","hostname","hostcommand","workingDirectory"]
     },
     "ja": {
-        "CONSOLE_COLORS": {
-            "ACCENT": "#03B3FF",
-            "BACKGROUND": "#1b1b1d",
-            "BORDER": "#38383b",
-            "CONNECTED": "#40c463",
-            "CONNECTING": "#e9a34a",
-            "CONNECTION_BORDER": "#3a3a3d",
-            "CONNECTION_TEXT": "#bfc3c9",
-            "DISCONNECTED": "#888",
-            "ERROR": "#ff6b6b",
-            "HOST_PICKER_BORDER": "#4788C7",
-            "ICON_BACKGROUND": "#F1F2F4",
-            "TEXT": "#e6e6e6",
-            "TITLE": "#f0f0f0",
-            "TOOLBAR": "#252528",
-            "UNREACHABLE": "#ff5555"
-        },
         "CONSOLE_IMAGES": {
             "HOST_CONSOLE_IMG": "img/hostconsole.svg",
             "HOST_SELECTION_CONSOLE_IMG": "img/hostSelectionConsole.svg"
@@ -79,23 +28,6 @@
         "CUSTOM_CMD_PARAMS": ["sql","hostname","hostcommand","workingDirectory"]
     },
     "zh": {
-        "CONSOLE_COLORS": {
-            "ACCENT": "#03B3FF",
-            "BACKGROUND": "#1b1b1d",
-            "BORDER": "#38383b",
-            "CONNECTED": "#40c463",
-            "CONNECTING": "#e9a34a",
-            "CONNECTION_BORDER": "#3a3a3d",
-            "CONNECTION_TEXT": "#bfc3c9",
-            "DISCONNECTED": "#888",
-            "ERROR": "#ff6b6b",
-            "HOST_PICKER_BORDER": "#4788C7",
-            "ICON_BACKGROUND": "#F1F2F4",
-            "TEXT": "#e6e6e6",
-            "TITLE": "#f0f0f0",
-            "TOOLBAR": "#252528",
-            "UNREACHABLE": "#ff5555"
-        },
         "CONSOLE_IMAGES": {
             "HOST_CONSOLE_IMG": "img/hostconsole.svg",
             "HOST_SELECTION_CONSOLE_IMG": "img/hostSelectionConsole.svg"
@@ -122,7 +54,7 @@
 
     "rendered_javascript": [
         "const form = arguments[0], {cmdmanager} = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
-        "const COLORS = await $$.libi18n.get('CONSOLE_COLORS'),",
+        "const COLORS = {ACCENT: 'var(--kd-accent-bright)', BACKGROUND: 'var(--kd-code-bg)', BORDER: 'var(--kd-code-line)', ERROR: 'var(--kd-code-error)', TEXT: 'var(--kd-code-ink)', TITLE: 'var(--kd-code-ink)', TOOLBAR: 'color-mix(in srgb, var(--kd-code-ink) 6%, var(--kd-code-bg))', CONNECTED: 'var(--kd-code-success)', CONNECTING: '#FBBF24', CONNECTION_BORDER: 'var(--kd-code-line)', CONNECTION_TEXT: 'color-mix(in srgb, var(--kd-code-ink) 80%, var(--kd-code-bg))', DISCONNECTED: 'color-mix(in srgb, var(--kd-code-ink) 55%, var(--kd-code-bg))', HOST_PICKER_BORDER: 'var(--kd-code-line)', ICON_BACKGROUND: 'var(--kd-code-icon-bg)', UNREACHABLE: '#F87171'},",
         "    CONSOLE_IMAGES = await $$.libi18n.get('CONSOLE_IMAGES'),",
         "    CUSTOM_CMD_PARAMS = await $$.libi18n.get('CUSTOM_CMD_PARAMS');",
         "const root = form._form_shadowroot;",
@@ -130,35 +62,35 @@
         "root.querySelector('#required').style.display = 'none';",
         "root.querySelector('#bottombar').style.display = 'none';",
         "const main = root.querySelector('#main'); main.style.padding = '1.5em';",
-        "const heading = document.createElement('div'); heading.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:1em;width:100%;padding:.5em 0 .8em;box-sizing:border-box;font-family:sans-serif';",
+        "const heading = document.createElement('div'); heading.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:1em;width:100%;padding:.5em 0 .8em;box-sizing:border-box;font-family:var(--kd-font-sans)';",
         "const headingInfo = document.createElement('div'); headingInfo.style.cssText = 'display:flex;align-items:center;gap:.75em';",
-        "const headingIcon = document.createElement('img'); headingIcon.src = `${APP_CONSTANTS.APP_PATH}/${CONSOLE_IMAGES.HOST_CONSOLE_IMG}`; headingIcon.alt = ''; headingIcon.style.cssText = `width:40px;height:40px;background:${COLORS.ICON_BACKGROUND};border-radius:6px`;",
+        "const headingIcon = document.createElement('img'); headingIcon.src = `${APP_CONSTANTS.APP_PATH}/${CONSOLE_IMAGES.HOST_CONSOLE_IMG}`; headingIcon.alt = ''; headingIcon.style.cssText = `width:40px;height:40px;background:${COLORS.ICON_BACKGROUND};border-radius:var(--kd-radius-sm)`;",
         "const headingText = document.createElement('div'); headingText.style.cssText = 'display:flex;flex-direction:column;gap:.2em';",
-        "const title = document.createElement('strong'); title.textContent = 'Host console'; title.style.cssText = `display:block;color:${COLORS.TITLE};font-size:1.15em;margin-bottom:.3em`;",
-        "const warning = document.createElement('span'); warning.textContent = 'Pick a host to connect, then run commands as root. Host commands can destabilize or crash the cloud.'; warning.style.cssText = `color:${COLORS.ACCENT};font-size:12px`;",
+        "const title = document.createElement('strong'); title.textContent = 'Host console'; title.style.cssText = `display:block;color:var(--kd-ink);font-size:1.15em;margin-bottom:.3em`;",
+        "const warning = document.createElement('span'); warning.textContent = 'Pick a host to connect, then run commands as root. Host commands can destabilize or crash the cloud.'; warning.style.cssText = `color:var(--kd-accent);font-size:12px`;",
         "headingText.append(title, warning); headingInfo.append(headingIcon, headingText);",
         "const closeButton = root.querySelector('#close'); closeButton.style.margin = '0'; closeButton.style.flex = 'none';",
         "heading.append(headingInfo, closeButton); main.appendChild(heading);",
         "const terminal = document.createElement('div');",
-        "terminal.style.cssText = `display:flex;flex-direction:column;background:${COLORS.BACKGROUND};color:${COLORS.TEXT};font:13px monospace;width:100%;height:calc(100vh - 9em);min-height:360px;max-height:none;margin:0;box-sizing:border-box;border:1px solid ${COLORS.BORDER};border-radius:8px;overflow:hidden`;",
+        "terminal.style.cssText = `display:flex;flex-direction:column;background:${COLORS.BACKGROUND};color:${COLORS.TEXT};font:13px var(--kd-font-mono);width:100%;height:calc(100vh - 9em);min-height:360px;max-height:none;margin:0;box-sizing:border-box;border:1px solid ${COLORS.BORDER};border-radius:var(--kd-radius-md);overflow:hidden`;",
         "main.appendChild(terminal);",
         "const toolbar = document.createElement('div'); toolbar.style.cssText = `position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:.7em;padding:.65em 1em;background:${COLORS.TOOLBAR};border-bottom:1px solid ${COLORS.BORDER}`;",
-        "const hostPicker = document.createElement('select'); hostPicker.style.cssText = `flex:0 1 30em;min-width:14em;width:auto;margin:0;align-self:center;background:${COLORS.BACKGROUND} url('${APP_CONSTANTS.APP_PATH}/${CONSOLE_IMAGES.HOST_SELECTION_CONSOLE_IMG}') no-repeat .5em center;background-size:1.5em 1.5em;color:${COLORS.TEXT};border:1px solid ${COLORS.HOST_PICKER_BORDER};border-radius:5px;padding:.5em .5em .5em 2.5em;font:inherit`;",
+        "const hostPicker = document.createElement('select'); hostPicker.style.cssText = `flex:0 1 30em;min-width:14em;width:auto;margin:0;align-self:center;background:${COLORS.BACKGROUND} url('${APP_CONSTANTS.APP_PATH}/${CONSOLE_IMAGES.HOST_SELECTION_CONSOLE_IMG}') no-repeat .5em center;background-size:1.5em 1.5em;color:${COLORS.TEXT};border:1px solid ${COLORS.HOST_PICKER_BORDER};border-radius:var(--kd-radius-sm);padding:.5em .5em .5em 2.5em;font:inherit`;",
         "hostPicker.disabled = Boolean(form.hostconsole_hostname);",
-        "const connection = document.createElement('span'); connection.style.cssText = `display:inline-flex;align-self:center;align-items:center;gap:.5em;color:${COLORS.CONNECTION_TEXT};background:${COLORS.BACKGROUND};border:1px solid ${COLORS.CONNECTION_BORDER};border-radius:1em;padding:.4em .75em;font:11px sans-serif`;",
+        "const connection = document.createElement('span'); connection.style.cssText = `display:inline-flex;align-self:center;align-items:center;gap:.5em;color:${COLORS.CONNECTION_TEXT};background:${COLORS.BACKGROUND};border:1px solid ${COLORS.CONNECTION_BORDER};border-radius:var(--kd-radius-pill);padding:.4em .75em;font:11px var(--kd-font-sans)`;",
         "const connectionDot = document.createElement('span'); connectionDot.textContent = '●'; connectionDot.style.color = COLORS.DISCONNECTED;",
         "const connectionText = document.createElement('span'); connectionText.textContent = 'Not connected'; connection.append(connectionDot, connectionText);",
         "toolbar.append(hostPicker, connection); terminal.appendChild(toolbar);",
         "const transcript = document.createElement('div'); transcript.style.cssText = 'flex:1;min-height:0;overflow:auto;padding:1em;white-space:pre-wrap'; terminal.appendChild(transcript);",
         "const commandHistory = form.hostconsole_history = []; let commandHistoryIndex = 0;",
-        "const footer = document.createElement('div'); footer.style.cssText = `display:flex;justify-content:space-between;gap:1em;padding:.5em 1em;color:${COLORS.DISCONNECTED};background:${COLORS.TOOLBAR};border-top:1px solid ${COLORS.BORDER};font:11px sans-serif`;",
+        "const footer = document.createElement('div'); footer.style.cssText = `display:flex;justify-content:space-between;gap:1em;padding:.5em 1em;color:${COLORS.DISCONNECTED};background:${COLORS.TOOLBAR};border-top:1px solid ${COLORS.BORDER};font:11px var(--kd-font-sans)`;",
         "footer.textContent = 'Enter run  ·  Shift+Enter new line  ·  ↑↓ history';",
         "const auditNote = document.createElement('span'); auditNote.textContent = 'Commands are written to the audit log'; footer.appendChild(auditNote); terminal.appendChild(footer);",
         "const addPrompt = () => {",
         "    const line = document.createElement('div'); line.style.cssText = 'display:flex;align-items:flex-start;margin:.35em 0';",
         "    const prompt = document.createElement('span'); const cwd = form.hostconsole_cwd||'/root'; const promptPath = cwd == '/root' ? '~' : cwd.startsWith('/root/') ? `~${cwd.slice(5)}` : cwd; prompt.textContent = `root@${hostPicker.value}:${promptPath}# `; prompt.style.color = COLORS.ACCENT;",
         "    const input = document.createElement('textarea'); input.rows = 1; input.autocomplete = 'off'; input.spellcheck = false;",
-        "    input.style.cssText = `flex:1;min-width:0;width:100%;height:auto;min-height:1.4em;box-sizing:border-box;resize:vertical;max-height:10em;background:transparent;border:0;outline:0;color:${COLORS.TEXT};font:inherit;margin:0;padding:0;white-space:pre-wrap`;",
+        "    input.style.cssText = `flex:1;min-width:0;width:100%;height:auto;min-height:1.4em;box-sizing:border-box;resize:vertical;max-height:10em;background:transparent;border:0;border-radius:0;box-shadow:none;outline:0;color:${COLORS.TEXT};font:inherit;margin:0;padding:0;white-space:pre-wrap`;",
         "    line.append(prompt, input); transcript.appendChild(line); input.focus();",
         "    input.addEventListener('keydown', async event => {",
         "        if (event.key == 'ArrowUp' && !input.value) { event.preventDefault(); if (commandHistoryIndex > 0) input.value = commandHistory[--commandHistoryIndex]; return; }",
