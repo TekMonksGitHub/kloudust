@@ -275,7 +275,7 @@ if ! sudo chmod +x /kloudust/local/system/hostinit/010-start-$DEFAULT_KD_NET-net
 
 # Start guest VMs using Kloudust's hostinit instead of libvirt's autostart.
 # Existing libvirt autostart settings are disabled here so subsequent host boots are controlled by this script as well.
-sudo tee "/kloudust/local/system/hostinit/020-start-vms" > /dev/null <<EOF
+sudo tee "/kloudust/local/system/hostinit/90-start-vms" > /dev/null <<EOF
 #!/bin/bash
 VIRSH=\`command -v virsh\`
 if [ -z "\$VIRSH" ]; then exit 0; fi
@@ -293,7 +293,7 @@ if [ -z "\$VIRSH" ]; then exit 0; fi
 done
 EOF
 if [ $? -ne 0 ]; then exitFailed; fi
-if ! sudo chmod +x /kloudust/local/system/hostinit/020-start-vms; then exitFailed; fi
+if ! sudo chmod +x /kloudust/local/system/hostinit/90-start-vms; then exitFailed; fi
 
 printf "\n\nSetting up IPVS kernel modules\n"
 sudo tee "/etc/modules-load.d/ipvs.conf" > /dev/null <<EOF
