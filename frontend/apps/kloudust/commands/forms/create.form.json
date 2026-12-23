@@ -9,8 +9,7 @@
     {"id": "createvnet", "label": "{{{i18n.CreateVirtualNetwork}}}", "logo": "img/createvnet.svg"},
     {"id": "createfirewall", "label": "{{{i18n.CreateFirewall}}}", "logo": "img/createfirewall.svg"},
     {"id": "createrouter", "label": "{{{i18n.CreateRouter}}}", "logo": "img/createrouter.svg"},
-    {"id": "createloadbalancer", "label": "{{{i18n.CreateLoadBalancer}}}", "logo": "img/createloadbalancer.svg"},
-    {"id": "createwindowsvdi", "label": "{{{i18n.CreateWindowsVDI}}}", "logo": "img/createwindowsvdi.svg"}
+    {"id": "createloadbalancer", "label": "{{{i18n.CreateLoadBalancer}}}", "logo": "img/createloadbalancer.svg"}
 ]
 },
 
@@ -27,8 +26,7 @@
     "CreateOracleManagedDB": "Create serverless Oracle",
     "CreateMariaManagedDB": "Create serverless MariaDB",
     "CreateFunction": "Create cloud function",
-    "CreateObjectStorage": "Create object storage",
-    "CreateWindowsVDI": "Create Windows VDI"
+    "CreateObjectStorage": "Create object storage"
 },
 
 "hi": {
@@ -42,8 +40,7 @@
     "CreateContainer": "New container",
     "CreateOracleManagedDB": "Create serverless Oracle",
     "CreateFunction": "Create cloud function",
-    "CreateObjectStorage": "Create object storage",
-    "CreateWindowsVDI": "Create Windows VDI"
+    "CreateObjectStorage": "Create object storage"
 },
 
 "ja": {
@@ -58,8 +55,7 @@
     "CreateOracleManagedDB": "Create serverless Oracle",
     "CreateMariaManagedDB": "Create serverless MariaDB",
     "CreateFunction": "Create cloud function",
-    "CreateObjectStorage": "Create object storage",
-    "CreateWindowsVDI": "Create Windows VDI"
+    "CreateObjectStorage": "Create object storage"
 },
 
 "zh": {
@@ -74,8 +70,7 @@
     "CreateOracleManagedDB": "Create serverless Oracle",
     "CreateMariaManagedDB": "Create serverless MariaDB",
     "CreateFunction": "Create cloud function",
-    "CreateObjectStorage": "Create object storage",
-    "CreateWindowsVDI": "Create Windows VDI"
+    "CreateObjectStorage": "Create object storage"
 }
 }
 }

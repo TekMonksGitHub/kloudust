@@ -7,65 +7,125 @@
 "en": {
     "VMS_name_raw": "Name",
     "VMS_description": "Description",
-    "VMS_vmtype": "Type",
-    "VMS_disk": "Disk (GB)",
+    "VMS_os": "Type",
+    "VMS_disk": "OS Disk (GB)",
     "VMS_cpus": "Cores",
     "VMS_memory": "Memory (MB)",
     "VMS_datetime": "Date created",
-    "VMS_state": "State",
+    "VMS_powerstatelabel": "Status",
+    "VMS_ips": "Public IP",
+    "VMS_vnets": "Vnets",
+    "VMS_privateips": "Private IPs",
+    "VMS_rulesets": "Firewall Rulesets",
+
 
     "VMSFirewall": "Firewall",
+    "VMSAssignIP": "Assign IP",
+    "VMSAttachVNet": "Attach VNet",
+    "VMSDetachVNet": "Detach VNet",
     "VMSPowerOpVM": "Power",
     "VMSDelete": "Delete",
-    "VMSResize": "Resize"
+    "VMSResize": "Resize",
+    "VMSSnapshot": "Snapshot",
+    "VMSConsole": "Console",
+    "VMSGetStatus": "Get Status",
+    "VMSPowerState_booting": "Booting",
+    "VMSPowerState_running": "Running",
+    "VMSPowerState_stopped": "Stopped",
+    "VMSPowerState_unknown": "Unknown"
 },
 
 "hi": {
     "VMS_name_raw": "Name",
     "VMS_description": "Description",
-    "VMS_vmtype": "Type",
-    "VMS_disk": "Disk (GB)",
+    "VMS_os": "Type",
+    "VMS_disk": "OS Disk (GB)",
     "VMS_cpus": "Cores",
     "VMS_memory": "Memory (MB)",
     "VMS_datetime": "Date created",
-    "VMS_state": "State",
+    "VMS_powerstatelabel": "Status",
+    "VMS_ips": "Public IP",
+    "VMS_vnets": "Vnets",
+    "VMS_privateips": "Private IPs",
+    "VMS_rulesets": "Firewall Rulesets",
+
 
     "VMSFirewall": "Firewall",
+    "VMSAssignIP": "Assign IP",
+    "VMSAttachVNet": "Attach VNet",
+    "VMSDetachVNet": "Detach VNet",
     "VMSPowerOpVM": "Power",
     "VMSDelete": "Delete",
-    "VMSResize": "Resize"
+    "VMSResize": "Resize",
+    "VMSSnapshot": "Snapshot",
+    "VMSConsole": "Console",
+    "VMSGetStatus": "Get Status",
+    "VMSPowerState_booting": "Booting",
+    "VMSPowerState_running": "Running",
+    "VMSPowerState_stopped": "Stopped",
+    "VMSPowerState_unknown": "Unknown"
 },
 
 "ja": {
     "VMS_name_raw": "Name",
     "VMS_description": "Description",
-    "VMS_vmtype": "Type",
-    "VMS_disk": "Disk (GB)",
+    "VMS_os": "Type",
+    "VMS_disk": "OS Disk (GB)",
     "VMS_cpus": "Cores",
     "VMS_memory": "Memory (MB)",
     "VMS_datetime": "Date created",
-    "VMS_state": "State",
+    "VMS_powerstatelabel": "Status",
+    "VMS_ips": "Public IP",
+    "VMS_vnets": "Vnets",
+    "VMS_privateips": "Private IPs",
+    "VMS_rulesets": "Firewall Rulesets",
+
 
     "VMSFirewall": "Firewall",
+    "VMSAssignIP": "Assign IP",
+    "VMSAttachVNet": "Attach VNet",
+    "VMSDetachVNet": "Detach VNet",
     "VMSPowerOpVM": "Power",
     "VMSDelete": "Delete",
-    "VMSResize": "Resize"
+    "VMSResize": "Resize",
+    "VMSSnapshot": "Snapshot",
+    "VMSConsole": "Console",
+    "VMSGetStatus": "Get Status",
+    "VMSPowerState_booting": "Booting",
+    "VMSPowerState_running": "Running",
+    "VMSPowerState_stopped": "Stopped",
+    "VMSPowerState_unknown": "Unknown"
 },
 
 "zh": {
     "VMS_name_raw": "Name",
     "VMS_description": "Description",
-    "VMS_vmtype": "Type",
-    "VMS_disk": "Disk (GB)",
+    "VMS_os": "Type",
+    "VMS_disk": "OS Disk (GB)",
     "VMS_cpus": "Cores",
     "VMS_memory": "Memory (MB)",
     "VMS_datetime": "Date created",
-    "VMS_state": "State",
+    "VMS_powerstatelabel": "Status",
+    "VMS_ips": "Public IP",
+    "VMS_vnets": "Vnets",
+    "VMS_privateips": "Private IPs",
+    "VMS_rulesets": "Firewall Rulesets",
+
 
     "VMSFirewall": "Firewall",
+    "VMSAssignIP": "Assign IP",
+    "VMSAttachVNet": "Attach VNet",
+    "VMSDetachVNet": "Detach VNet",
     "VMSPowerOpVM": "Power",
     "VMSDelete": "Delete",
-    "VMSResize": "Resize"
+    "VMSResize": "Resize",
+    "VMSSnapshot": "Snapshot",
+    "VMSConsole": "Console",
+    "VMSGetStatus": "Get Status",
+    "VMSPowerState_booting": "Booting",
+    "VMSPowerState_running": "Running",
+    "VMSPowerState_stopped": "Stopped",
+    "VMSPowerState_unknown": "Unknown"
 }
 },
 
@@ -73,20 +133,31 @@
     "popupform": {
     "rolelist": {
         "*":[
+            {"id": "getstatusvm", "label": "{{{i18n.VMSGetStatus}}}", "logo": "img/monitor.svg"},
             {"id": "firewallvm", "label": "{{{i18n.VMSFirewall}}}", "logo": "img/firewall.svg"},
+            {"id": "assignipvm", "label": "{{{i18n.VMSAssignIP}}}", "logo": "img/assignipvm.svg"},
+            {"id": "vnetvm", "label": "{{{i18n.VMSAttachVNet}}}", "logo": "img/vnet.svg"},
+            {"id": "detachvnetvm", "label": "{{{i18n.VMSDetachVNet}}}", "logo": "img/vnet.svg"},
             {"id": "poweropvm", "label": "{{{i18n.VMSPowerOpVM}}}", "logo": "img/poweropvm.svg"},
             {"id": "deletevm", "label": "{{{i18n.VMSDelete}}}", "logo": "img/deletevm.svg"},
-            {"id": "resizevm", "label": "{{{i18n.VMSResize}}}", "logo": "img/resizevm.svg"} 
+            {"id": "resizevm", "label": "{{{i18n.VMSResize}}}", "logo": "img/resizevm.svg"},
+            {"id": "snapshotvm", "label": "{{{i18n.VMSSnapshot}}}", "logo": "img/snapshot.svg"},
+            {"id": "accessvmconsole", "label": "{{{i18n.VMSConsole}}}", "logo": "img/console.svg"}
         ]
     }
     },
+
+    "servicepopups": {},
 
     "style": "div#tablebottombar{display: none;}",
 
     "i18nPrefix": "VMS",
 
+    "enable_copy": true,
+
     "onclickrow_html": [
-        "<style>div#onclickrow_html{height: 3.5em;} div#buttons{justify-content: space-between; gap: 3em;} div#button{width: 5em;}</style>"
+        "<style>.vm-locked div#button:not([onclick*=_vmsGetStatus]):not([onclick*=accessvmconsole]) {opacity: 0.4; pointer-events: none;}</style>",
+        "<style>.vm-unlocked div#button[onclick*=_vmsGetStatus] {display: none;}</style>"
     ],
 
     "clickrow_javascript": [
@@ -94,13 +165,47 @@
     ],
 
     "load_javascript": [
-    "const { cmdmanager } = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
-    "const vms = await cmdmanager.kdcmd('listVMsForOrgOrProject', ['org', 'project', 'types'], {org: $$.libsession.get(APP_CONSTANTS.USERORG), project: $$.libsession.get(APP_CONSTANTS.ACTIVE_PROJECT), types: APP_CONSTANTS.VM_TYPES_SERVICES.join(',')}, $$.libsession.get(APP_CONSTANTS.ACTIVE_PROJECT), true);",
-        "for (const vm of vms.vms||[]) vm.datetime = new Date(vm.timestamp).toLocaleDateString();",
+        "const { cmdmanager } = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
+        "const activeProject = $$.libsession.get(APP_CONSTANTS.ACTIVE_PROJECT);",
+        "const vms = await cmdmanager.kdcmd('listVMsForOrgOrProject', ['org', 'project', 'types'], {org: $$.libsession.get(APP_CONSTANTS.USERORG), project: activeProject, types: APP_CONSTANTS.VM_TYPES_SERVICES.join(',')}, activeProject, true);",
+        "for (const vm of vms.vms||[]) {",
+        "   vm.datetime = new Date(vm.timestamp).toLocaleDateString(); vm.disk = (vm.disks||[]).filter(d => d.attached !== false).reduce((s, d) => s + d.size, 0)/1073741824; vm.memory=parseInt(vm.memory)/1048576;",
+        "   const detached = (vm.disks||[]).filter(d => d.attached === false); if (detached.length) vm.tooltips = {disk: {icon: 'img/info.svg', text: 'Detached disks:\\n' + detached.map((d, i) => `${i+1}. ${d.diskname} (${d.size/1073741824} GB)`).join('\\n')}};",
+        "   vm.ips = vm.ips.trim()===''?'Not Assigned':vm.ips; vm.vnets = vm.vnets.length === 0 ?'No Vnets Found':vm.vnets.join(',');",
+        "   vm.privateips = vm.private_ips.length === 0 ? 'No IPs Assigned' : vm.private_ips.join(','); ",
+        "   vm.rulesets = vm.rulesets.length === 0 ? 'No Rulesets Applied' : vm.rulesets.join(',');",
+        "   vm.powerstatelabel = await $$.libi18n.get('VMSPowerState_'+vm.powerstate);   ",
+        "}",
         "const modIconList = await import(`${APP_CONSTANTS.FORM_MODULES_PATH}/iconlist.mjs`), tabledef = arguments[0];",
-        "const html = await modIconList.iconlist.getHTML(tabledef.popupform, monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager);",
-        "tabledef.onclickrow_html.push(html);",
-        "return {keys: ['name_raw','description','vmtype','disk','cpus','memory','datetime'], table: vms.vms||[]};"
+        "if (!APP_CONSTANTS.VNC_CONSOLE_ENABLED) for (const role in tabledef.popupform.rolelist) tabledef.popupform.rolelist[role] = tabledef.popupform.rolelist[role].filter(cmd => cmd.id != 'accessvmconsole');",
+        "APP_CONSTANTS.ENV._vmsGetStatus = async () => {",
+        "   const vm_name = APP_CONSTANTS.ENV._vms_form_data.name_raw;",
+        "   monkshu_env.components['table-list'].getShadowRootByHostId('vms')?.querySelector('div#hider')?.click();  ",
+        "   const result = await cmdmanager.kdcmd('getVMReadiness', ['vm_name', 'max_wait'], {vm_name, max_wait: 10}, activeProject);",
+        "   if (result.powerstate) await APP_CONSTANTS.ENV._vmsSetPowerState(vm_name, result.powerstate, result.locked);",
+        "};",
+        "const tag = name => '{'+'{'+name+'}'+'}';  ",
+        "const services = tabledef.servicepopups||{}, popups = {default: tabledef.popupform};",
+        "for (const [type, svc] of Object.entries(services)) {",
+        "   const rolelist = {}; for (const [role, cmds] of Object.entries(tabledef.popupform.rolelist)) rolelist[role] = cmds.filter(cmd => !(svc.hide||[]).includes(cmd.id));",
+        "   for (const [role, cmds] of Object.entries(svc.rolelist||{})) rolelist[role] = [...(rolelist[role]||[]), ...cmds];",
+        "   popups[type] = {rolelist};",
+        "}",
+        "for (const vm of vms.vms||[]) vm['svc_'+(services[vm.vmtype] ? vm.vmtype : 'default')] = true;",
+        "let html = ''; for (const [type, popup] of Object.entries(popups)) html += tag('#svc_'+type) + (await modIconList.iconlist.getHTML(popup, monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager))",
+        "   .replace(\"window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].iconlist.cmdClicked('getstatusvm')\", 'APP_CONSTANTS.ENV._vmsGetStatus()') + tag('/svc_'+type);",
+        "tabledef.onclickrow_html.push(\"<div class='\"+tag('#locked')+\"vm-locked\"+tag('/locked')+tag('^locked')+\"vm-unlocked\"+tag('/locked')+\"'>\"+html+\"</div>\");   // locks/hides buttons via CSS",
+        "const keys = ['name_raw','description','powerstatelabel','ips','privateips','vnets','rulesets','os','disk','cpus','memory','datetime'];",
+        "APP_CONSTANTS.ENV._vmsSetPowerState = async (vm_name, powerstate, locked) => {",
+        "   const root = monkshu_env.components['table-list'].getShadowRootByHostId('vms');",
+        "   for (const tr of root?.querySelectorAll('tbody tr')||[]) {",
+        "       const rowB64 = tr.getAttribute('onclick')?.match(/'([^']+)'\\)/)?.[1]; if (!rowB64) continue;",
+        "       const row = JSON.parse($$.libutil.base64ToString(rowB64)); if (row.name_raw != vm_name) continue;",
+        "       row.powerstate = powerstate; row.locked = locked; row.powerstatelabel = await $$.libi18n.get('VMSPowerState_'+powerstate); tr.cells[keys.indexOf('powerstatelabel')].querySelector('span').textContent = row.powerstatelabel;",
+        "       tr.setAttribute('onclick', tr.getAttribute('onclick').replace(rowB64, $$.libutil.stringToBase64(JSON.stringify(row))));",
+        "   }",
+        "};",
+        "return {keys, table: vms.vms||[]};"
     ]
 }
 }
