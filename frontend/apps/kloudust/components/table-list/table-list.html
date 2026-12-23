@@ -184,13 +184,16 @@ div#tablepager {
     color: var(--kd-ink-2);
     font-variant-numeric: tabular-nums;
 }
+/* When there is a bottom bar, the pager is inside it, on the right */
+div#tablebottombar div#tablepager {height: auto; margin-left: auto; padding: 0; flex-shrink: 0; white-space: nowrap;}
 span.pagebutton {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; border-radius: var(--kd-radius-sm);
+    width: 28px; height: 28px; flex-shrink: 0; border-radius: var(--kd-radius-sm);
     border: 1px solid var(--kd-line-strong); background-color: var(--kd-surface); color: var(--kd-ink);
-    font-size: 1.2em; line-height: 1; cursor: pointer; user-select: none;
+    cursor: pointer; user-select: none;
     transition: background-color var(--kd-dur-fast) var(--kd-ease-out);
 }
+span.pagebutton svg {width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;}
 span.pagebutton:hover {background-color: var(--kd-surface-hover);}
 span.pagebutton.disabled {opacity: 0.35; pointer-events: none;}
 div#tablepager.loading {opacity: 0.5; pointer-events: none;}
@@ -326,6 +329,9 @@ tbody.copy-enabled td:has([data-tooltip]:hover)::after {
     td {white-space: nowrap;}
     div#onclick_html {width: calc(100% - 184px - 2 * var(--kd-space-3));}
     div#onclick_html.visible {left: calc(184px + var(--kd-space-3)); margin-right: var(--kd-space-3);}
+    /* Small screens: the pager goes on its own line under the summary */
+    div#tablebottombar:has(div#tablepager) {flex-wrap: wrap; padding-top: var(--kd-space-2); padding-bottom: var(--kd-space-2);}
+    div#tablebottombar div#tablepager {flex-shrink: 1; white-space: normal; text-align: center;}
 }
 
 /* Phones, left navigation is an icon rail */
@@ -386,16 +392,15 @@ tbody.copy-enabled td:has([data-tooltip]:hover)::after {
 </table>
 </div>
 
-{{#pager}}<div id="tablepager">
-    <span class="pagebutton {{#first}}disabled{{/first}}" onclick="monkshu_env.components['table-list'].page(this, -1)">‹</span>
-    <span>{{from}}–{{to}} {{{i18n.Of}}} {{total}}</span>
-    <span class="pagebutton {{#last}}disabled{{/last}}" onclick="monkshu_env.components['table-list'].page(this, 1)">›</span>
-</div>{{/pager}}
-
 <div id="hider" onclick="monkshu_env.components['table-list'].hidePopup(event)"></div>
 <div id="onclick_html"></div>
 
 {{#bottom_bar_html}}<div id="tablebottombar">
-    {{{bottom_bar_html}}}
-</div>{{/bottom_bar_html}}
+    {{{bottom_bar_html}}}{{/bottom_bar_html}}
+{{#pager}}<div id="tablepager">
+    <span class="pagebutton {{#first}}disabled{{/first}}" onclick="monkshu_env.components['table-list'].page(this, -1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>
+    <span>{{from}}–{{to}} {{{i18n.Of}}} {{total}}</span>
+    <span class="pagebutton {{#last}}disabled{{/last}}" onclick="monkshu_env.components['table-list'].page(this, 1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+</div>{{/pager}}
+{{#bottom_bar_html}}</div>{{/bottom_bar_html}}
 </div>
