@@ -38,6 +38,7 @@ async function formSubmitted(element) {
     const allFormElements = []; for (const inputElement of INPUT_ELEMENTS) allFormElements.push(...shadowRoot.querySelectorAll(inputElement));
     for (const input of allFormElements) if ((input.dataset.optional?.toLowerCase() != "true") && (!input.checkValidity())) {
         LOG.error(`Submit failed due to failed validation of ${input.id} whose value is ${input.type != "password" ? input.value.trim() != "" ? input.value : "empty value" : "***********" }`);
+        if (input.closest("div.collapsed")) shadowRoot.querySelector("span#expander").click();   // the error can't show on a hidden field
         input.reportValidity(); return false;
     }
 

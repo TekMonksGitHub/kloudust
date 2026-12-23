@@ -81,6 +81,7 @@
     ],
 
     "optional_label": "{{{i18n.Advanced}}}",
+    "validate_optional": true,
     "optional_fields": [
     {"id": "max_vms", "type": "text", "pattern": "^\\s*\\d*\\s*$", "placeholder": "{{{i18n.QuotaMaxVMs}}}", "validation_error": "{{{i18n.FieldValidationErrorLimit}}}",
         "value":"{{{APP_CONSTANTS.ENV._quotas_form_data.max_vms}}}"},

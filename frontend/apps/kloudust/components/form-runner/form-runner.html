@@ -347,7 +347,7 @@ span#submit:active {transform: scale(0.97);}
 {{#optional_fields}}
 {{^multioption}}
 <{{^inputtype}}input{{/inputtype}}{{#inputtype}}{{.}}{{/inputtype}} id="{{id}}" 
-    data-optional="true"
+    {{^validate_optional}}data-optional="true"{{/validate_optional}}
     {{#type}}type="{{.}}"{{/type}}
     {{#placeholder}}placeholder="{{.}}"{{/placeholder}} 
     {{#required}}required{{/required}} 
@@ -358,7 +358,7 @@ span#submit:active {transform: scale(0.97);}
     {{#title}}title="{{.}}"{{/title}}
     {{#style}}style="{{{.}}}"{{/style}} 
     {{#validation_error}}oninvalid="this.setCustomValidity('{{.}}')"{{/validation_error}}
-    {{#validation_error}}oninput="setCustomValidity('')"{{/validation_error}} 
+    {{#validation_error}}oninput="setCustomValidity(''){{#validate_optional}}; reportValidity(){{/validate_optional}}"{{/validation_error}} 
     {{#readonly}}readonly{{/readonly}}
     {{#list}}list="{{.}}"{{/list}}>
 </{{^inputtype}}input{{/inputtype}}{{#inputtype}}{{.}}{{/inputtype}}>
