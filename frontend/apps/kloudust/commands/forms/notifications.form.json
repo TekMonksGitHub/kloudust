@@ -67,7 +67,9 @@
     "style": [
         "div#notificationbar {display: flex; align-items: center; padding-left: 0.5em;}",
         "div#addnotification {padding: 0.4em 0.8em; border: 1px solid #BC5205; border-radius: 0.3em; color: #F3F3F3; cursor: pointer; font-size: smaller;}",
-        "div#addnotification:hover {background-color: #6E6E6E;}"
+        "div#addnotification:hover {background-color: #6E6E6E;}",
+        "table {table-layout: fixed;}",
+        "td {white-space: normal; overflow-wrap: anywhere;}"
     ],
 
     "i18nPrefix": "NOTIFICATIONS",
