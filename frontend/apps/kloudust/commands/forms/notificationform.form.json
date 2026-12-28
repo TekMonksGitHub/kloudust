@@ -1,0 +1,155 @@
+{
+"id": "notificationform",
+"command": "editNotifications",
+"type": "kloudust_cmdline",
+"kloudust_cmdline_params": ["action", "id", "org", "commands", "roles", "users"],
+
+"title": "{{{i18n.NotificationTitle}}}",
+
+"i18n": {
+"en": {
+    "NotificationTitle": "Notification setting",
+    "NotificationDescription": "Email the selected people when the selected commands complete. Cloud admins can set this for all orgs or one org, org admins only for their own org. Specific users must belong to the selected org.",
+    "NotificationOrg": "Organization",
+    "NotificationCommands": "Commands",
+    "NotificationNotify": "Notify",
+    "NotificationByRole": "Role",
+    "NotificationRoles": "Roles",
+    "NotificationUsers": "Specific users",
+    "NotificationSubmit": "Save",
+    "NotificationRequired": "Required"
+},
+"hi": {
+    "NotificationTitle": "Notification setting",
+    "NotificationDescription": "Email the selected people when the selected commands complete. Cloud admins can set this for all orgs or one org, org admins only for their own org. Specific users must belong to the selected org.",
+    "NotificationOrg": "Organization",
+    "NotificationCommands": "Commands",
+    "NotificationNotify": "Notify",
+    "NotificationByRole": "Role",
+    "NotificationRoles": "Roles",
+    "NotificationUsers": "Specific users",
+    "NotificationSubmit": "Save",
+    "NotificationRequired": "Required"
+},
+"ja": {
+    "NotificationTitle": "Notification setting",
+    "NotificationDescription": "Email the selected people when the selected commands complete. Cloud admins can set this for all orgs or one org, org admins only for their own org. Specific users must belong to the selected org.",
+    "NotificationOrg": "Organization",
+    "NotificationCommands": "Commands",
+    "NotificationNotify": "Notify",
+    "NotificationByRole": "Role",
+    "NotificationRoles": "Roles",
+    "NotificationUsers": "Specific users",
+    "NotificationSubmit": "Save",
+    "NotificationRequired": "Required"
+},
+"zh": {
+    "NotificationTitle": "Notification setting",
+    "NotificationDescription": "Email the selected people when the selected commands complete. Cloud admins can set this for all orgs or one org, org admins only for their own org. Specific users must belong to the selected org.",
+    "NotificationOrg": "Organization",
+    "NotificationCommands": "Commands",
+    "NotificationNotify": "Notify",
+    "NotificationByRole": "Role",
+    "NotificationRoles": "Roles",
+    "NotificationUsers": "Specific users",
+    "NotificationSubmit": "Save",
+    "NotificationRequired": "Required"
+}
+},
+
+"form": {
+    "description": "{{{i18n.NotificationDescription}}}",
+
+    "required_label": "{{{i18n.NotificationRequired}}}",
+    "required_fields": [
+    {"id": "action", "type": "hidden", "value": "save"},
+    {"id": "id", "type": "hidden"},
+    {"id": "org", "multioption": true, "type": "select", "label": "{{{i18n.NotificationOrg}}}", "options": []},
+    {"id": "commands", "multioption": true, "multiple": true, "type": "select", "label": "{{{i18n.NotificationCommands}}}", "options": []},
+    {"id": "notify", "multioption": true, "type": "select", "label": "{{{i18n.NotificationNotify}}}", "options": [
+        {"value": "roles", "label": "{{{i18n.NotificationByRole}}}"}, {"value": "users", "label": "{{{i18n.NotificationUsers}}}"}]},
+    {"id": "roles", "multioption": true, "multiple": true, "type": "select", "label": "{{{i18n.NotificationRoles}}}", "options": []},
+    {"id": "users", "multioption": true, "multiple": true, "type": "select", "label": "{{{i18n.NotificationUsers}}}", "options": []}
+    ],
+
+    "load_javascript": [
+        "const { cmdmanager } = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
+        "const form = arguments[0]||{}, isCloudAdmin = cmdmanager.isCloudAdminLoggedIn();",
+        "const options = await cmdmanager.kdcmd('listNotifications', [], {}, undefined, true);",
+        "const orgField = form.required_fields.find(field => field.id == 'org');",
+        "if (isCloudAdmin) {",
+        "    orgField.options.push({value: '*', label: 'All orgs'});",
+        "    for (const org of options?.orgs||[]) orgField.options.push({value: org, label: org});",
+        "} else {",
+        "    const org = options?.orgs?.[0]||''; orgField.options.push({value: org, label: org}); orgField.disabled = true;",
+        "}",
+        "const commandField = form.required_fields.find(field => field.id == 'commands');",
+        "for (const command of options?.commands||[]) commandField.options.push({value: command.value, label: command.label});",
+        "const rolesField = form.required_fields.find(field => field.id == 'roles');",
+        "if (isCloudAdmin) rolesField.options.push({value: 'cloudadmin', label: 'Cloud Admin'});",
+        "rolesField.options.push({value: 'orgadmin', label: 'Org Admin'}, {value: 'user', label: 'User'});",
+        "const usersField = form.required_fields.find(field => field.id == 'users');",
+        "for (const user of options?.users||[]) usersField.options.push({value: user.id, label: `${user.name} <${user.id}>`});",
+        "APP_CONSTANTS.ENV._notifications_users = options?.users||[];",
+        "return form;"
+    ],
+
+    "rendered_javascript": [
+        "const form = arguments[0]||{}, data = APP_CONSTANTS.ENV._notifications_form_data, root = form._form_shadowroot;",
+        "delete APP_CONSTANTS.ENV._notifications_form_data;",
+        "const style = document.createElement('style'); style.textContent = `",
+        "    details.multiselect {position: relative; margin-bottom: 2em; font-size: smaller;}",
+        "    details.multiselect summary {list-style: none; cursor: pointer; background: #FFFFFF; color: #000000; border: 1px solid #DCDCDC;",
+        "        border-radius: 0.4em; padding: 0.5em 2em 0.5em 0.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}",
+        "    details.multiselect summary::-webkit-details-marker {display: none;}",
+        "    details.multiselect summary::after {content: '▾'; position: absolute; right: 0.7em; top: 0.45em;}",
+        "    details.multiselect div {position: absolute; z-index: 10; left: 0; right: 0; margin-top: 0.2em; max-height: 15em; overflow-y: auto;",
+        "        background: #FFFFFF; color: #000000; border: 1px solid #DCDCDC; border-radius: 0.4em;}",
+        "    details.multiselect label {display: flex; align-items: center; gap: 0.5em; margin: 0; padding: 0.4em 0.5em; font-size: inherit; cursor: pointer;}",
+        "    details.multiselect label:hover {background: #F1F2F4;}",
+        "    details.multiselect input {width: auto; display: inline-block; margin: 0; accent-color: #BC5205;}",
+        "    div[data-notify=roles] label[for=users], div[data-notify=roles] #users + details,",
+        "    div[data-notify=users] label[for=roles], div[data-notify=users] #roles + details {display: none;}`;",
+        "root.append(style);",
+        "const [orgSelect, commandsSelect, rolesSelect, usersSelect] = ['org', 'commands', 'roles', 'users'].map(id => root.querySelector(`#${id}`));",
+        "const showDropdown = select => {",
+        "    if (select.nextElementSibling?.classList.contains('multiselect')) select.nextElementSibling.remove();",
+        "    const dropdown = document.createElement('details'), summary = document.createElement('summary'), list = document.createElement('div');",
+        "    const setSummary = _ => summary.textContent = [...select.selectedOptions].map(option => option.textContent).join(', ') || 'None selected';",
+        "    for (const option of select.options) {",
+        "        const label = document.createElement('label'), checkbox = document.createElement('input');",
+        "        checkbox.type = 'checkbox'; checkbox.checked = option.selected;",
+        "        checkbox.addEventListener('change', _ => {option.selected = checkbox.checked; setSummary();});",
+        "        label.append(checkbox, option.textContent); list.append(label);",
+        "    }",
+        "    select.style.display = 'none'; dropdown.className = 'multiselect'; dropdown.append(summary, list); select.after(dropdown); setSummary();",
+        "};",
+        "for (const select of [commandsSelect, rolesSelect, usersSelect])",
+        "    for (const option of select.options) option.selected = (data?.[select.id]||[]).includes(option.value);",
+        "const setUsers = org => {",
+        "    const selected = new Set([...usersSelect.selectedOptions].map(option => option.value));",
+        "    usersSelect.replaceChildren(...(APP_CONSTANTS.ENV._notifications_users||[]).filter(user => org == '*' ||",
+        "        user.org.toLowerCase() == org.toLowerCase()).map(user => {",
+        "        const option = document.createElement('option'); option.value = user.id; option.selected = selected.has(user.id);",
+        "        option.textContent = `${user.name} <${user.id}>`; return option; }));",
+        "    showDropdown(usersSelect);",
+        "};",
+        "if (data) {root.querySelector('#id').value = data.id; orgSelect.value = data.org;}",
+        "orgSelect.addEventListener('change', _ => setUsers(orgSelect.value));",
+        "root.addEventListener('click', event => {for (const dropdown of root.querySelectorAll('details.multiselect'))",
+        "    if (!dropdown.contains(event.target)) dropdown.open = false;});",
+        "showDropdown(commandsSelect); showDropdown(rolesSelect); setUsers(orgSelect.value);",
+        "const notifySelect = root.querySelector('#notify'), setNotify = _ => {",
+        "    const unused = notifySelect.value == 'roles' ? usersSelect : rolesSelect;",
+        "    for (const option of unused.options) option.selected = false;",
+        "    showDropdown(unused); root.querySelector('div#required').dataset.notify = notifySelect.value;",
+        "};",
+        "notifySelect.value = data?.users?.length ? 'users' : 'roles';",
+        "notifySelect.addEventListener('change', setNotify); setNotify();",
+        "return true;"
+    ],
+
+    "submitlabel": "{{{i18n.NotificationSubmit}}}"
+}
+
+}

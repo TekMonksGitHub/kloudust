@@ -1,0 +1,43 @@
+{
+"id": "deletenotification",
+"command": "editNotifications",
+"type": "kloudust_cmdline",
+"kloudust_cmdline_params": ["action", "id", "org"],
+
+"title": "{{{i18n.DeleteNotificationTitle}}}",
+
+"i18n": {
+"en": {
+    "DeleteNotificationTitle": "Delete notification setting",
+    "DeleteNotificationDescription": "Delete this notification setting. No more emails will be sent for it.",
+    "DeleteNotificationSubmit": "Delete"
+},
+"hi": {
+    "DeleteNotificationTitle": "Delete notification setting",
+    "DeleteNotificationDescription": "Delete this notification setting. No more emails will be sent for it.",
+    "DeleteNotificationSubmit": "Delete"
+},
+"ja": {
+    "DeleteNotificationTitle": "Delete notification setting",
+    "DeleteNotificationDescription": "Delete this notification setting. No more emails will be sent for it.",
+    "DeleteNotificationSubmit": "Delete"
+},
+"zh": {
+    "DeleteNotificationTitle": "Delete notification setting",
+    "DeleteNotificationDescription": "Delete this notification setting. No more emails will be sent for it.",
+    "DeleteNotificationSubmit": "Delete"
+}
+},
+
+"form": {
+    "description": "{{{i18n.DeleteNotificationDescription}}}",
+    "required_fields": [
+    {"id": "action", "type": "hidden", "value": "delete"},
+    {"id": "id", "type": "hidden", "value": "{{{APP_CONSTANTS.ENV._notifications_form_data.id}}}"},
+    {"id": "org", "type": "hidden", "value": "{{{APP_CONSTANTS.ENV._notifications_form_data.org}}}"}
+    ],
+    "rendered_javascript": ["delete APP_CONSTANTS.ENV._notifications_form_data; return true"],
+    "submitlabel": "{{{i18n.DeleteNotificationSubmit}}}"
+}
+
+}
