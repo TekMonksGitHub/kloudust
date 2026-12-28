@@ -36,7 +36,7 @@
     {"id": "id", "type": "hidden", "value": "{{{APP_CONSTANTS.ENV._notifications_form_data.id}}}"},
     {"id": "org", "type": "hidden", "value": "{{{APP_CONSTANTS.ENV._notifications_form_data.org}}}"}
     ],
-    "rendered_javascript": ["delete APP_CONSTANTS.ENV._notifications_form_data; return true"],
+    "rendered_javascript": ["const root = arguments[0]?._form_shadowroot; if (root) root.querySelector('div#required').style.display = 'none'; delete APP_CONSTANTS.ENV._notifications_form_data; return true"],
     "submitlabel": "{{{i18n.DeleteNotificationSubmit}}}"
 }
 
