@@ -27,7 +27,7 @@ module.exports.exec = async function(params) {
     if (!commands.length || (!roles.length && !users.length)) return _error("Choose at least one command and recipient.", params);
     if (!commands.every(command => /^[A-Za-z0-9]+$/.test(command)) ||
             !commands.every(command => fs.existsSync(`${KLOUD_CONSTANTS.CMDDIR}/${command}.js`)) ||
-            commands.some(command => ["cmdconstants", "editNotifications", "listNotifications"].includes(command)) ||
+            !commands.every(command => CMD_CONSTANTS.NOTIFIABLE_COMMANDS.includes(command)) ||
             !roles.every(role => Object.values(KLOUD_CONSTANTS.ROLES).includes(role))) return _error("Invalid command or role.", params);
     if (!roleman.isCloudAdminLoggedIn() && roles.includes(KLOUD_CONSTANTS.ROLES.CLOUD_ADMIN))
         return _error("Org admins cannot notify cloud admins.", params);

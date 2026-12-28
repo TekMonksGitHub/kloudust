@@ -12,4 +12,12 @@ exports.PROJECT_EXCLUDED_COMMANDS = ["getUserProjects", "addHost", "rebootHost",
     "lookupHost", "listHosts", "listHostResources", "listVMsForHost", "customCmd", "changeUserRole", 
     "liveMigrate", "listVMImages", "initOrg", "listAutomations", "getOptionalFeatures", "setOrgQuota", "listOrgQuotas",
     "report", "migrateHostLayout", "listNotifications", "editNotifications"];
+exports.NOTIFIABLE_COMMANDS = ["addAutomation", "addHost", "addHostIP", "addHostStorage", "addImage", "addProject", 
+    "addSharedStorage", "addUser", "addUserToProject", "addVMDisk", "addVMVnet", "applyFirewallRuleset", "assignHostIP", 
+    "assignIPToVM", "assignVnetIP", "changeUserRole", "cloneVM", "createFirewallRuleset", "createOrUpdateLoadBalancer", 
+    "createOrUpdateRouter", "createVM", "createVnet", "deleteAutomation", "deleteFirewallRuleset", "deleteHost", "deleteImage", 
+    "deleteLoadBalancer", "deleteProject", "deleteRouter", "deleteSnapshot", "deleteUser", "deleteUserFromProject", "deleteVM", 
+    "deleteVMVnet", "deleteVnet", "deleteVnetFromHost", "liveMigrate", "migrateHostLayout", "powerOpVM", "rebootHost", 
+    "removeFirewallRuleset", "removeUserFromProject", "removeVMDisk", "resizeVM", "restoreSnapshot", "setOrgQuota", "snapshot", 
+    "unassignHostIP", "unassignIPToVM", "unassignVnetIP"];
 exports.VM_POWER_STATES = Object.freeze({BOOTING: "booting", RUNNING: "running", STOPPED: "stopped", UNKNOWN: "unknown"});
