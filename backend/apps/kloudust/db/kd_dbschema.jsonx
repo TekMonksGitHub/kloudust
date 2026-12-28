@@ -123,5 +123,10 @@
         resource_type varchar not null, amounts_json varchar not null, command varchar, expires integer not null, \
         timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))",
 
+    // command completion email notification settings
+    "CREATE TABLE notifications(id varchar not null primary key, org varchar not null, \
+        commands_json varchar not null, roles_json varchar not null, users_json varchar not null, createdby varchar not null, \
+        timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))",
+
     "COMMIT TRANSACTION"
 ]

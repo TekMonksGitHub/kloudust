@@ -10,6 +10,7 @@ const utils = require(`${KLOUD_CONSTANTS.LIBDIR}/utils.js`);
 const auditlog = require(`${KLOUD_CONSTANTS.LIBDIR}/auditlog.js`);
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
 const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
+const notifications = require(`${KLOUD_CONSTANTS.LIBDIR}/notifications.js`);
 const CMD_CONSTANTS = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/cmdconstants.js`);
 const processargs = require(`${KLOUD_CONSTANTS.MONKSHU_BACKEND_LIBDIR}/processargs.js`);
 
@@ -166,11 +167,18 @@ async function _execCommand(params, consoleHandler, project) {
         const module = requireFunction(`${KLOUD_CONSTANTS.CMDDIR}/${command}.js`);
         const result = await module.exec(cmdParams);
         await auditlog.record(command, cmdParams, result);
+        if (!['editNotifications', 'listNotifications'].includes(command)) try {
+            await notifications.sendCommandCompletionNotifications(command, result);
+        } catch (err) {consoleHandler.LOGWARN(`Unable to send command notification: ${err}`);}
         return result;
     } catch (err) {
         consoleHandler.LOGERROR(`${err.toString()}${err.stack?"\n"+err.stack:""}`); 
-        await auditlog.record(command, cmdParams, {result: false, err: err.toString()});
-        return {result: false, out: "", err: err.toString()};
+        const result = {result: false, out: "", err: err.toString()};
+        await auditlog.record(command, cmdParams, result);
+        if (!['editNotifications', 'listNotifications'].includes(command)) try {
+            await notifications.sendCommandCompletionNotifications(command, result);
+        } catch (notificationErr) {consoleHandler.LOGWARN(`Unable to send command notification: ${notificationErr}`);}
+        return result;
     }
 }
 

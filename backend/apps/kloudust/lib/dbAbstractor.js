@@ -2126,6 +2126,54 @@ exports.listQuotas = async org => {
     return quotas;
 }
 
+/** Returns users visible to the current admin. */
+exports.listUsers = async _ => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_org)) {_logUnauthorized(); return null;}
+    const query = roleman.isCloudAdminLoggedIn() ? "select id, name, org, role from users order by org, name" :
+        "select id, name, org, role from users where org = ? collate nocase order by name";
+    return await _db().getQuery(query, roleman.isCloudAdminLoggedIn() ? [] : [KLOUD_CONSTANTS.env.org()]);
+}
+
+/** Returns notification settings visible to the current admin. */
+exports.listNotifications = async _ => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_org)) {_logUnauthorized(); return null;}
+    const query = roleman.isCloudAdminLoggedIn() ? "select * from notifications order by timestamp desc" :
+        "select * from notifications where org = ? collate nocase order by timestamp desc";
+    const rows = await _db().getQuery(query, roleman.isCloudAdminLoggedIn() ? [] : [KLOUD_CONSTANTS.env.org()]);
+    return _parseNotifications(rows);
+}
+
+/** Saves a notification setting. The caller must already have validated its scope. */
+exports.saveNotification = async notification => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_org)) {_logUnauthorized(); return false;}
+    const existing = await _db().getQuery("select org from notifications where id = ?", [notification.id]);
+    if (existing?.length && !roleman.isCloudAdminLoggedIn() &&
+            existing[0].org.toLowerCase() != KLOUD_CONSTANTS.env.org().toLowerCase()) {_logUnauthorized(); return false;}
+    return await _db().runCmd("replace into notifications(id, org, commands_json, roles_json, users_json, createdby) values (?,?,?,?,?,?)",
+        [notification.id, notification.org, JSON.stringify(notification.commands), JSON.stringify(notification.roles),
+            JSON.stringify(notification.users), notification.createdby]);
+}
+
+/** Deletes a notification setting in the current admin's allowed org scope. */
+exports.deleteNotification = async (id, org) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_org)) {_logUnauthorized(); return false;}
+    const notificationOrg = roleman.getNormalizedOrg(org);
+    return await _db().runCmd("delete from notifications where id = ? and org = ? collate nocase", [id, notificationOrg]);
+}
+
+/** Internal command-runner lookup. This deliberately has no role check. */
+exports.getNotificationsForCommand = async (org, command) => {
+    const rows = await _db().getQuery("select * from notifications where org = ? collate nocase or org = '*'", [org]);
+    return _parseNotifications(rows).filter(notification => notification.commands.includes(command));
+}
+
+/** Internal command-runner lookup. This deliberately has no role check. */
+exports.getNotificationRecipients = async notification => {
+    const users = await _db().getQuery(notification.org == '*' ? "select id, name, org, role from users" :
+        "select id, name, org, role from users where org = ? collate nocase", notification.org == '*' ? [] : [notification.org]);
+    return users.filter(user => notification.users.includes(user.id) || notification.roles.includes(user.role));
+}
+
 /**
  * Returns the current committed usage of the given org, i.e. what exists in the VMs table.
  * IPs are counted from the IPs assigned to the org's VMs.
@@ -2245,12 +2293,22 @@ function _objectArrayToFlatArray(arrayOfObjects, key) {
     return results;
 }
 
+function _parseNotifications(rows) {
+    const notifications = [];
+    for (const row of rows||[]) try {
+        notifications.push({id: row.id, org: row.org, commands: JSON.parse(row.commands_json), roles: JSON.parse(row.roles_json),
+            users: JSON.parse(row.users_json), createdby: row.createdby, timestamp: row.timestamp});
+    } catch (err) {KLOUD_CONSTANTS.LOGERROR(`Unable to parse notification ${row.id}. ${err}`);}
+    return notifications;
+}
+
 async function _initMonkshuGlobalAndGetDBModuleAsync() {
     const monkshuDBWrapped = await monkshubridge.initMonkshuGlobalAndGetModuleAsync("db");
     const dbDriverMonkshu = await monkshuDBWrapped.getDBDriver("sqlite", KLOUDUST_MAIN_DBFILE, dbschema);
     const monkshuDBDriverWrapped = kdutils.wrapObjectInNewContext(dbDriverMonkshu, {CONSTANTS, LOG});
     const db = monkshuDBDriverWrapped; await db.init(); 
-    await _addHostCPUModelColumnIfMissing(db); await _addQuotaTablesIfMissing(db); await _addSharedStorageTablesIfMissing(db); return db;
+    await _addHostCPUModelColumnIfMissing(db); await _addQuotaTablesIfMissing(db); await _addNotificationTableIfMissing(db);
+    await _addSharedStorageTablesIfMissing(db); return db;
 }
 
 /** Existing databases predate the quota tables, create them once if missing. Keep in sync with kd_dbschema.jsonx */
@@ -2260,6 +2318,13 @@ async function _addQuotaTablesIfMissing(db) {
         timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))", []);
     await db.runCmd("CREATE TABLE IF NOT EXISTS quota_reservations(id varchar not null primary key, org varchar not null, \
         resource_type varchar not null, amounts_json varchar not null, command varchar, expires integer not null, \
+        timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))", []);
+}
+
+/** Existing databases predate command notifications, create the table once if missing. */
+async function _addNotificationTableIfMissing(db) {
+    await db.runCmd("CREATE TABLE IF NOT EXISTS notifications(id varchar not null primary key, org varchar not null, \
+        commands_json varchar not null, roles_json varchar not null, users_json varchar not null, createdby varchar not null, \
         timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))", []);
 }
 
