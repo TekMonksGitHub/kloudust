@@ -18,6 +18,7 @@
     {"id": "routers", "label": "{{{i18n.Routers}}}", "logo": "img/routers.svg"},
     {"id": "loadbalancers", "label": "{{{i18n.LoadBalancers}}}", "logo": "img/loadbalancers.svg"},
     {"id": "projects", "label": "{{{i18n.Projects}}}", "logo": "img/projects.svg"},
+    {"id": "cloudservices", "label": "{{{i18n.CloudServices}}}", "logo": "img/cloudservices.svg"},
     {"id": "cloudcommand", "label": "{{{i18n.CloudCommand}}}", "logo": "img/cloudcommand.svg"},
     {"id": "alerts", "label": "{{{i18n.Alerts}}}", "logo": "img/alerts.svg"}
 ],

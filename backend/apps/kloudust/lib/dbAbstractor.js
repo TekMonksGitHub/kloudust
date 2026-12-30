@@ -686,7 +686,7 @@ exports.renameVM = async (name, newname, newname_raw, project=KLOUD_CONSTANTS.en
         newproject = roleman.getNormalizedProject(newproject||project);
 
     const vm = await exports.getVM(name, project, org); if (!vm) return false;
-    if (!await exports.addOrUpdateVMToDB(newname, vm.description, vm.hostname, vm.os, vm.cpus, vm.max_cpus, vm.memory, 
+    if (!await exports.addOrUpdateVMToDB(newname, vm.description, vm.hostname, vm.arch, vm.os, vm.cpus, vm.max_cpus, vm.memory, 
         JSON.parse(vm.disksjson), vm.creation_cmd, newname_raw, vm.vmtype, vm.ips, newproject, org)) return false;
     return await exports.deleteVM(name, project, org); 
 }
@@ -709,7 +709,106 @@ exports.deleteVM = async (name, project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CON
     const deletionResult = await _db().runCmd("delete from vms where id = ? collate nocase", [vmid]);
     if (deletionResult) if (!await this.addObjectToRecycleBin(vmid, vm, project, org)) 
         KLOUD_CONSTANTS.LOGWARN(`Unable to add VM ${name} to the recycle bin.`);
+    if (deletionResult && !await _removeVMFromServices(vmid, `${org}_${project}_${vm.vmtype}_${vm.name_raw}`)) 
+        KLOUD_CONSTANTS.LOGWARN(`Unable to remove VM ${name} from its Cloud Service.`);
     return deletionResult;
+}
+
+/** Deletes the service which is this VM, if it is one, and the VM's service links */
+const _removeVMFromServices = async (vmid, serviceid) => 
+    await _db().runCmd(`delete from services where id = ? collate nocase and id in 
+        (select pk1 from relationships where pk2 = ? collate nocase and type = ?)`, [serviceid, vmid, CMD_CONSTANTS.SERVICE_VM_RELATION]) &&
+    await _db().runCmd("delete from relationships where pk2 = ? collate nocase and type = ?", [vmid, CMD_CONSTANTS.SERVICE_VM_RELATION]);
+
+/**
+ * Adds a Cloud Service.
+ * @param {string} name The service name, unique for its type in the project
+ * @param {string} type The service type
+ * @param {object} info What the service's type needs saved, stored encrypted. May have secrets so don't send it to the frontend
+ * @param {string} cluster The name of the Kubernetes cluster it runs on, null if it doesn't run on one
+ * @param {string} project The project, if skipped is auto picked from the environment
+ * @param {string} org The org, if skipped is auto picked from the environment
+ * @return true on success or false otherwise, including if it exists already
+ */
+exports.addService = async (name, type, info={}, cluster=null, project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CONSTANTS.env.org()) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {_logUnauthorized(); return false;}
+    project = roleman.getNormalizedProject(project); org = roleman.getNormalizedOrg(org);
+
+    return await _db().runCmd("insert into services (id, name, type, org, projectid, cluster, info) values (?,?,?,?,?,?,?)",
+        [`${org}_${project}_${type}_${name}`, name, type, org, _getProjectID(project, org), cluster, crypt.encrypt(JSON.stringify(info))]);
+}
+
+/**
+ * Links the given VM to the given Cloud Service.
+ * @param {string} name The service name
+ * @param {string} type The service type
+ * @param {string} vm_name The VM name
+ * @param {string} project The project, if skipped is auto picked from the environment
+ * @param {string} org The org, if skipped is auto picked from the environment
+ * @return true on success or false otherwise
+ */
+exports.addVMToService = async (name, type, vm_name, project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CONSTANTS.env.org()) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {_logUnauthorized(); return false;}
+    project = roleman.getNormalizedProject(project); org = roleman.getNormalizedOrg(org);
+
+    return await exports.addOrUpdateRelationship(`${org}_${project}_${type}_${name}`, `${org}_${project}_${vm_name}`, CMD_CONSTANTS.SERVICE_VM_RELATION, true);
+}
+
+/**
+ * Returns the Cloud Services of the project, each with its info parsed and its VM rows as vms.
+ * @param {string} project The project, if skipped is auto picked from the environment
+ * @param {string} org The org, if skipped is auto picked from the environment
+ * @return The list of services or false on error
+ */
+exports.listServices = async (project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CONSTANTS.env.org()) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_project_resource)) {_logUnauthorized(); return false;}
+    const params = [_getProjectID(project, org), roleman.getNormalizedOrg(org)];
+
+    const services = await _db().getQuery("select * from services where projectid = ? collate nocase and org = ? collate nocase", params);
+    const vms = await _db().getQuery(`select vms.*, relationships.pk1 as serviceid from relationships join vms on vms.id = relationships.pk2 collate nocase 
+        where relationships.type = ? and vms.projectid = ? collate nocase and vms.org = ? collate nocase`, [CMD_CONSTANTS.SERVICE_VM_RELATION, ...params]);
+    if (!services || !vms) return false;
+    return services.map(service => ({...service, info: JSON.parse(service.info.startsWith("{") ? service.info : crypt.decrypt(service.info)), vms: vms.filter(vm => vm.serviceid.toLowerCase() == service.id.toLowerCase())}));
+}
+
+/**
+ * Returns the given Cloud Service, see listServices.
+ * @param {string} name The service name
+ * @param {string} type The service type
+ * @return The service or null if not found
+ */
+exports.getService = async (name, type) => (await exports.listServices() || []).find(service => service.name == name && service.type == type) || null;
+
+/**
+ * Saves the Cloud Service's status and the time it was checked.
+ * @param {string} name The service name
+ * @param {string} type The service type
+ * @param {string} status The status, see getServiceStatus
+ * @param {string} detail More about the status, optional
+ * @return true on success or false otherwise
+ */
+exports.setServiceStatus = async (name, type, status, detail) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.lookup_project_resource)) {_logUnauthorized(); return false;}
+
+    return await _db().runCmd("update services set status = ?, statusdetail = ?, statuschecked = ? where id = ? collate nocase",
+        [status, detail||null, Date.now(), `${KLOUD_CONSTANTS.env.org()}_${KLOUD_CONSTANTS.env.prj()}_${type}_${name}`]);
+}
+
+/**
+ * Deletes the given Cloud Service from the DB, but not its VMs.
+ * @param {string} name The service name
+ * @param {string} type The service type
+ * @param {string} project The project, if skipped is auto picked from the environment
+ * @param {string} org The org, if skipped is auto picked from the environment
+ * @return true on success or false otherwise
+ */
+exports.deleteService = async (name, type, project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CONSTANTS.env.org()) => {
+    if (!roleman.checkAccess(roleman.ACTIONS.edit_project_resource)) {_logUnauthorized(); return false;}
+    project = roleman.getNormalizedProject(project); org = roleman.getNormalizedOrg(org);
+
+    const id = `${org}_${project}_${type}_${name}`;
+    return await _db().runCmd("delete from relationships where pk1 = ? collate nocase and type = ?", [id, CMD_CONSTANTS.SERVICE_VM_RELATION]) &&
+        await _db().runCmd("delete from services where id = ? collate nocase", [id]);
 }
 
 /**

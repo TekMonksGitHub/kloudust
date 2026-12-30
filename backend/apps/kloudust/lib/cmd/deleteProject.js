@@ -23,6 +23,7 @@ module.exports.exec = async function(params) {
     const org = roleman.getNormalizedOrg(params[1]||KLOUD_CONSTANTS.env.org());
     const resourceChecks = [
         ["virtual machines", () => dbAbstractor.listVMsForOrgOrProject(["*"], org, project)],
+        ["cloud services", () => dbAbstractor.listServices(project, org)],
         ["virtual networks", () => dbAbstractor.listVnets(project, org)],
         ["routers", () => dbAbstractor.listRouters(project, org)],
         ["load balancers", () => dbAbstractor.listLoadBalancers(project, org)],

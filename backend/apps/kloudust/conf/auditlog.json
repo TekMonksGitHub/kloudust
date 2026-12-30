@@ -13,6 +13,7 @@
         "resizeVM":             {"state": "vminfo", "details": "VM {{{params.0}}} resize: {{{result.resize.type}}}{{^result.resize}}failed{{/result.resize}}{{#result.resize.cpus}} · vCPU {{{.}}}{{/result.resize.cpus}}{{#result.resize.memory}} · memory {{{.}}} GB{{/result.resize.memory}}{{#result.resize.disk}} · disk {{{.}}} GB{{#params.4}} ({{{params.4}}}){{/params.4}}{{/result.resize.disk}}"},
         "deleteVM":             {"state": "vminfo", "details": "VM {{{params.0}}} deleted"},
         "cloneVM":              {"state": "vminfo", "resource": 1, "details": "VM {{{params.0}}} cloned to {{{params.1}}}{{#params.2}} ({{{params.2}}} copies){{/params.2}}{{#params.3}} in project {{{params.3}}}{{/params.3}}"},
+        "manageK8sCluster":     {"secret": [3], "details": "Kubernetes cluster {{{params.0}}} · {{{params.1}}} {{{params.2}}}{{#params.4}} workers · size {{{params.4}}} · image {{{params.5}}}{{/params.4}}"},
         "assignIPToVM":         {"state": "vminfo", "details": "Public IP {{{params.1}}}{{^params.1}}(picked automatically){{/params.1}} assigned to VM {{{params.0}}} · its IPs: {{#vms}}{{{ips}}}{{/vms}}"},
         "unassignIPToVM":       {"state": "vminfo", "details": "Public IP {{{params.1}}} removed from VM {{{params.0}}}"},
         "restoreSnapshot":      {"state": "vminfo", "details": "VM {{{params.0}}} restored to snapshot {{{params.1}}}"},

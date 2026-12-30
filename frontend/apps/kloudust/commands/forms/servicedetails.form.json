@@ -1,0 +1,161 @@
+{
+"id": "servicedetails",
+"command": "tablelist",
+"type": "table_display",
+
+"i18n": {
+"en": {
+    "K8SN_name_raw": "VM",
+    "K8SN_role": "Role",
+    "K8SN_powerstatelabel": "Status",
+    "K8SN_privateips": "Private IP",
+    "K8SN_ips": "Public IP",
+    "K8SN_vnetnames": "Vnets",
+    "K8SN_rulesetnames": "Firewall rulesets",
+    "K8SN_cpus": "Cores",
+    "K8SN_memory": "Memory (MB)",
+    "K8SN_datetime": "Date created",
+
+    "K8SNGetStatus": "Get Status",
+    "K8SNPower": "Power",
+    "K8SNFirewall": "Firewall",
+    "K8SNConsole": "Console",
+    "K8SNResize": "Resize",
+    "K8SNRemove": "Remove",
+    "K8SNPowerState_booting": "Booting",
+    "K8SNPowerState_running": "Running",
+    "K8SNPowerState_stopped": "Stopped",
+    "K8SNPowerState_unknown": "Unknown"
+},
+
+"hi": {
+    "K8SN_name_raw": "VM",
+    "K8SN_role": "Role",
+    "K8SN_powerstatelabel": "Status",
+    "K8SN_privateips": "Private IP",
+    "K8SN_ips": "Public IP",
+    "K8SN_vnetnames": "Vnets",
+    "K8SN_rulesetnames": "Firewall rulesets",
+    "K8SN_cpus": "Cores",
+    "K8SN_memory": "Memory (MB)",
+    "K8SN_datetime": "Date created",
+
+    "K8SNGetStatus": "Get Status",
+    "K8SNPower": "Power",
+    "K8SNFirewall": "Firewall",
+    "K8SNConsole": "Console",
+    "K8SNResize": "Resize",
+    "K8SNRemove": "Remove",
+    "K8SNPowerState_booting": "Booting",
+    "K8SNPowerState_running": "Running",
+    "K8SNPowerState_stopped": "Stopped",
+    "K8SNPowerState_unknown": "Unknown"
+},
+
+"ja": {
+    "K8SN_name_raw": "VM",
+    "K8SN_role": "Role",
+    "K8SN_powerstatelabel": "Status",
+    "K8SN_privateips": "Private IP",
+    "K8SN_ips": "Public IP",
+    "K8SN_vnetnames": "Vnets",
+    "K8SN_rulesetnames": "Firewall rulesets",
+    "K8SN_cpus": "Cores",
+    "K8SN_memory": "Memory (MB)",
+    "K8SN_datetime": "Date created",
+
+    "K8SNGetStatus": "Get Status",
+    "K8SNPower": "Power",
+    "K8SNFirewall": "Firewall",
+    "K8SNConsole": "Console",
+    "K8SNResize": "Resize",
+    "K8SNRemove": "Remove",
+    "K8SNPowerState_booting": "Booting",
+    "K8SNPowerState_running": "Running",
+    "K8SNPowerState_stopped": "Stopped",
+    "K8SNPowerState_unknown": "Unknown"
+},
+
+"zh": {
+    "K8SN_name_raw": "VM",
+    "K8SN_role": "Role",
+    "K8SN_powerstatelabel": "Status",
+    "K8SN_privateips": "Private IP",
+    "K8SN_ips": "Public IP",
+    "K8SN_vnetnames": "Vnets",
+    "K8SN_rulesetnames": "Firewall rulesets",
+    "K8SN_cpus": "Cores",
+    "K8SN_memory": "Memory (MB)",
+    "K8SN_datetime": "Date created",
+
+    "K8SNGetStatus": "Get Status",
+    "K8SNPower": "Power",
+    "K8SNFirewall": "Firewall",
+    "K8SNConsole": "Console",
+    "K8SNResize": "Resize",
+    "K8SNRemove": "Remove",
+    "K8SNPowerState_booting": "Booting",
+    "K8SNPowerState_running": "Running",
+    "K8SNPowerState_stopped": "Stopped",
+    "K8SNPowerState_unknown": "Unknown"
+}
+},
+
+"tabledef": {
+    "popupform": {
+    "rolelist": {
+        "*":[
+            {"id": "getstatusk8snode", "label": "{{{i18n.K8SNGetStatus}}}", "logo": "img/monitor.svg"},
+            {"id": "poweropvm", "label": "{{{i18n.K8SNPower}}}", "logo": "img/poweropvm.svg"},
+            {"id": "firewallvm", "label": "{{{i18n.K8SNFirewall}}}", "logo": "img/firewall.svg"},
+            {"id": "accessvmconsole", "label": "{{{i18n.K8SNConsole}}}", "logo": "img/console.svg"},
+            {"id": "resizevm", "label": "{{{i18n.K8SNResize}}}", "logo": "img/resizevm.svg"},
+            {"id": "removek8sworker", "label": "{{{i18n.K8SNRemove}}}", "logo": "img/deletevm.svg"}
+        ]
+    }
+    },
+
+    "style": "div#tablebottombar{display: none;}",
+
+    "i18nPrefix": "K8SN",
+
+    "enable_copy": true,
+
+    "onclickrow_html": [
+        "<style>.vm-locked div#button:not([onclick*=_k8sNodeGetStatus]):not([onclick*=accessvmconsole]) {opacity: 0.4; pointer-events: none;}</style>",
+        "<style>.vm-unlocked div#button[onclick*=_k8sNodeGetStatus] {display: none;}</style>",
+        "<style>.not-worker div#button[onclick*=removek8sworker] {display: none;}</style>"
+    ],
+
+    "clickrow_javascript": [
+        "APP_CONSTANTS.ENV._vms_form_data = arguments[0];"
+    ],
+
+    "load_javascript": [
+        "const { cmdmanager } = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
+        "const project = $$.libsession.get(APP_CONSTANTS.ACTIVE_PROJECT), service = APP_CONSTANTS.ENV._cloudservices_form_data || {};",
+        "const result = await cmdmanager.kdcmd('listServices', [], {}, project, true);",
+        "const nodes = [];",
+        "for (const vm of result?.services?.find(({name, type}) => name == service.name && type == service.type)?.vms||[]) {",
+        "   Object.assign(vm, {role: vm.role||'-', ismaster: vm.role == 'master', isworker: vm.role == 'worker', vnetnames: (vm.vnets||[]).join(',')||'-', rulesetnames: (vm.rulesets||[]).join(',')||'-'});",
+        "   vm.memory = parseInt(vm.memory)/1048576; vm.datetime = new Date(vm.timestamp).toLocaleDateString();",
+        "   vm.ips = (vm.ips||'').trim() || 'Not assigned'; vm.privateips = (vm.private_ips||[]).join(',') || 'Not assigned';",
+        "   vm.powerstatelabel = await $$.libi18n.get('K8SNPowerState_'+vm.powerstate);",
+        "   nodes.push(vm);",
+        "}",
+        "nodes.sort((a, b) => b.ismaster - a.ismaster || a.name_raw.localeCompare(b.name_raw, undefined, {numeric: true}));",
+        "const modIconList = await import(`${APP_CONSTANTS.FORM_MODULES_PATH}/iconlist.mjs`), tabledef = arguments[0];",
+        "if (!APP_CONSTANTS.VNC_CONSOLE_ENABLED) for (const role in tabledef.popupform.rolelist) tabledef.popupform.rolelist[role] = tabledef.popupform.rolelist[role].filter(cmd => cmd.id != 'accessvmconsole');",
+        "APP_CONSTANTS.ENV._k8sNodeGetStatus = async () => {",
+        "   monkshu_env.components['table-list'].getShadowRootByHostId('servicedetails')?.querySelector('div#hider')?.click();",
+        "   await cmdmanager.kdcmd('getVMReadiness', ['vm_name', 'max_wait'], {vm_name: APP_CONSTANTS.ENV._vms_form_data.name_raw, max_wait: 10}, project);",
+        "   const tables = monkshu_env.components['table-list']; if (tables.getShadowRootByHostId('servicedetails')?.host.isConnected) await tables.reload('servicedetails', true);",
+        "};",
+        "const html = (await modIconList.iconlist.getHTML(tabledef.popupform, monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager))",
+        "   .replace(\"window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].iconlist.cmdClicked('getstatusk8snode')\", 'APP_CONSTANTS.ENV._k8sNodeGetStatus()');",
+        "const tag = name => '{'+'{'+name+'}'+'}';   // built at runtime so the page's own mustache pass leaves it for the row",
+        "tabledef.onclickrow_html.push(\"<div class='\"+tag('#locked')+\"vm-locked \"+tag('/locked')+tag('^locked')+\"vm-unlocked \"+tag('/locked')+tag('^isworker')+\"not-worker\"+tag('/isworker')+\"'>\"+html+\"</div>\");",
+        "return {keys: ['name_raw','role','powerstatelabel','privateips','ips','vnetnames','rulesetnames','cpus','memory','datetime'], table: nodes};"
+    ]
+}
+}
