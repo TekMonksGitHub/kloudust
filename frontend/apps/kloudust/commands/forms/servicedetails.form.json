@@ -18,6 +18,7 @@
 
     "K8SNGetStatus": "Get Status",
     "K8SNPower": "Power",
+    "K8SNFirewall": "Firewall",
     "K8SNConsole": "Console",
     "K8SNResize": "Resize",
     "K8SNRemove": "Remove",
@@ -41,6 +42,7 @@
 
     "K8SNGetStatus": "Get Status",
     "K8SNPower": "Power",
+    "K8SNFirewall": "Firewall",
     "K8SNConsole": "Console",
     "K8SNResize": "Resize",
     "K8SNRemove": "Remove",
@@ -64,6 +66,7 @@
 
     "K8SNGetStatus": "Get Status",
     "K8SNPower": "Power",
+    "K8SNFirewall": "Firewall",
     "K8SNConsole": "Console",
     "K8SNResize": "Resize",
     "K8SNRemove": "Remove",
@@ -87,6 +90,7 @@
 
     "K8SNGetStatus": "Get Status",
     "K8SNPower": "Power",
+    "K8SNFirewall": "Firewall",
     "K8SNConsole": "Console",
     "K8SNResize": "Resize",
     "K8SNRemove": "Remove",
@@ -103,6 +107,7 @@
         "*":[
             {"id": "getstatusk8snode", "label": "{{{i18n.K8SNGetStatus}}}", "logo": "img/monitor.svg"},
             {"id": "poweropvm", "label": "{{{i18n.K8SNPower}}}", "logo": "img/poweropvm.svg"},
+            {"id": "firewallvm", "label": "{{{i18n.K8SNFirewall}}}", "logo": "img/firewall.svg"},
             {"id": "accessvmconsole", "label": "{{{i18n.K8SNConsole}}}", "logo": "img/console.svg"},
             {"id": "resizevm", "label": "{{{i18n.K8SNResize}}}", "logo": "img/resizevm.svg"},
             {"id": "removek8sworker", "label": "{{{i18n.K8SNRemove}}}", "logo": "img/deletevm.svg"}

@@ -158,7 +158,7 @@
         "mariadbaas": {"label": "MariaDB", "endpoint": "IP:3306"},
         "kubernetes": {
             "label": "Kubernetes", "endpoint": "https://IP:6443",
-            "hide": ["assignipvm", "vnetvm", "detachvnetvm", "poweropvm", "deletevm", "resizevm", "snapshotvm", "accessvmconsole"],
+            "hide": ["firewallvm", "assignipvm", "vnetvm", "detachvnetvm", "poweropvm", "deletevm", "resizevm", "snapshotvm", "accessvmconsole"],
             "rolelist": {"*": [
                 {"id": "setupk8scluster", "label": "{{{i18n.VMSK8sSetup}}}", "logo": "img/assignipvm.svg"},
                 {"id": "scalek8scluster", "label": "{{{i18n.VMSK8sScale}}}", "logo": "img/resizevm.svg"},

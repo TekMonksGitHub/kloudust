@@ -3,11 +3,17 @@
  *
  * A cluster is 1 master and 1 to 10 workers on a private Vnet. The master can get a public IP which serves
  * the API (https://<IP>:6443) and LoadBalancer services. It is a kubernetes service in the services table whose
- * info is {token, image, size, adminid}, token being the k3s agent token. Its nodes are the service's VMs.
+ * info is {token, servertoken, subnet, image, size, adminid}, token being the k3s agent token. Its nodes are the service's VMs.
  *
- * Once new nodes have booted, setupCluster gives them their IPs, and the master its firewall. A node is set up
+ * Each cluster in a project has its own Vnet range, 10.100.<subnet>.0/24: 3 is the master, 10 to 99 are for workers,
+ * 100 onwards are free for secondary IPs.
+ *
+ * Once new nodes have booted, setupCluster gives them their tokens and IPs, and the master its firewall. A node is set up
  * when it has its Vnet IP. cmd/scripts/k8sNode.sh, which runs in each node, installs k3s once that IP is there,
  * so it is always assigned last.
+ *
+ * The master also gets /etc/kloudust/cluster.enc, its cluster id and server token encrypted with Kloudust's key. It proves
+ * which cluster is calling Kloudust, for autoscaling. Always compare its token with the DB, as decrypting proves nothing.
  *
  * k3s installs from get.k3s.io. CLOUD_SERVICES_VMTYPES.kubernetes in kloudust.json: K3S_VERSION pins a
  * version (default latest stable).
@@ -21,6 +27,7 @@
 
 const fs = require("fs");
 const crypto = require("crypto");
+const crypt = require(`${KLOUD_CONSTANTS.MONKSHU_BACKEND_LIBDIR}/crypt.js`);
 const vnet = require(`${KLOUD_CONSTANTS.LIBDIR}/vnet.js`);
 const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
 const {xforge} = require(`${KLOUD_CONSTANTS.THIRD_PARTY_DIR}/xforge/xforge`);
@@ -29,7 +36,7 @@ const getVMReadiness = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/getVMReadiness.js`
 const createFirewallRuleset = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/createFirewallRuleset.js`);
 
 const VM_TYPE_K8S = "kubernetes", MASTER = "master", WORKER = "worker", PUBLIC = "public", PRIVATE = "private";
-const MAX_WORKERS = 10, SHUTDOWN_WAIT_MS = 45000, ASSIGN_IP_ATTEMPTS = 5, STATUS_WAIT_SECS = 20, BOOT_WAIT_SECS = 10;
+const MAX_WORKERS = 10, MAX_SUBNET = 254, SHUTDOWN_WAIT_MS = 45000, ASSIGN_IP_ATTEMPTS = 5, STATUS_WAIT_SECS = 20, BOOT_WAIT_SECS = 10, TOKENS_WAIT_SECS = 10;
 const SIZES = {vsmall: [1, 2048, 20], small: [2, 4096, 40], medium: [4, 8192, 80], large: [8, 16384, 160]};     // cores, memory MB, disk GB
 const NAME_PATTERN = /^[a-z0-9]{1,10}$/, ADMIN_PATTERN = /^[a-z][a-z0-9_-]{0,31}$/, PASSWORD_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._+=@-]{7,}$/;
 const DEFAULT_RULES = [["udp", "8472"], ["tcp", "10250"], ["tcp", "2379-2380"]].map(([protocol, port]) =>     // node to node traffic, not for the internet
@@ -49,6 +56,7 @@ exports.runSafely = async (consoleHandlers, fn) => {
         if (!result?.result) throw new Error(`${cmd} ${args[0]} failed, stopping.`);
         return result;
     }
+    run.consoleHandlers = consoleHandlers;
     try {const out = await fn(run); consoleHandlers.LOGINFO(out); return {...CMD_CONSTANTS.TRUE_RESULT(out), stdout: out, stderr: ""};}
     catch (err) {consoleHandlers.LOGERROR(err.message); return CMD_CONSTANTS.FALSE_RESULT(err.message);}
 }
@@ -68,7 +76,7 @@ exports.createCluster = async (run, name, workers, adminpass, size, image, admin
     if (!image) throw new Error("An image is needed. Nothing was changed.");
     const {password, note} = _getPassword(adminpass, adminid);
 
-    const info = {token: _newToken(), image, size: SIZES[size] ? size : "vsmall", adminid};
+    const info = {token: _newToken(), servertoken: _newToken(), subnet: await _getFreeSubnet(), image, size: SIZES[size] ? size : "vsmall", adminid};
     if (!await dbAbstractor.addService(name, VM_TYPE_K8S, info)) throw new Error(`Database error adding Kubernetes cluster ${name}. Nothing was changed.`);
     try {await run("createVnet", _names(name).vnet, `Kubernetes cluster ${name}`);}     // it can be someone else's Vnet, so don't delete it
     catch (err) {await dbAbstractor.deleteService(name, VM_TYPE_K8S); throw err;}
@@ -91,10 +99,10 @@ exports.setupCluster = async (run, name, access, rules_base64) => {
     if (!pending.length) return `Kubernetes cluster ${name} is already set up.`;
     if (pending.some(node => !node.number) && ![PUBLIC, PRIVATE].includes(access)) throw new Error(`The access must be ${PUBLIC} or ${PRIVATE}. Nothing was changed.`);
     const rules = _getRules(rules_base64);
-    await _allSettled(pending.map(node => _setupNode(run, name, node, access, rules))).catch(err => {err.message += " Run Setup again to finish."; throw err;});
+    await _allSettled(pending.map(node => _setupNode(run, name, node, info, access, rules))).catch(err => {err.message += " Run Setup again to finish."; throw err;});
 
     const publicIP = _publicIP((await _getCluster(name)).nodes.find(node => !node.number));
-    return `Kubernetes cluster ${name} is set up, k3s finishes installing in about 5 minutes. API: https://${publicIP||_nodeIP(0)}:6443` +
+    return `Kubernetes cluster ${name} is set up, k3s finishes installing in about 5 minutes. API: https://${publicIP||_nodeIP(info.subnet, 0)}:6443` +
         (publicIP ? `. Get the kubeconfig with: scp ${info.adminid}@${publicIP}:kubeconfig.yaml .` :
             `, only reachable from Vnet ${_names(name).vnet}. The kubeconfig is /home/${info.adminid}/kubeconfig.yaml on ${_names(name).master}.`);
 }
@@ -141,12 +149,7 @@ exports.getClusterStatus = async (consoleHandlers, name) => {
     if (!master) return {status: "error", detail: "the master is missing"};
     const pending = nodes.filter(node => !node.setupdone); if (pending.length) return _getBootStatus(consoleHandlers, pending);
 
-    const host = await dbAbstractor.getHostEntry(master.hostname);
-    if (!host) return {status: "down", detail: "the master's host was not found"};
-    const results = await xforge({colors: KLOUD_CONSTANTS.COLORED_OUT, console: consoleHandlers,
-        file: `${KLOUD_CONSTANTS.THIRD_PARTY_DIR}/xforge/samples/remoteCmd.xf.js`,
-        other: [host.hostaddress, host.rootid, host.rootpw, host.hostkey, host.port, `${KLOUD_CONSTANTS.LIBDIR}/cmd/scripts/guestExec.sh`,
-            master.name, Buffer.from(STATUS_COMMAND).toString("base64"), "-", STATUS_WAIT_SECS]});
+    const results = await _runInNode(consoleHandlers, master, STATUS_COMMAND, STATUS_WAIT_SECS);
     if (!results.result) return {status: "down", detail: "the master can't be reached"};
 
     const ready = results.stdout.match(/KD_READY=(\d+)/)?.[1], detail = `${ready} of ${nodes.length} nodes ready`;
@@ -155,9 +158,9 @@ exports.getClusterStatus = async (consoleHandlers, name) => {
     return ready ? {status: "degraded", detail} : {status: "error", detail: "Kubernetes is not responding"};
 }
 
-/** Adds what listServices shows for a cluster, vms must have their private_ips. @returns The service */
-exports.describeCluster = service => {
-    const vms = service.vms.map(vm => {const number = _nodeNumber(service.name, vm); return {...vm, role: number ? WORKER : MASTER, setupdone: _isSetUp(number, vm.private_ips)};}), setupdone = vms.every(vm => vm.setupdone);
+/** Adds what listServices shows for a cluster, vms must have their private_ips and info is the cluster's. @returns The service */
+exports.describeCluster = (service, info) => {
+    const vms = service.vms.map(vm => {const number = _nodeNumber(service.name, vm); return {...vm, role: number ? WORKER : MASTER, setupdone: vm.private_ips.includes(_nodeIP(info.subnet, number))};}), setupdone = vms.every(vm => vm.setupdone);
     const isOld = (setupdone ? ["starting", "setupneeded"] : ["unknown", "installing", "healthy", "degraded"]).includes(service.status);    // saved before the last setup or scale
     return {...service, ...(isOld ? {status: setupdone ? "installing" : "starting", statusdetail: undefined} : {}), vms, setupdone, workers: vms.filter(vm => vm.role == WORKER).length,
         mastersetup: vms.some(vm => vm.role == MASTER && vm.setupdone)};
@@ -175,19 +178,36 @@ async function _getBootStatus(consoleHandlers, nodes) {
     return booted == nodes.length ? {status: "setupneeded"} : {status: "starting", detail: `${booted} of ${nodes.length} new VMs booted`};
 }
 
+/** Runs the command inside the node as root, with the given stdin if any. @returns The xforge results */
+async function _runInNode(consoleHandlers, node, command, waitSecs, stdin) {
+    const host = await dbAbstractor.getHostEntry(node.hostname); if (!host) return {result: false};
+    return await xforge({colors: KLOUD_CONSTANTS.COLORED_OUT, console: consoleHandlers,
+        file: `${KLOUD_CONSTANTS.THIRD_PARTY_DIR}/xforge/samples/remoteCmd.xf.js`,
+        other: [host.hostaddress, host.rootid, host.rootpw, host.hostkey, host.port, `${KLOUD_CONSTANTS.LIBDIR}/cmd/scripts/guestExec.sh`,
+            node.name, Buffer.from(command).toString("base64"), stdin ? Buffer.from(stdin).toString("base64") : "-", waitSecs]});
+}
+
+/** @returns The lowest Vnet range number none of the project's clusters use */
+async function _getFreeSubnet() {
+    const services = await dbAbstractor.listServices(); if (!services) throw new Error("Database error loading the clusters. Nothing was changed.");
+    const used = services.filter(service => service.type == VM_TYPE_K8S).map(service => service.info.subnet);
+    for (let subnet = 1; subnet <= MAX_SUBNET; subnet++) if (!used.includes(subnet)) return subnet;
+    throw new Error("This project has no free network range for another Kubernetes cluster. Nothing was changed.");
+}
+
 /** Nodes are numbered, 0 is the master and workers start from 1 */
 const _names = name => ({vnet: `k8s${name}`, master: `k8s${name}m1`, ruleset: `k8s${name}fw`, worker: i => `k8s${name}w${i}`});
 const _nodeName = (name, i) => i ? _names(name).worker(i) : _names(name).master;
 const _publicIP = node => (node.ips||"").split(",")[0].trim();
-const _nodeIP = i => `10.100.0.${i ? 20+i : 10}`;
+const _nodeIP = (subnet, i) => `10.100.${subnet}.${i ? 9+i : 3}`;
 const _nodeNumber = (name, vm) => vm.name_raw == _names(name).master ? 0 : parseInt(vm.name_raw.slice(_names(name).worker("").length));
-const _isSetUp = (i, private_ips) => private_ips.includes(_nodeIP(i));
 
-/** @returns {nodes, info, workerNumbers} - the cluster's VMs with their number and setupdone, its info, sorted worker numbers. Null if not found */
+/** @returns {nodes, info, workerNumbers} - the cluster's VMs with their number, ip and setupdone, its info, sorted worker numbers. Null if not found */
 async function _getCluster(name) {
     const service = await dbAbstractor.getService(name, VM_TYPE_K8S); if (!service) return null;
     const nodes = []; for (const vm of service.vms) {
-        const number = _nodeNumber(name, vm); nodes.push({...vm, number, setupdone: _isSetUp(number, await dbAbstractor.getVMPrivateIPs(vm.name))});}
+        const number = _nodeNumber(name, vm), ip = _nodeIP(service.info.subnet, number);
+        nodes.push({...vm, number, ip, setupdone: (await dbAbstractor.getVMPrivateIPs(vm.name)).includes(ip)});}
     return {nodes, info: service.info, workerNumbers: nodes.map(node => node.number).filter(i => i).sort((a, b) => a - b)};
 }
 
@@ -227,8 +247,12 @@ async function _createNode(run, name, i, info, password) {
 }
 
 /** Each step is skipped if already done, so a failed setup can be run again */
-async function _setupNode(run, name, node, access, rules) {
+async function _setupNode(run, name, node, info, access, rules) {
     const {vnet: vnetName, ruleset} = _names(name), vmName = node.name_raw;
+    if (!(await run("getVMReadiness", vmName)).status) throw new Error(`${vmName} has not finished booting.`);
+    const tokens = `AGENT_TOKEN=${info.token}\n` + (node.number ? "" : `SERVER_TOKEN=${info.servertoken}\n`);
+    const saveClusterID = node.number ? "" : ` && echo ${crypt.encrypt(JSON.stringify({id: node.serviceid, servertoken: info.servertoken}))} > /etc/kloudust/cluster.enc`;
+    if (!(await _runInNode(run.consoleHandlers, node, `umask 077; mkdir -p /etc/kloudust; cat > /etc/kloudust/k3s.tokens${saveClusterID}`, TOKENS_WAIT_SECS, tokens)).result) throw new Error(`Unable to send the k3s tokens to ${vmName}.`);
     if (!node.number && (access == PUBLIC || _publicIP(node))) {     // it can have a public IP already, from a failed setup
         if (!_publicIP(node)) await _assignIP(run, "assignIPToVM", vmName, "");
         if (rules.length && !(await dbAbstractor.getVMFirewalls(node.name)).includes(createFirewallRuleset.resolveRulesetName(ruleset))) {
@@ -236,8 +260,8 @@ async function _setupNode(run, name, node, access, rules) {
             await run("applyFirewallRuleset", vmName, ruleset);
         }
     }
-    await _assignIP(run, "assignVnetIP", vmName, _nodeIP(node.number), vnetName);
-    if (!_isSetUp(node.number, await dbAbstractor.getVMPrivateIPs(node.name)))      // assignVnetIP succeeds even if the VM's network card wasn't configured
+    await _assignIP(run, "assignVnetIP", vmName, node.ip, vnetName);
+    if (!(await dbAbstractor.getVMPrivateIPs(node.name)).includes(node.ip))      // assignVnetIP succeeds even if the VM's network card wasn't configured
         throw new Error(`The Vnet IP could not be configured in ${vmName}.`);
 }
 
@@ -264,8 +288,8 @@ async function _allSettled(promises) {
 function _getNodeScript(i, info) {
     const {K3S_MIRROR = "", K3S_VERSION = ""} = KLOUD_CONSTANTS.CONF.CLOUD_SERVICES_VMTYPES?.[VM_TYPE_K8S] || {};
     if (K3S_MIRROR && !K3S_VERSION) throw new Error("K3S_MIRROR is set, so K3S_VERSION must be an exact version.");
-    const variables = {ROLE: i ? "agent" : "server", NODE_IP: _nodeIP(i), MASTER_IP: _nodeIP(0), AGENT_TOKEN: info.token,
-        SERVER_TOKEN: i ? "" : _newToken(), ADMIN: info.adminid, K3S_VERSION, K3S_MIRROR};
+    const variables = {ROLE: i ? "agent" : "server", NODE_IP: _nodeIP(info.subnet, i), MASTER_IP: _nodeIP(info.subnet, 0),
+        ADMIN: info.adminid, K3S_VERSION, K3S_MIRROR};
     return `#!/bin/bash\n${Object.entries(variables).map(([key, value]) => `${key}="${value}"\n`).join("")}` +
         fs.readFileSync(`${KLOUD_CONSTANTS.LIBDIR}/cmd/scripts/k8sNode.sh`, "utf8");
 }

@@ -109,7 +109,7 @@
         description varchar, frontend varchar not null, backends varchar not null, hostname varchar not null, org varchar not null, \
         projectid varchar not null, timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))",
 
-    // Cloud Services - their VMs, if any, are in relationships as servicevm. info is JSON private to the service's type,
+    // Cloud Services - their VMs, if any, are in relationships as servicevm. info is encrypted JSON private to the service's type,
     // status is from the last getServiceStatus, which ran at statuschecked. cluster is the Kubernetes cluster it runs on, if any
     "CREATE TABLE services(id varchar not null primary key, name varchar not null, type varchar not null, \
         org varchar not null, projectid varchar not null, cluster varchar, info varchar not null default '{}', \

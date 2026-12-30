@@ -724,7 +724,7 @@ const _removeVMFromServices = async (vmid, serviceid) =>
  * Adds a Cloud Service.
  * @param {string} name The service name, unique for its type in the project
  * @param {string} type The service type
- * @param {object} info What the service's type needs saved, may have secrets so don't send it to the frontend
+ * @param {object} info What the service's type needs saved, stored encrypted. May have secrets so don't send it to the frontend
  * @param {string} cluster The name of the Kubernetes cluster it runs on, null if it doesn't run on one
  * @param {string} project The project, if skipped is auto picked from the environment
  * @param {string} org The org, if skipped is auto picked from the environment
@@ -735,7 +735,7 @@ exports.addService = async (name, type, info={}, cluster=null, project=KLOUD_CON
     project = roleman.getNormalizedProject(project); org = roleman.getNormalizedOrg(org);
 
     return await _db().runCmd("insert into services (id, name, type, org, projectid, cluster, info) values (?,?,?,?,?,?,?)",
-        [`${org}_${project}_${type}_${name}`, name, type, org, _getProjectID(project, org), cluster, JSON.stringify(info)]);
+        [`${org}_${project}_${type}_${name}`, name, type, org, _getProjectID(project, org), cluster, crypt.encrypt(JSON.stringify(info))]);
 }
 
 /**
@@ -768,7 +768,7 @@ exports.listServices = async (project=KLOUD_CONSTANTS.env.prj(), org=KLOUD_CONST
     const vms = await _db().getQuery(`select vms.*, relationships.pk1 as serviceid from relationships join vms on vms.id = relationships.pk2 collate nocase 
         where relationships.type = ? and vms.projectid = ? collate nocase and vms.org = ? collate nocase`, [CMD_CONSTANTS.SERVICE_VM_RELATION, ...params]);
     if (!services || !vms) return false;
-    return services.map(service => ({...service, info: JSON.parse(service.info), vms: vms.filter(vm => vm.serviceid.toLowerCase() == service.id.toLowerCase())}));
+    return services.map(service => ({...service, info: JSON.parse(service.info.startsWith("{") ? service.info : crypt.decrypt(service.info)), vms: vms.filter(vm => vm.serviceid.toLowerCase() == service.id.toLowerCase())}));
 }
 
 /**

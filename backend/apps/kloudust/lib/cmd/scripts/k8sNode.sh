@@ -8,11 +8,13 @@
 #########################################################################################################
 # kubernetes.js adds these variables above this script
 #   ROLE - server (master) or agent (worker), NODE_IP - this node's Vnet IP, MASTER_IP - the master's Vnet IP
-#   AGENT_TOKEN - workers join with this, SERVER_TOKEN - only set on the master
 #   ADMIN - the VM's admin user, gets the kubeconfig in its home folder
 #   K3S_VERSION - blank for the latest stable, K3S_MIRROR - blank to install from the internet
+# The cluster's setup puts these in TOKENS_FILE before it assigns the Vnet IP
+#   AGENT_TOKEN - workers join with this, SERVER_TOKEN - only on the master
 #########################################################################################################
 
+TOKENS_FILE=/etc/kloudust/k3s.tokens
 K3S_CONF=/etc/rancher/k3s
 K3S_AGENT=/var/lib/rancher/k3s/agent
 SERVICE=k3s; [ "$ROLE" = agent ] && SERVICE=k3s-agent
@@ -113,6 +115,7 @@ EOF
 
 # setup assigns the Vnet IP, IFACE is the network card which has it
 until IFACE=$(ip -o -4 addr show | awk -v ip="$NODE_IP/" 'index($4, ip) == 1 {print $2}'); [ -n "$IFACE" ]; do sleep 5; done
+. $TOKENS_FILE
 
 mkdir -p $K3S_CONF
 writeKubeletConfig
@@ -127,4 +130,4 @@ if [ -n "$K3S_MIRROR" ]; then installFromMirror; else installFromInternet; fi
 
 if [ "$ROLE" = server ]; then saveKubeconfig; installCleanupTimer; else installRejoinTimer; fi
 
-systemctl is-active --quiet $SERVICE && rm -f "$0"
+systemctl is-active --quiet $SERVICE && rm -f "$0" $TOKENS_FILE

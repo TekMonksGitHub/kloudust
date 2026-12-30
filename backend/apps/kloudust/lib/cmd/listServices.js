@@ -30,10 +30,10 @@ module.exports.exec = async function(params) {
 
     const vmParams = [KLOUD_CONSTANTS.env.org(), KLOUD_CONSTANTS.env.prj(), rows.map(row => row.type).join(",")]; vmParams.consoleHandlers = params.consoleHandlers;
     const allVMs = rows.length ? (await listVMsForOrgOrProject.exec(vmParams)).vms : [];
-    const services = rows.map(({name, type, status, statusdetail, statuschecked, timestamp, vms}) => {      // info is left out on purpose, it has secrets
+    const services = rows.map(({name, type, status, statusdetail, statuschecked, timestamp, vms, info}) => {      // info must not be returned, it has secrets
         const isValid = Date.now() - statuschecked <= KLOUD_CONSTANTS.CONF.VM_POWER_STATE_VALID_TIME*1000;
         const service = {name, type, ...(isValid ? {status, statusdetail} : {status: "unknown"}), timestamp, vms: allVMs.filter(vm => vms.some(({id}) => id == vm.id))};
-        return Object.hasOwn(DESCRIBERS, type) ? DESCRIBERS[type](service) : service;
+        return Object.hasOwn(DESCRIBERS, type) ? DESCRIBERS[type](service, info) : service;
     });
     return {...CMD_CONSTANTS.TRUE_RESULT(`${services.length} services found`), services};
 }
