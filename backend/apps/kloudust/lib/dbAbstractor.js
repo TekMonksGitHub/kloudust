@@ -2126,52 +2126,73 @@ exports.listQuotas = async org => {
     return quotas;
 }
 
-/** Returns users visible to the current admin. */
-exports.listUsers = async _ => {
+/** Returns notification settings visible to the current admin's organization and project. */
+exports.listNotifications = async (org, project) => {
     if (!roleman.checkAccess(roleman.ACTIONS.lookup_org)) {_logUnauthorized(); return null;}
-    const query = roleman.isCloudAdminLoggedIn() ? "select id, name, org, role from users order by org, name" :
-        "select id, name, org, role from users where org = ? collate nocase order by name";
-    return await _db().getQuery(query, roleman.isCloudAdminLoggedIn() ? [] : [KLOUD_CONSTANTS.env.org()]);
-}
-
-/** Returns notification settings visible to the current admin. */
-exports.listNotifications = async _ => {
-    if (!roleman.checkAccess(roleman.ACTIONS.lookup_org)) {_logUnauthorized(); return null;}
-    const query = roleman.isCloudAdminLoggedIn() ? "select * from notifications order by timestamp desc" :
-        "select * from notifications where org = ? collate nocase order by timestamp desc";
-    const rows = await _db().getQuery(query, roleman.isCloudAdminLoggedIn() ? [] : [KLOUD_CONSTANTS.env.org()]);
+    const query = roleman.isCloudAdminLoggedIn() ?
+        "select * from notifications where (org = ? collate nocase or org = '*' or org = '') and (project = ? or project = '*') order by timestamp desc" :
+        "select * from notifications where org = ? collate nocase and (project = ? or project = '*') order by timestamp desc";
+    const rows = await _db().getQuery(query, [org, project]);
     return _parseNotifications(rows);
 }
 
 /** Saves a notification setting. The caller must already have validated its scope. */
 exports.saveNotification = async notification => {
     if (!roleman.checkAccess(roleman.ACTIONS.edit_org)) {_logUnauthorized(); return false;}
-    const existing = await _db().getQuery("select org from notifications where id = ?", [notification.id]);
-    if (existing?.length && !roleman.isCloudAdminLoggedIn() &&
-            existing[0].org.toLowerCase() != KLOUD_CONSTANTS.env.org().toLowerCase()) {_logUnauthorized(); return false;}
-    return await _db().runCmd("replace into notifications(id, org, commands_json, roles_json, users_json, createdby) values (?,?,?,?,?,?)",
-        [notification.id, notification.org, JSON.stringify(notification.commands), JSON.stringify(notification.roles),
-            JSON.stringify(notification.users), notification.createdby]);
+    const existing = await _db().getQuery("select org, project from notifications where id = ?", [notification.id]);
+    const currentOrg = KLOUD_CONSTANTS.env.org();
+    const currentProject = KLOUD_CONSTANTS.env.prj();
+    const allowedOrgs = roleman.isCloudAdminLoggedIn() ? [currentOrg, "*", ""] : [currentOrg];
+    const canEditOrg = allowedOrgs.some(org => String(org||"").toLowerCase() == String(notification.org||"").toLowerCase());
+    if (!canEditOrg ||
+            (notification.project != "*" && notification.project != currentProject) ||
+            (existing?.length && (!allowedOrgs.some(org => String(org||"").toLowerCase() == String(existing[0].org||"").toLowerCase()) ||
+            (existing[0].project != "*" && existing[0].project != currentProject)))) {
+        _logUnauthorized(); return false;
+    }
+    if (!roleman.isCloudAdminLoggedIn() && notification.roles.includes(KLOUD_CONSTANTS.ROLES.CLOUD_ADMIN)) {
+        _logUnauthorized(); return false;
+    }
+    return await _db().runCmd("replace into notifications(id, org, project, commands_json, roles_json, createdby) values (?,?,?,?,?,?)",
+        [notification.id, notification.org, notification.project, JSON.stringify(notification.commands),
+            JSON.stringify(notification.roles), notification.createdby]);
 }
 
 /** Deletes a notification setting in the current admin's allowed org scope. */
-exports.deleteNotification = async (id, org) => {
+exports.deleteNotification = async id => {
     if (!roleman.checkAccess(roleman.ACTIONS.edit_org)) {_logUnauthorized(); return false;}
-    const notificationOrg = roleman.getNormalizedOrg(org);
-    return await _db().runCmd("delete from notifications where id = ? and org = ? collate nocase", [id, notificationOrg]);
+    const org = KLOUD_CONSTANTS.env.org();
+    const project = KLOUD_CONSTANTS.env.prj();
+    const query = roleman.isCloudAdminLoggedIn() ?
+        "delete from notifications where id = ? and (org = ? collate nocase or org = '*' or org = '') and (project = ? or project = '*')" :
+        "delete from notifications where id = ? and org = ? collate nocase and (project = ? or project = '*')";
+    return await _db().runCmd(query, [id, org, project]);
 }
 
 /** Internal command-runner lookup. This deliberately has no role check. */
-exports.getNotificationsForCommand = async (org, command) => {
-    const rows = await _db().getQuery("select * from notifications where org = ? collate nocase or org = '*'", [org]);
-    return _parseNotifications(rows).filter(notification => notification.commands.includes(command));
+exports.getNotificationsForCommand = async (org, project, command) => {
+    const rows = await _db().getQuery("select * from notifications where (org = ? collate nocase or org = '*' or org = '') and (project = ? or project = '*')", [org, project]);
+    return _parseNotifications(rows).filter(notification => notification.commands.includes("*") || notification.commands.includes(command));
 }
 
 /** Internal command-runner lookup. This deliberately has no role check. */
-exports.getNotificationRecipients = async notification => {
-    const users = await _db().getQuery(notification.org == '*' ? "select id, name, org, role from users" :
-        "select id, name, org, role from users where org = ? collate nocase", notification.org == '*' ? [] : [notification.org]);
-    return users.filter(user => notification.users.includes(user.id) || notification.roles.includes(user.role));
+exports.getNotificationRecipients = async (notification, eventOrg, eventProject) => {
+    const recipients = [];
+    if (notification.roles.includes(KLOUD_CONSTANTS.ROLES.CLOUD_ADMIN)) {
+        const cloudAdmins = await _db().getQuery("select id from users where role = ?", [KLOUD_CONSTANTS.ROLES.CLOUD_ADMIN]);
+        recipients.push(...(cloudAdmins||[]));
+    }
+    if (notification.roles.includes(KLOUD_CONSTANTS.ROLES.ORG_ADMIN)) {
+        const admins = await _db().getQuery("select id from users where org = ? collate nocase and role = ?",
+            [eventOrg, KLOUD_CONSTANTS.ROLES.ORG_ADMIN]);
+        recipients.push(...(admins||[]));
+    }
+    if (notification.roles.includes(KLOUD_CONSTANTS.ROLES.USER)) {
+        const users = await _db().getQuery("select distinct u.id from users u join projectusermappings m on m.userid = u.id collate nocase join projects p on p.id = m.projectid collate nocase where u.role = ? and u.org = ? collate nocase and p.org = u.org collate nocase and p.name = ? collate nocase",
+            [KLOUD_CONSTANTS.ROLES.USER, eventOrg, eventProject]);
+        recipients.push(...(users||[]));
+    }
+    return [...new Map(recipients.map(user => [user.id.toLowerCase(), user])).values()];
 }
 
 /**
@@ -2296,8 +2317,8 @@ function _objectArrayToFlatArray(arrayOfObjects, key) {
 function _parseNotifications(rows) {
     const notifications = [];
     for (const row of rows||[]) try {
-        notifications.push({id: row.id, org: row.org, commands: JSON.parse(row.commands_json), roles: JSON.parse(row.roles_json),
-            users: JSON.parse(row.users_json), createdby: row.createdby, timestamp: row.timestamp});
+        notifications.push({id: row.id, org: row.org||"*", project: row.project||"*", commands: JSON.parse(row.commands_json),
+            roles: JSON.parse(row.roles_json), createdby: row.createdby, timestamp: row.timestamp});
     } catch (err) {KLOUD_CONSTANTS.LOGERROR(`Unable to parse notification ${row.id}. ${err}`);}
     return notifications;
 }
@@ -2324,7 +2345,7 @@ async function _addQuotaTablesIfMissing(db) {
 /** Existing databases predate command notifications, create the table once if missing. */
 async function _addNotificationTableIfMissing(db) {
     await db.runCmd("CREATE TABLE IF NOT EXISTS notifications(id varchar not null primary key, org varchar not null, \
-        commands_json varchar not null, roles_json varchar not null, users_json varchar not null, createdby varchar not null, \
+        project varchar not null default '*', commands_json varchar not null, roles_json varchar not null, createdby varchar not null, \
         timestamp integer default (cast(strftime('%s','now') || substr(strftime('%f','now'),4) as integer)))", []);
 }
 

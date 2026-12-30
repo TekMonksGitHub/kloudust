@@ -6,9 +6,9 @@
 "i18n": {
 "en": {
     "NOTIFICATIONS_orgdisplay": "Org",
+    "NOTIFICATIONS_projectdisplay": "Project",
     "NOTIFICATIONS_commandsdisplay": "Commands",
     "NOTIFICATIONS_rolesdisplay": "Roles",
-    "NOTIFICATIONS_usersdisplay": "Users",
     "NOTIFICATIONS_createdby": "Created by",
     "NOTIFICATIONS_timestampdisplay": "Created",
     "NOTIFICATIONSAdd": "Add notification",
@@ -17,9 +17,9 @@
 },
 "hi": {
     "NOTIFICATIONS_orgdisplay": "Org",
+    "NOTIFICATIONS_projectdisplay": "Project",
     "NOTIFICATIONS_commandsdisplay": "Commands",
     "NOTIFICATIONS_rolesdisplay": "Roles",
-    "NOTIFICATIONS_usersdisplay": "Users",
     "NOTIFICATIONS_createdby": "Created by",
     "NOTIFICATIONS_timestampdisplay": "Created",
     "NOTIFICATIONSAdd": "Add notification",
@@ -28,9 +28,9 @@
 },
 "ja": {
     "NOTIFICATIONS_orgdisplay": "Org",
+    "NOTIFICATIONS_projectdisplay": "Project",
     "NOTIFICATIONS_commandsdisplay": "Commands",
     "NOTIFICATIONS_rolesdisplay": "Roles",
-    "NOTIFICATIONS_usersdisplay": "Users",
     "NOTIFICATIONS_createdby": "Created by",
     "NOTIFICATIONS_timestampdisplay": "Created",
     "NOTIFICATIONSAdd": "Add notification",
@@ -39,9 +39,9 @@
 },
 "zh": {
     "NOTIFICATIONS_orgdisplay": "Org",
+    "NOTIFICATIONS_projectdisplay": "Project",
     "NOTIFICATIONS_commandsdisplay": "Commands",
     "NOTIFICATIONS_rolesdisplay": "Roles",
-    "NOTIFICATIONS_usersdisplay": "Users",
     "NOTIFICATIONS_createdby": "Created by",
     "NOTIFICATIONS_timestampdisplay": "Created",
     "NOTIFICATIONSAdd": "Add notification",
@@ -94,14 +94,14 @@
         "const { cmdmanager } = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
         "const res = await cmdmanager.kdcmd('listNotifications', [], {}, undefined, true);",
         "const notifications = (res?.notifications||[]).map(setting => ({...setting,",
-        "    orgdisplay: setting.org == '*' ? 'All orgs' : setting.org,",
+        "    orgdisplay: setting.org || '*', projectdisplay: setting.project,",
         "    commandsdisplay: (setting.commands||[]).join(', '), rolesdisplay: (setting.roles||[]).join(', '),",
-        "    usersdisplay: (setting.users||[]).join(', '), timestampdisplay: new Date(setting.timestamp).toLocaleString()}));",
+        "    timestampdisplay: new Date(setting.timestamp).toLocaleString()}));",
         "const modIconList = await import(`${APP_CONSTANTS.FORM_MODULES_PATH}/iconlist.mjs`), tabledef = arguments[0];",
         "const html = await modIconList.iconlist.getHTML(tabledef.popupform, monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager);",
         "tabledef.onclickrow_html.push(html);",
         "const top_bar_html = `<div id=\"notificationbar\"><div id=\"addnotification\" onclick=\"delete APP_CONSTANTS.ENV._notifications_form_data; monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager.cmdClicked('notificationform')\">+ ${await $$.libi18n.get('NOTIFICATIONSAdd')}</div></div>`;",
-        "return {keys: ['orgdisplay','commandsdisplay','rolesdisplay','usersdisplay','createdby','timestampdisplay'], table: notifications, top_bar_html};"
+        "return {keys: ['orgdisplay','projectdisplay','commandsdisplay','rolesdisplay','createdby','timestampdisplay'], table: notifications, top_bar_html};"
     ]
 }
 }
