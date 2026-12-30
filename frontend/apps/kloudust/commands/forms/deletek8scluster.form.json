@@ -1,0 +1,65 @@
+{
+"id": "deletek8scluster",
+"command": "manageK8sCluster",
+"type": "kloudust_cmdline",
+"kloudust_cmdline_params": ["clustername", "operation"],
+
+"title": "{{{i18n.K8sDeleteTitle}}}",
+
+"i18n": {
+    "en": {
+        "K8sDeleteTitle": "Delete Kubernetes cluster",
+        "K8sDeleteDescription": "Deletes the cluster's workers, master, firewall ruleset and private network. This can't be undone.",
+        "K8sDeleteName": "Cluster name",
+        "K8sDeleteConfirm": "Type the cluster name to confirm",
+        "K8sDeleteConfirmError": "Type the cluster name exactly",
+        "K8sDeleteSubmit": "Delete",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "hi": {
+        "K8sDeleteTitle": "Delete Kubernetes cluster",
+        "K8sDeleteDescription": "Deletes the cluster's workers, master, firewall ruleset and private network. This can't be undone.",
+        "K8sDeleteName": "Cluster name",
+        "K8sDeleteConfirm": "Type the cluster name to confirm",
+        "K8sDeleteConfirmError": "Type the cluster name exactly",
+        "K8sDeleteSubmit": "Delete",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "ja": {
+        "K8sDeleteTitle": "Delete Kubernetes cluster",
+        "K8sDeleteDescription": "Deletes the cluster's workers, master, firewall ruleset and private network. This can't be undone.",
+        "K8sDeleteName": "Cluster name",
+        "K8sDeleteConfirm": "Type the cluster name to confirm",
+        "K8sDeleteConfirmError": "Type the cluster name exactly",
+        "K8sDeleteSubmit": "Delete",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "zh": {
+        "K8sDeleteTitle": "Delete Kubernetes cluster",
+        "K8sDeleteDescription": "Deletes the cluster's workers, master, firewall ruleset and private network. This can't be undone.",
+        "K8sDeleteName": "Cluster name",
+        "K8sDeleteConfirm": "Type the cluster name to confirm",
+        "K8sDeleteConfirmError": "Type the cluster name exactly",
+        "K8sDeleteSubmit": "Delete",
+        "FieldValidationErrorGeneric": "Validation error"
+    }
+},
+
+"form": {
+    "description": "{{{i18n.K8sDeleteDescription}}}",
+
+    "required_label": "{{{i18n.Required}}}",
+    "required_fields": [
+    {"id": "operation", "type": "hidden", "value": "delete"},
+    {"id": "clustername", "type": "text", "placeholder": "{{{i18n.K8sDeleteName}}}", "required": true,
+        "pattern": "[a-zA-Z0-9]{1,10}", "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}",
+        "value": "{{{APP_CONSTANTS.ENV._cloudservices_form_data.name}}}",
+        "readonly": "{{#APP_CONSTANTS.ENV._cloudservices_form_data.name}}true{{/APP_CONSTANTS.ENV._cloudservices_form_data.name}}"},
+    {"id": "confirm", "type": "text", "placeholder": "{{{i18n.K8sDeleteConfirm}}}", "required": true,
+        "pattern": "{{{APP_CONSTANTS.ENV._cloudservices_form_data.name}}}", "validation_error": "{{{i18n.K8sDeleteConfirmError}}}"}
+    ],
+
+    "submitlabel": "{{{i18n.K8sDeleteSubmit}}}"
+}
+
+}

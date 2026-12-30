@@ -1,0 +1,63 @@
+{
+"id": "removek8sworker",
+"command": "manageK8sCluster",
+"type": "kloudust_cmdline",
+"kloudust_cmdline_params": ["clustername", "operation", "worker"],
+
+"title": "{{{i18n.K8sRemoveTitle}}}",
+
+"i18n": {
+    "en": {
+        "K8sRemoveTitle": "Remove Kubernetes worker",
+        "K8sRemoveDescription": "Stops the worker gracefully, so its pods move to the other nodes, then deletes it. It drops out of kubectl get nodes within about 15 minutes.",
+        "K8sRemoveCluster": "Cluster name",
+        "K8sRemoveWorker": "Worker",
+        "K8sRemoveSubmit": "Remove",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "hi": {
+        "K8sRemoveTitle": "Remove Kubernetes worker",
+        "K8sRemoveDescription": "Stops the worker gracefully, so its pods move to the other nodes, then deletes it. It drops out of kubectl get nodes within about 15 minutes.",
+        "K8sRemoveCluster": "Cluster name",
+        "K8sRemoveWorker": "Worker",
+        "K8sRemoveSubmit": "Remove",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "ja": {
+        "K8sRemoveTitle": "Remove Kubernetes worker",
+        "K8sRemoveDescription": "Stops the worker gracefully, so its pods move to the other nodes, then deletes it. It drops out of kubectl get nodes within about 15 minutes.",
+        "K8sRemoveCluster": "Cluster name",
+        "K8sRemoveWorker": "Worker",
+        "K8sRemoveSubmit": "Remove",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "zh": {
+        "K8sRemoveTitle": "Remove Kubernetes worker",
+        "K8sRemoveDescription": "Stops the worker gracefully, so its pods move to the other nodes, then deletes it. It drops out of kubectl get nodes within about 15 minutes.",
+        "K8sRemoveCluster": "Cluster name",
+        "K8sRemoveWorker": "Worker",
+        "K8sRemoveSubmit": "Remove",
+        "FieldValidationErrorGeneric": "Validation error"
+    }
+},
+
+"form": {
+    "description": "{{{i18n.K8sRemoveDescription}}}",
+
+    "required_label": "{{{i18n.Required}}}",
+    "required_fields": [
+    {"id": "operation", "type": "hidden", "value": "removeworker"},
+    {"id": "clustername", "type": "text", "placeholder": "{{{i18n.K8sRemoveCluster}}}", "required": true,
+        "pattern": "[a-zA-Z0-9]{1,10}", "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}",
+        "value": "{{{APP_CONSTANTS.ENV._cloudservices_form_data.name}}}",
+        "readonly": "{{#APP_CONSTANTS.ENV._cloudservices_form_data.name}}true{{/APP_CONSTANTS.ENV._cloudservices_form_data.name}}"},
+    {"id": "worker", "type": "text", "placeholder": "{{{i18n.K8sRemoveWorker}}}", "required": true,
+        "pattern": "[a-zA-Z0-9]+", "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}",
+        "value": "{{{APP_CONSTANTS.ENV._vms_form_data.name_raw}}}",
+        "readonly": "{{#APP_CONSTANTS.ENV._vms_form_data.name_raw}}true{{/APP_CONSTANTS.ENV._vms_form_data.name_raw}}"}
+    ],
+
+    "submitlabel": "{{{i18n.K8sRemoveSubmit}}}"
+}
+
+}

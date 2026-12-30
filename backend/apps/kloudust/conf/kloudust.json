@@ -20,7 +20,7 @@
     "INSECURE_DEVELOPMENT_MODE": true,
     "KLOUDUST_CMD_TIMEOUT_FOR_APIS": 432000000,
     "KLOUDUST_MEMORY_FOR_API_REQUEST_TRACKING": "CLUSTER_MEMORY",
-    "CLOUD_SERVICES_VMTYPES": ["windowsvdi", "oracledbaas", "mariadbaas"],
+    "CLOUD_SERVICES_VMTYPES": {"windowsvdi": {}, "oracledbaas": {}, "mariadbaas": {}, "kubernetes": {"K3S_VERSION": "", "K3S_MIRROR": ""}},
     "SSH_RANGE": {"MIN": 60000, "MAX": 65500},
     "DUPLICATE_REQUEST_CHECK_CLEANUP_INTERVAL": 300000,
     "VCPU_TO_PHYSICAL_CPU_FACTOR" : 8,

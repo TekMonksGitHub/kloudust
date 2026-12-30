@@ -1,0 +1,126 @@
+{
+"id": "createk8scluster",
+"command": "manageK8sCluster",
+"type": "kloudust_cmdline",
+"kloudust_cmdline_params": ["clustername", "operation", "workers", "adminpass", "nodesize", "image", "adminid"],
+
+"title": "{{{i18n.K8sCreateTitle}}}",
+
+"i18n": {
+    "en": {
+        "K8sCreateTitle": "Create Kubernetes cluster",
+        "K8sCreateDescription": "Create a Kubernetes cluster with 1 master and 1 to 10 workers on a private network. The master gets a public IP for the API (port 6443) and LoadBalancer services. Once the nodes have booted (2 to 3 minutes), run Setup from Cloud services.",
+        "K8sCreateName": "Cluster name (letters and digits, up to 10)",
+        "K8sCreateWorkers": "Number of workers (1 to 10)",
+        "K8sCreateNodeSize": "Node configuration (master and each worker; the master also runs workloads)",
+        "K8sCreateVSmall": "v-Small: 1 vCPU, 2 GB RAM, 20 GB disk",
+        "K8sCreateSmall": "Small: 2 vCPU, 4 GB RAM, 40 GB disk",
+        "K8sCreateMedium": "Medium: 4 vCPU, 8 GB RAM, 80 GB disk",
+        "K8sCreateLarge": "Large: 8 vCPU, 16 GB RAM, 160 GB disk",
+        "K8sCreateImage": "Image to use",
+        "K8sCreateNoImages": "No Linux images found in the catalog",
+        "K8sCreateAdmin": "Admin user for the nodes",
+        "K8sCreateAdminPass": "Admin password (blank generates one)",
+        "K8sCreateSubmit": "Create",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "hi": {
+        "K8sCreateTitle": "Create Kubernetes cluster",
+        "K8sCreateDescription": "Create a Kubernetes cluster with 1 master and 1 to 10 workers on a private network. The master gets a public IP for the API (port 6443) and LoadBalancer services. Once the nodes have booted (2 to 3 minutes), run Setup from Cloud services.",
+        "K8sCreateName": "Cluster name (letters and digits, up to 10)",
+        "K8sCreateWorkers": "Number of workers (1 to 10)",
+        "K8sCreateNodeSize": "Node configuration (master and each worker; the master also runs workloads)",
+        "K8sCreateVSmall": "v-Small: 1 vCPU, 2 GB RAM, 20 GB disk",
+        "K8sCreateSmall": "Small: 2 vCPU, 4 GB RAM, 40 GB disk",
+        "K8sCreateMedium": "Medium: 4 vCPU, 8 GB RAM, 80 GB disk",
+        "K8sCreateLarge": "Large: 8 vCPU, 16 GB RAM, 160 GB disk",
+        "K8sCreateImage": "Image to use",
+        "K8sCreateNoImages": "No Linux images found in the catalog",
+        "K8sCreateAdmin": "Admin user for the nodes",
+        "K8sCreateAdminPass": "Admin password (blank generates one)",
+        "K8sCreateSubmit": "Create",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "ja": {
+        "K8sCreateTitle": "Create Kubernetes cluster",
+        "K8sCreateDescription": "Create a Kubernetes cluster with 1 master and 1 to 10 workers on a private network. The master gets a public IP for the API (port 6443) and LoadBalancer services. Once the nodes have booted (2 to 3 minutes), run Setup from Cloud services.",
+        "K8sCreateName": "Cluster name (letters and digits, up to 10)",
+        "K8sCreateWorkers": "Number of workers (1 to 10)",
+        "K8sCreateNodeSize": "Node configuration (master and each worker; the master also runs workloads)",
+        "K8sCreateVSmall": "v-Small: 1 vCPU, 2 GB RAM, 20 GB disk",
+        "K8sCreateSmall": "Small: 2 vCPU, 4 GB RAM, 40 GB disk",
+        "K8sCreateMedium": "Medium: 4 vCPU, 8 GB RAM, 80 GB disk",
+        "K8sCreateLarge": "Large: 8 vCPU, 16 GB RAM, 160 GB disk",
+        "K8sCreateImage": "Image to use",
+        "K8sCreateNoImages": "No Linux images found in the catalog",
+        "K8sCreateAdmin": "Admin user for the nodes",
+        "K8sCreateAdminPass": "Admin password (blank generates one)",
+        "K8sCreateSubmit": "Create",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "zh": {
+        "K8sCreateTitle": "Create Kubernetes cluster",
+        "K8sCreateDescription": "Create a Kubernetes cluster with 1 master and 1 to 10 workers on a private network. The master gets a public IP for the API (port 6443) and LoadBalancer services. Once the nodes have booted (2 to 3 minutes), run Setup from Cloud services.",
+        "K8sCreateName": "Cluster name (letters and digits, up to 10)",
+        "K8sCreateWorkers": "Number of workers (1 to 10)",
+        "K8sCreateNodeSize": "Node configuration (master and each worker; the master also runs workloads)",
+        "K8sCreateVSmall": "v-Small: 1 vCPU, 2 GB RAM, 20 GB disk",
+        "K8sCreateSmall": "Small: 2 vCPU, 4 GB RAM, 40 GB disk",
+        "K8sCreateMedium": "Medium: 4 vCPU, 8 GB RAM, 80 GB disk",
+        "K8sCreateLarge": "Large: 8 vCPU, 16 GB RAM, 160 GB disk",
+        "K8sCreateImage": "Image to use",
+        "K8sCreateNoImages": "No Linux images found in the catalog",
+        "K8sCreateAdmin": "Admin user for the nodes",
+        "K8sCreateAdminPass": "Admin password (blank generates one)",
+        "K8sCreateSubmit": "Create",
+        "FieldValidationErrorGeneric": "Validation error"
+    }
+},
+
+"form": {
+    "description": "{{{i18n.K8sCreateDescription}}}",
+
+    "required_label": "{{{i18n.Required}}}",
+    "required_fields": [
+    {"id": "operation", "type": "hidden", "value": "create"},
+    {"id": "clustername", "type": "text", "placeholder": "{{{i18n.K8sCreateName}}}", "required": true,
+        "pattern": "[a-zA-Z0-9]{1,10}", "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"},
+    {"id": "workers", "type": "number", "placeholder": "{{{i18n.K8sCreateWorkers}}}", "required": true,
+        "min": 1, "max": 10, "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"},
+    {"id": "nodesize", "multioption": true, "type": "select", "label": "{{{i18n.K8sCreateNodeSize}}}",
+        "options": [
+            {"value": "vsmall", "label": "{{{i18n.K8sCreateVSmall}}}"},
+            {"value": "small", "label": "{{{i18n.K8sCreateSmall}}}"},
+            {"value": "medium", "label": "{{{i18n.K8sCreateMedium}}}"},
+            {"value": "large", "label": "{{{i18n.K8sCreateLarge}}}"}
+        ]},
+    {"id": "image", "multioption": true, "type": "select", "label": "{{{i18n.K8sCreateImage}}}", "options": []},
+    {"id": "adminid", "type": "text", "placeholder": "{{{i18n.K8sCreateAdmin}}}", "required": true,
+        "pattern": "[a-z][a-z0-9_\\-]{0,31}", "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"},
+    {"id": "adminpass", "type": "password", "placeholder": "{{{i18n.K8sCreateAdminPass}}}",
+        "pattern": "[A-Za-z0-9][A-Za-z0-9._+=@\\-]{7,}", "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"}
+    ],
+
+    "load_javascript": [
+    "const { cmdmanager } = await import(`${APP_CONSTANTS.LIB_PATH}/cmdmanager.mjs`);",
+    "const form = arguments[0]||{}, imageField = form.required_fields.find(field => field.id == 'image');",
+    "const result = await cmdmanager.kdcmd('listVMImages', [], {}, undefined, true);",
+    "for (const image of result?.result ? result.resources.concat(result.orgResources||[]) : []) {",
+    "    const [ostype, imgtype] = (image.extrainfo||'').toLowerCase().split(':');",
+    "    if (!ostype.startsWith('win') && !/windows/i.test(image.name+' '+(image.description||'')) && !imgtype?.endsWith('iso'))",
+    "        imageField.options.push({value: image.name, label: image.description});",
+    "}",
+    "if (!imageField.options.length) imageField.options.push({value: '', label: '{{{i18n.K8sCreateNoImages}}}'});",
+    "return form;"
+    ],
+
+    "rendered_javascript": [
+    "const password = arguments[0]._form_shadowroot.querySelector('input#adminpass');",
+    "if (password) {password.setAttribute('autocomplete', 'new-password'); password.value = '';}",
+    "return true;"
+    ],
+
+    "submitlabel": "{{{i18n.K8sCreateSubmit}}}"
+}
+
+}

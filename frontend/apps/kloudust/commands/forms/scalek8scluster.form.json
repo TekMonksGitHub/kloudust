@@ -1,0 +1,74 @@
+{
+"id": "scalek8scluster",
+"command": "manageK8sCluster",
+"type": "kloudust_cmdline",
+"kloudust_cmdline_params": ["clustername", "operation", "workers", "adminpass"],
+
+"title": "{{{i18n.K8sScaleTitle}}}",
+
+"i18n": {
+    "en": {
+        "K8sScaleTitle": "Scale Kubernetes cluster",
+        "K8sScaleDescription": "Set the number of workers. New workers use the master's image, size and admin user. If the number goes down, the highest numbered workers are stopped gracefully and then deleted. New workers need Setup from Cloud services once they have booted.",
+        "K8sScaleName": "Cluster name",
+        "K8sScaleWorkers": "Number of workers (1 to 10)",
+        "K8sScaleAdminPass": "Admin password for new workers (blank generates one)",
+        "K8sScaleSubmit": "Scale",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "hi": {
+        "K8sScaleTitle": "Scale Kubernetes cluster",
+        "K8sScaleDescription": "Set the number of workers. New workers use the master's image, size and admin user. If the number goes down, the highest numbered workers are stopped gracefully and then deleted. New workers need Setup from Cloud services once they have booted.",
+        "K8sScaleName": "Cluster name",
+        "K8sScaleWorkers": "Number of workers (1 to 10)",
+        "K8sScaleAdminPass": "Admin password for new workers (blank generates one)",
+        "K8sScaleSubmit": "Scale",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "ja": {
+        "K8sScaleTitle": "Scale Kubernetes cluster",
+        "K8sScaleDescription": "Set the number of workers. New workers use the master's image, size and admin user. If the number goes down, the highest numbered workers are stopped gracefully and then deleted. New workers need Setup from Cloud services once they have booted.",
+        "K8sScaleName": "Cluster name",
+        "K8sScaleWorkers": "Number of workers (1 to 10)",
+        "K8sScaleAdminPass": "Admin password for new workers (blank generates one)",
+        "K8sScaleSubmit": "Scale",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "zh": {
+        "K8sScaleTitle": "Scale Kubernetes cluster",
+        "K8sScaleDescription": "Set the number of workers. New workers use the master's image, size and admin user. If the number goes down, the highest numbered workers are stopped gracefully and then deleted. New workers need Setup from Cloud services once they have booted.",
+        "K8sScaleName": "Cluster name",
+        "K8sScaleWorkers": "Number of workers (1 to 10)",
+        "K8sScaleAdminPass": "Admin password for new workers (blank generates one)",
+        "K8sScaleSubmit": "Scale",
+        "FieldValidationErrorGeneric": "Validation error"
+    }
+},
+
+"form": {
+    "description": "{{{i18n.K8sScaleDescription}}}",
+
+    "required_label": "{{{i18n.Required}}}",
+    "required_fields": [
+    {"id": "operation", "type": "hidden", "value": "scale"},
+    {"id": "clustername", "type": "text", "placeholder": "{{{i18n.K8sScaleName}}}", "required": true,
+        "pattern": "[a-zA-Z0-9]{1,10}", "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}",
+        "value": "{{{APP_CONSTANTS.ENV._cloudservices_form_data.name}}}",
+        "readonly": "{{#APP_CONSTANTS.ENV._cloudservices_form_data.name}}true{{/APP_CONSTANTS.ENV._cloudservices_form_data.name}}"},
+    {"id": "workers", "type": "number", "placeholder": "{{{i18n.K8sScaleWorkers}}}", "required": true,
+        "min": 1, "max": 10, "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}",
+        "value": "{{{APP_CONSTANTS.ENV._cloudservices_form_data.workers}}}"},
+    {"id": "adminpass", "type": "password", "placeholder": "{{{i18n.K8sScaleAdminPass}}}",
+        "pattern": "[A-Za-z0-9][A-Za-z0-9._+=@\\-]{7,}", "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}"}
+    ],
+
+    "rendered_javascript": [
+    "const password = arguments[0]._form_shadowroot.querySelector('input#adminpass');",
+    "if (password) {password.setAttribute('autocomplete', 'new-password'); password.value = '';}",
+    "return true;"
+    ],
+
+    "submitlabel": "{{{i18n.K8sScaleSubmit}}}"
+}
+
+}

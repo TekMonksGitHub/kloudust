@@ -9,7 +9,8 @@
     {"id": "createvnet", "label": "{{{i18n.CreateVirtualNetwork}}}", "logo": "img/createvnet.svg"},
     {"id": "createfirewall", "label": "{{{i18n.CreateFirewall}}}", "logo": "img/createfirewall.svg"},
     {"id": "createrouter", "label": "{{{i18n.CreateRouter}}}", "logo": "img/createrouter.svg"},
-    {"id": "createloadbalancer", "label": "{{{i18n.CreateLoadBalancer}}}", "logo": "img/createloadbalancer.svg"}
+    {"id": "createloadbalancer", "label": "{{{i18n.CreateLoadBalancer}}}", "logo": "img/createloadbalancer.svg"},
+    {"id": "createk8scluster", "label": "{{{i18n.CreateK8sCluster}}}", "logo": "img/createk8scluster.svg"}
 ]
 },
 
@@ -26,7 +27,8 @@
     "CreateOracleManagedDB": "Create serverless Oracle",
     "CreateMariaManagedDB": "Create serverless MariaDB",
     "CreateFunction": "Create cloud function",
-    "CreateObjectStorage": "Create object storage"
+    "CreateObjectStorage": "Create object storage",
+    "CreateK8sCluster": "Kubernetes cluster"
 },
 
 "hi": {
@@ -40,7 +42,8 @@
     "CreateContainer": "New container",
     "CreateOracleManagedDB": "Create serverless Oracle",
     "CreateFunction": "Create cloud function",
-    "CreateObjectStorage": "Create object storage"
+    "CreateObjectStorage": "Create object storage",
+    "CreateK8sCluster": "Kubernetes cluster"
 },
 
 "ja": {
@@ -55,7 +58,8 @@
     "CreateOracleManagedDB": "Create serverless Oracle",
     "CreateMariaManagedDB": "Create serverless MariaDB",
     "CreateFunction": "Create cloud function",
-    "CreateObjectStorage": "Create object storage"
+    "CreateObjectStorage": "Create object storage",
+    "CreateK8sCluster": "Kubernetes cluster"
 },
 
 "zh": {
@@ -70,7 +74,8 @@
     "CreateOracleManagedDB": "Create serverless Oracle",
     "CreateMariaManagedDB": "Create serverless MariaDB",
     "CreateFunction": "Create cloud function",
-    "CreateObjectStorage": "Create object storage"
+    "CreateObjectStorage": "Create object storage",
+    "CreateK8sCluster": "Kubernetes cluster"
 }
 }
 }

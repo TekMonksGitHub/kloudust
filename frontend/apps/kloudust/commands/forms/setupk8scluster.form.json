@@ -1,0 +1,95 @@
+{
+"id": "setupk8scluster",
+"command": "manageK8sCluster",
+"type": "kloudust_cmdline",
+"kloudust_cmdline_params": ["clustername", "operation", "publicip", "rules"],
+
+"title": "{{{i18n.K8sSetupTitle}}}",
+
+"i18n": {
+    "en": {
+        "K8sSetupTitle": "Set up Kubernetes cluster",
+        "K8sSetupDescription": "Gives the new nodes their private IPs, then k3s finishes installing. Run it once the nodes have booted, 2 to 3 minutes after creating or scaling the cluster. If it fails, run it again.",
+        "K8sSetupName": "Cluster name",
+        "K8sSetupPublicIP": "Assign a public IP to the master? This can't be changed after setup. The firewall rules keep the ports used between nodes closed to the internet, edit them if needed.",
+        "K8sSetupYes": "Yes",
+        "K8sSetupNo": "No, only reachable from its Vnet",
+        "K8sSetupSubmit": "Set up",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "hi": {
+        "K8sSetupTitle": "Set up Kubernetes cluster",
+        "K8sSetupDescription": "Gives the new nodes their private IPs, then k3s finishes installing. Run it once the nodes have booted, 2 to 3 minutes after creating or scaling the cluster. If it fails, run it again.",
+        "K8sSetupName": "Cluster name",
+        "K8sSetupPublicIP": "Assign a public IP to the master? This can't be changed after setup. The firewall rules keep the ports used between nodes closed to the internet, edit them if needed.",
+        "K8sSetupYes": "Yes",
+        "K8sSetupNo": "No, only reachable from its Vnet",
+        "K8sSetupSubmit": "Set up",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "ja": {
+        "K8sSetupTitle": "Set up Kubernetes cluster",
+        "K8sSetupDescription": "Gives the new nodes their private IPs, then k3s finishes installing. Run it once the nodes have booted, 2 to 3 minutes after creating or scaling the cluster. If it fails, run it again.",
+        "K8sSetupName": "Cluster name",
+        "K8sSetupPublicIP": "Assign a public IP to the master? This can't be changed after setup. The firewall rules keep the ports used between nodes closed to the internet, edit them if needed.",
+        "K8sSetupYes": "Yes",
+        "K8sSetupNo": "No, only reachable from its Vnet",
+        "K8sSetupSubmit": "Set up",
+        "FieldValidationErrorGeneric": "Validation error"
+    },
+    "zh": {
+        "K8sSetupTitle": "Set up Kubernetes cluster",
+        "K8sSetupDescription": "Gives the new nodes their private IPs, then k3s finishes installing. Run it once the nodes have booted, 2 to 3 minutes after creating or scaling the cluster. If it fails, run it again.",
+        "K8sSetupName": "Cluster name",
+        "K8sSetupPublicIP": "Assign a public IP to the master? This can't be changed after setup. The firewall rules keep the ports used between nodes closed to the internet, edit them if needed.",
+        "K8sSetupYes": "Yes",
+        "K8sSetupNo": "No, only reachable from its Vnet",
+        "K8sSetupSubmit": "Set up",
+        "FieldValidationErrorGeneric": "Validation error"
+    }
+},
+
+"form": {
+    "description": "{{{i18n.K8sSetupDescription}}}",
+
+    "required_label": "{{{i18n.Required}}}",
+    "required_fields": [
+    {"id": "operation", "type": "hidden", "value": "setup"},
+    {"id": "clustername", "type": "text", "placeholder": "{{{i18n.K8sSetupName}}}", "required": true,
+        "pattern": "[a-zA-Z0-9]{1,10}", "validation_error": "{{{i18n.FieldValidationErrorGeneric}}}",
+        "value": "{{{APP_CONSTANTS.ENV._cloudservices_form_data.name}}}",
+        "readonly": "{{#APP_CONSTANTS.ENV._cloudservices_form_data.name}}true{{/APP_CONSTANTS.ENV._cloudservices_form_data.name}}"},
+    {"id": "rules", "type": "hidden"},
+    {"id": "publicip", "multioption": true, "type": "select", "label": "{{{i18n.K8sSetupPublicIP}}}",
+        "options": [
+            {"value": "public", "label": "{{{i18n.K8sSetupYes}}}"},
+            {"value": "private", "label": "{{{i18n.K8sSetupNo}}}"}
+        ]},
+    {"id": "firewallrules", "inputtype": "firewall-rules"}
+    ],
+
+    "load_javascript": [
+    "const form = arguments[0], masterDone = APP_CONSTANTS.ENV._cloudservices_form_data?.mastersetup;",
+    "if (masterDone) form.required_fields = form.required_fields.filter(field => !['publicip', 'firewallrules'].includes(field.id));",
+    "else form.required_fields.find(field => field.id == 'firewallrules').value = JSON.stringify([['udp', '8472'], ['tcp', '10250'], ['tcp', '2379-2380']].map(([protocol, port]) =>",
+    "    ({direction_in: true, allow_false: true, ['protocol_'+protocol]: true, ip: '*', port})));",
+    "return form;"
+    ],
+
+    "rendered_javascript": [
+    "const root = arguments[0]._form_shadowroot, publicip = root.querySelector('select#publicip'), rules = root.querySelector('firewall-rules');",
+    "if (publicip) publicip.onchange = _ => rules.style.display = publicip.value == 'public' ? '' : 'none';",
+    "return true;"
+    ],
+
+    "submit_javascript": [
+    "const data = arguments[0], rules = arguments[1]._form_shadowroot.querySelector('firewall-rules');",
+    "data.publicip ||= '';",
+    "data.rules = data.publicip == 'public' ? $$.libutil.stringToBase64(rules.value) : '';",
+    "return true;"
+    ],
+
+    "submitlabel": "{{{i18n.K8sSetupSubmit}}}"
+}
+
+}

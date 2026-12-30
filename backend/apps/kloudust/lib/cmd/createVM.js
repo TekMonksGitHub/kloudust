@@ -8,7 +8,8 @@
  *  11 - additional creation params (optional), 12 - vm type, default is vm, or anything else
  *  13 - No QEMU agent - "true" if no needed else "false", 14 - set to true to not install qemu-agent, 
  *  15 - KVM network name (only cloud admins can do this) else Qemu user network, 
- *  16 - hostname for the VM (only cloud admins can do this)
+ *  16 - hostname for the VM (only cloud admins can do this), 17 - the Cloud Service this VM belongs to, if skipped
+ *  and the VM type is a service's then the VM is added as a service of its own
  * 
  * (C) 2020 TekMonks. All rights reserved.
  * License: See enclosed LICENSE file.
@@ -40,7 +41,7 @@ async function _createVM(params, quotaScope) {
 
     const [vm_name_raw, vm_description, cores_s, memory_s, disk_s, vnet_name, creation_image_name, cloudinit_data, 
         force_overwrite, max_cores_s, max_memory_s, additional_params, vmtype_raw, no_qemu_agent_raw, 
-        network_name_raw, hostname] = [...params];
+        network_name_raw, hostname, service_name] = [...params];
     const vm_name = exports.resolveVMName(vm_name_raw), cores = parseInt(cores_s), memory = parseInt(memory_s), diskgb = parseInt(disk_s), disk = diskgb*1073741824, 
         max_cores = parseInt(max_cores_s||cores_s) > cores ? parseInt(max_cores_s||cores_s) : Math.min(cores * KLOUD_CONSTANTS.CONF.MAX_CORES_MULTIPLIER, KLOUD_CONSTANTS.CONF.VM_MAX_CORES), 
         max_memory = parseInt(max_memory_s||memory_s) > memory ? parseInt(max_memory_s||memory_s) : Math.min(memory * KLOUD_CONSTANTS.CONF.MAX_MEMORY_MULTIPLIER, KLOUD_CONSTANTS.CONF.VM_MAX_MEMORY),
@@ -111,7 +112,8 @@ async function _createVM(params, quotaScope) {
     if (results.result) {
         if (await dbAbstractor.addOrUpdateVMToDB(vm_name, vm_description, hostInfo.hostname, kdResource.processorarchitecture,
                 ostype, cores, max_cores, memory*1024*1024, [{diskname: exports.DEFAULT_DISK, size: disk}], 
-                ["createVM ", ...params].join(" "), vm_name_raw, vmtype, undefined, undefined, undefined, CMD_CONSTANTS.VM_POWER_STATES.BOOTING)) {
+                ["createVM ", ...params].join(" "), vm_name_raw, vmtype, undefined, undefined, undefined, CMD_CONSTANTS.VM_POWER_STATES.BOOTING) && 
+                await exports.addVMToServices(vm_name, vm_name_raw, vmtype, service_name)) {
                 
             if (vnet_name && vnet_name.trim().length) {   // add VM to the given Virtual network
                 const paramsVnet = [vm_name_raw, vnet_name, "true"]; paramsVnet.consoleHandlers = params.consoleHandlers;
@@ -127,9 +129,17 @@ async function _createVM(params, quotaScope) {
         else {  // adding to DB failed, cleanup and return false
             if (!(await deleteVM.deleteVMFromHost(vm_name, hostInfo, params.consoleHandlers)).result)
                 params.consoleHandlers.LOGERROR(`Unable to remove VM ${vm_name_raw} from host ${hostInfo.hostname}, it must be deleted manually.`);
+            await dbAbstractor.deleteVM(vm_name);
             params.consoleHandlers.LOGERROR("DB failed"); return {...results, result: false};
         }
     } else return results;  // creating the VM on the host itself failed
+}
+
+/** Links the VM to the given Cloud Service, or adds it as its own service if its type is a service's. @return false if the DB failed */
+exports.addVMToServices = async (vm_name, vm_name_raw, vmtype, service_name, project) => {
+    if (!service_name && !KLOUD_CONSTANTS.CONF.CLOUD_SERVICES_VMTYPES?.[vmtype]) return true;
+    if (!service_name && !await dbAbstractor.addService(vm_name_raw, vmtype, {}, null, project)) return false;
+    return await dbAbstractor.addVMToService(service_name||vm_name_raw, vmtype, vm_name, project);
 }
 
 /** @return The internal VM name for the given raw VM name or null on error */

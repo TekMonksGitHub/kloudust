@@ -13,3 +13,4 @@ exports.PROJECT_EXCLUDED_COMMANDS = ["getUserProjects", "addHost", "rebootHost",
     "liveMigrate", "listVMImages", "initOrg", "listAutomations", "getOptionalFeatures", "setOrgQuota", "listOrgQuotas",
     "report", "migrateHostLayout"];
 exports.VM_POWER_STATES = Object.freeze({BOOTING: "booting", RUNNING: "running", STOPPED: "stopped", UNKNOWN: "unknown"});
+exports.SERVICE_VM_RELATION = "servicevm";    // links a Cloud Service to its VMs in the relationships table
