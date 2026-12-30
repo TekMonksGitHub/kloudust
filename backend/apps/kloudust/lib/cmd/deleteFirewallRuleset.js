@@ -27,7 +27,7 @@ module.exports.exec = async function(params) {
     if(!ruleset){
         const warning = `Firewall ruleset ${ruleset_name_raw} does not exists!`
         params.consoleHandlers.LOGWARN(warning);
-        return CMD_CONSTANTS.TRUE_RESULT(warning);
+        return {...CMD_CONSTANTS.TRUE_RESULT(warning), metadata: `Firewall ruleset ${ruleset_name_raw} was not present`};
     }
 
     const firewallVM = await dbAbstractor.getVMsForRuleset(ruleset.name);
@@ -45,7 +45,7 @@ module.exports.exec = async function(params) {
     }
 
     params.consoleHandlers.LOGINFO(`Deleted ruleset ${ruleset_name_raw}!`);
-    return CMD_CONSTANTS.TRUE_RESULT(`Deleted ruleset ${ruleset_name_raw}!`);
+    return {...CMD_CONSTANTS.TRUE_RESULT(`Deleted ruleset ${ruleset_name_raw}!`), metadata: `Firewall ruleset ${ruleset_name_raw} deleted`};
 };
 
 

@@ -30,6 +30,9 @@ module.exports.exec = async function(params) {
 
     if (!await dbAbstractor.checkUserBelongsToProject(email, project)) {
         const warn = `User ${email} does not belong to the project ${project}`; params.consoleHandlers.LOGWARN(warn);
-        return CMD_CONSTANTS.TRUE_RESULT(undefined, warn);
-    } else return {result: await dbAbstractor.removeUserFromProject(email, project), err: "", out: ""};
+        return {...CMD_CONSTANTS.TRUE_RESULT(undefined, warn), metadata: `User ${email} is not in project ${project}`};
+    } else {
+        const result = await dbAbstractor.removeUserFromProject(email, project);
+        return {result, err: "", out: "", metadata: result ? `User ${email} removed from project ${project}` : undefined};
+    }
 }

@@ -137,7 +137,7 @@ module.exports.exec = async function(params) {
             }
 
             params.consoleHandlers.LOGINFO(`Router ${router_name} created successfully.`);
-            return CMD_CONSTANTS.TRUE_RESULT("Router created successfully");
+            return {...CMD_CONSTANTS.TRUE_RESULT("Router created successfully"), metadata: `Router ${router_name} configured`};
         } else {
             const deleteResults = await deleteRouter.deleteRouterFromHost(router_name, hostInfo, params.consoleHandlers);
             if(!deleteResults.result) params.consoleHandlers.LOGERROR(`Router cleanup failed. Manual cleanup might be required for router ${router_name} on host ${hostWithVnets.hostname}`);

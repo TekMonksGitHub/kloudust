@@ -60,5 +60,5 @@ module.exports.exec = async function(params) {
 
     const results = await xforge(xforgeArgs);
     if (results.result && POWER_OP_STATES_MAP[power_op]) await dbAbstractor.setVMPowerState(vm_name, POWER_OP_STATES_MAP[power_op]);
-    return results;
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `VM ${vm_name_raw} ${power_op} operation completed`);
 }

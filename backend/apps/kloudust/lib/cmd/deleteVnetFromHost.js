@@ -24,5 +24,5 @@ module.exports.exec = async function(params) {
     const hostInfo = await dbAbstractor.getHostEntry(host); 
 
     const results = await vnet.deleteVnetFromHost(vnet_name, hostInfo, params.consoleHandlers);
-    return results;
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `Vnet ${vnet_name_raw} removed from host ${host}`);
 }

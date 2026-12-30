@@ -10,6 +10,7 @@
 
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
 const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
+const CMD_CONSTANTS = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/cmdconstants.js`);
 
 /**
  * Removes the given user from the given or current project. Org admins can remove a user
@@ -24,5 +25,6 @@ module.exports.exec = async function(params) {
     const project = projectRaw?roleman.getNormalizedProject(projectRaw):KLOUD_CONSTANTS.env.prj(); 
     const org = orgRaw?roleman.getNormalizedOrg(orgRaw):KLOUD_CONSTANTS.env.org();
 
-    return {result: await dbAbstractor.removeUserFromProject(email, project, org), err: "", out: ""};
+    const result = {result: await dbAbstractor.removeUserFromProject(email, project, org), err: "", out: ""};
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(result, `User ${email} removed from project ${project}`);
 }

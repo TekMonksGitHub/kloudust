@@ -11,6 +11,7 @@
 
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
 const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
+const CMD_CONSTANTS = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/cmdconstants.js`);
 
 /**
  * Removes the given user from the org.
@@ -29,5 +30,6 @@ module.exports.exec = async function(params) {
     if (roleman.isNormalUserLoggedIn() && (userToDelete.role != KLOUD_CONSTANTS.ROLES.USER)) {  // can't delete admins by users
         params.consoleHandlers.LOGUNAUTH(); return CMD_CONSTANTS.FALSE_RESULT(); }   
 
-    return {result: await dbAbstractor.removeUserFromDB(email, org), err: "", out: ""};
+    const result = await dbAbstractor.removeUserFromDB(email, org);
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(result, `User ${email} deleted from org ${org}`);
 }

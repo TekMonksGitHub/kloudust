@@ -36,5 +36,5 @@ module.exports.exec = async function(params) {
     }
 
     const results = await xforge(xforgeArgs);
-    return results;
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `IP ${ip} assigned to host ${hostname}`);
 }

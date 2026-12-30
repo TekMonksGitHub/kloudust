@@ -47,5 +47,5 @@ module.exports.exec = async function(params) {
     if (results.result) await dbAbstractor.updateVM(vm_name, vm.vm_description, vm.hostname, vm.ostype, 
         cores, memory, vm.disks, vm.creationcmd);
 
-    return results;
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `Disk ${disk_name} added to VM ${vm_name_raw}`);
 }

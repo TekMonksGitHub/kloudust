@@ -46,5 +46,6 @@ module.exports.exec = async function(params) {
         params.consoleHandlers.LOGWARN(error);
         return CMD_CONSTANTS.FALSE_RESULT(error);
     }
-    return {result: await dbAbstractor.deleteProject(project, org), err: "", out: ""};
+    const result = {result: await dbAbstractor.deleteProject(project, org), err: "", out: ""};
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(result, `Project ${project} deleted from org ${org}`);
 }

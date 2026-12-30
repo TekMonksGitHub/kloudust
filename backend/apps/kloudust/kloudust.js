@@ -167,20 +167,20 @@ async function _execCommand(params, consoleHandler, project) {
         const module = requireFunction(`${KLOUD_CONSTANTS.CMDDIR}/${command}.js`);
         const result = await module.exec(cmdParams);
         await auditlog.record(command, cmdParams, result);
-        _sendCommandCompletionNotifications(command, cmdParams, result, consoleHandler);
+        _sendCommandCompletionNotifications(command, result, consoleHandler);
         return result;
     } catch (err) {
         consoleHandler.LOGERROR(`${err.toString()}${err.stack?"\n"+err.stack:""}`); 
         const result = {result: false, out: "", err: err.toString()};
         await auditlog.record(command, cmdParams, result);
-        _sendCommandCompletionNotifications(command, cmdParams, result, consoleHandler);
+        _sendCommandCompletionNotifications(command, result, consoleHandler);
         return result;
     }
 }
 
-function _sendCommandCompletionNotifications(command, commandParams, result, consoleHandler) {
+function _sendCommandCompletionNotifications(command, result, consoleHandler) {
     if (command == 'editNotifications' || command == 'listNotifications') return;
-    notifications.sendCommandCompletionNotifications(command, commandParams, result)
+    notifications.sendCommandCompletionNotifications(command, result)
         .catch(err => consoleHandler.LOGWARN(`Unable to send command notification: ${err}`));
 }
 

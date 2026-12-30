@@ -59,7 +59,7 @@ exports.exec = async function(params) {
             params.consoleHandlers.LOGERROR(`Database error deleting VM ${vm_name} relation for VNet ${vnet_name}.`);
     } else params.consoleHandlers.LOGERROR(`Error removing VM ${vm_name} from VNet ${vnet_name} on the host.`)
 
-    return results;
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `Vnet ${vnet_name} removed from VM ${vm_name_raw}`);
 }
 
 /**

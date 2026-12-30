@@ -122,7 +122,7 @@ async function _createVM(params, quotaScope) {
                     return vnetResults;
                 }
             } 
-            return results; // adding to host, database and virtual network all worked
+            return {...results, metadata: `VM ${vm_name_raw} created with cpu ${cores}, memory ${memory} MB, and disk ${diskgb} GB`}; // adding to host, database and virtual network all worked
         }
         else {  // adding to DB failed, cleanup and return false
             if (!(await deleteVM.deleteVMFromHost(vm_name, hostInfo, params.consoleHandlers)).result)

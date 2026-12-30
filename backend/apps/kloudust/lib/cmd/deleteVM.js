@@ -44,7 +44,7 @@ module.exports.exec = async function(params) {
     if (results.result) {
         if (!await deleteVMVnet.deleteResourceRelationshipForAllVNets(vm_name, deleteVMVnet.VNET_VM_RELATION))
             params.consoleHandlers.LOGERROR("DB failed to delete all Vnets to VM relationship for VM "+vm_name);
-        if (await dbAbstractor.deleteVM(vm_name)) return results;
+        if (await dbAbstractor.deleteVM(vm_name)) return {...results, metadata: `VM ${vm_name_raw} deleted`};
         else {params.consoleHandlers.LOGERROR("DB failed"); return {...results, result: false};}
     } else return results;
 }

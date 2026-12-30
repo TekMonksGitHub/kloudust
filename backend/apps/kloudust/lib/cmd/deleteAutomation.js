@@ -19,5 +19,6 @@ module.exports.exec = async function(params) {
 
     const [name] = [...params];
 
-    return automations.deleteAutomation(params.consoleHandlers, name);
+    const result = await automations.deleteAutomation(params.consoleHandlers, name);
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(result, `Automation ${name} deleted`);
 }

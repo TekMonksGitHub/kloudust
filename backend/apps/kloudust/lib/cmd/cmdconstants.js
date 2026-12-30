@@ -7,6 +7,7 @@
 
 exports.FALSE_RESULT = (err="", out="") => {return {result: false, err, out}};
 exports.TRUE_RESULT = (out="", err="") => {return {result: true, err, out}};
+exports.RESULT_WITH_METADATA = (result, metadata) => (result && result.result) ? {...result, metadata} : result;
 exports.SCRIPT_JSONOUT_SPLITTER = "-----KLOUDUST_JSON_OUT-----";
 exports.PROJECT_EXCLUDED_COMMANDS = ["getUserProjects", "addHost", "rebootHost", "addImage", "addUser", 
     "lookupHost", "listHosts", "listHostResources", "listVMsForHost", "customCmd", "changeUserRole", 

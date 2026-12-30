@@ -27,7 +27,8 @@ module.exports.exec = async function(params) {
     }
     const vnet_name = exports.resolveVnetName(vnet_name_raw)
 
-    return await vnet.createVnet(vnet_name, vnet_description, params.consoleHandlers);
+    const result = await vnet.createVnet(vnet_name, vnet_description, params.consoleHandlers);
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(result, `Vnet ${vnet_name_raw} created`);
 }
 
 /** @return The internal name for the given raw Vnet name or null on error */

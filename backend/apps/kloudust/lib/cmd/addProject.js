@@ -26,7 +26,7 @@ module.exports.exec = async function(params) {
 
     if (await dbAbstractor.getProject(name)) {   // check
         params.consoleHandlers.LOGERROR(`Project ${name} already exists.`); 
-        return CMD_CONSTANTS.TRUE_RESULT(`Project ${name} already exists.`);
+        return {...CMD_CONSTANTS.TRUE_RESULT(`Project ${name} already exists.`), metadata: `Project ${name} already exists`};
     }
 
     if(!await dbAbstractor.addProject(name, description||"")) {
@@ -44,5 +44,5 @@ module.exports.exec = async function(params) {
         return CMD_CONSTANTS.FALSE_RESULT(`Failed to add user ${creator} to project ${name} for org ${org}. Could not create project`);
     }
 
-    return {result : true, out: `Added project ${name}`, err: ""};
+    return {result: true, out: `Added project ${name}`, err: "", metadata: `Project ${name} added`};
 }

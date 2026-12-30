@@ -69,9 +69,9 @@ module.exports.exec = async function(params) {
         let insertResult = await dbAbstractor.addVMVnetIP(vm.name, vnetRecord.name, ip);
         if(!insertResult) { params.consoleHandlers.LOGERROR(`DB insert failed!`); return CMD_CONSTANTS.FALSE_RESULT(); }
         params.consoleHandlers.LOGINFO(`IP ${ip} was allocated to VM ${vm_name_raw} and internal VM command to configure the network card succeeded.`)
-        return {...results, ...(CMD_CONSTANTS.TRUE_RESULT())};
+        return {...results, ...(CMD_CONSTANTS.TRUE_RESULT()), metadata: `IP ${ip} assigned to VM ${vm_name_raw} on Vnet ${vnet_name}`};
     } else {
         params.consoleHandlers.LOGWARN(`IP ${ip} was allocated to VM ${vm_name_raw}. But internal VM command to configure the network card failed. The user will need to manually configure.`)
-        return {...results, ...(CMD_CONSTANTS.TRUE_RESULT())};
+        return {...results, ...(CMD_CONSTANTS.TRUE_RESULT()), metadata: `IP ${ip} assigned to VM ${vm_name_raw} on Vnet ${vnet_name}`};
     }
 }
