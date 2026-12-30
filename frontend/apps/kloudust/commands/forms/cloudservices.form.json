@@ -9,6 +9,8 @@
     "VMS_servicetype": "Service",
     "VMS_servicestatus": "Status",
     "VMS_endpoint": "Endpoint",
+    "VMS_vnetnames": "Vnets",
+    "VMS_rulesetnames": "Firewall Rulesets",
     "VMS_datetime": "Created",
 
     "VMSGetStatus": "Get Status",
@@ -41,6 +43,8 @@
     "VMS_servicetype": "Service",
     "VMS_servicestatus": "Status",
     "VMS_endpoint": "Endpoint",
+    "VMS_vnetnames": "Vnets",
+    "VMS_rulesetnames": "Firewall Rulesets",
     "VMS_datetime": "Created",
 
     "VMSGetStatus": "Get Status",
@@ -73,6 +77,8 @@
     "VMS_servicetype": "Service",
     "VMS_servicestatus": "Status",
     "VMS_endpoint": "Endpoint",
+    "VMS_vnetnames": "Vnets",
+    "VMS_rulesetnames": "Firewall Rulesets",
     "VMS_datetime": "Created",
 
     "VMSGetStatus": "Get Status",
@@ -105,6 +111,8 @@
     "VMS_servicetype": "Service",
     "VMS_servicestatus": "Status",
     "VMS_endpoint": "Endpoint",
+    "VMS_vnetnames": "Vnets",
+    "VMS_rulesetnames": "Firewall Rulesets",
     "VMS_datetime": "Created",
 
     "VMSGetStatus": "Get Status",
@@ -169,8 +177,8 @@
 
     "style": [
         "div#tablebottombar {display: none;}",
-        "table {table-layout: fixed; min-width: 50em;}",
-        "th[data-key=servicestatus] {width: 30%;} th[data-key=endpoint] {width: 25%;}",
+        "table {table-layout: fixed; min-width: 65em;}",
+        "th[data-key=servicestatus] {width: 22%;} th[data-key=endpoint] {width: 20%;}",
         "tbody td {white-space: normal; overflow-wrap: anywhere;}"
     ],
 
@@ -196,8 +204,9 @@
         "const getPopupClass = ({type, status}) => type != 'kubernetes' ? '' : status == 'setupneeded' ? 'k8s-needs-setup' : ['unknown', 'starting', 'installing'].includes(status) ? 'k8s-needs-status' : 'k8s-ready';",
         "const table = []; for (const {vms, ...service} of result?.services||[]) {",
         "   const vm = vms.find(vm => vm.role == 'master')||vms[0]||{}, ip = (vm.ips||'').split(',')[0].trim() || vm.private_ips?.[0], type = types[service.type]||{};",
+        "   const names = key => [...new Set(vms.flatMap(vm => vm[key]||[]))].join(', ')||'-';",
         "   table.push({...vm, memory: parseInt(vm.memory)/1048576, service, popupclass: getPopupClass(service), servicename: service.name, servicetype: type.label||service.type, servicestatus: await getStatusLabel(service.status, service.statusdetail),",
-        "       endpoint: ip ? (type.endpoint||'IP').replace('IP', ip) : '-', datetime: new Date(service.timestamp).toLocaleDateString(), ['svc_'+(types[service.type] ? service.type : 'default')]: true});",
+        "       endpoint: ip ? (type.endpoint||'IP').replace('IP', ip) : '-', vnetnames: names('vnets'), rulesetnames: names('rulesets'), datetime: new Date(service.timestamp).toLocaleDateString(), ['svc_'+(types[service.type] ? service.type : 'default')]: true});",
         "}",
         "const setStatus = (service, label) => {",
         "   for (const tr of monkshu_env.components['table-list'].getShadowRootByHostId('vms')?.querySelectorAll('tbody tr')||[]) {",
@@ -222,7 +231,7 @@
         "let html = ''; for (const [type, popup] of Object.entries(popups)) html += tag('#svc_'+type) + (await modIconList.iconlist.getHTML(popup, monkshu_env.apps[APP_CONSTANTS.APP_NAME].cmdmanager))",
         "   .replace(\"window.monkshu_env.apps[APP_CONSTANTS.APP_NAME].iconlist.cmdClicked('getstatusvm')\", 'APP_CONSTANTS.ENV._servicesGetStatus()') + tag('/svc_'+type);",
         "tabledef.onclickrow_html.push(\"<div class='\"+tag('popupclass')+\"'>\"+html+\"</div>\");   // greys out or hides buttons via CSS",
-        "return {keys: ['servicename','servicetype','servicestatus','endpoint','datetime'], table};"
+        "return {keys: ['servicename','servicetype','servicestatus','endpoint','vnetnames','rulesetnames','datetime'], table};"
     ]
 }
 }
