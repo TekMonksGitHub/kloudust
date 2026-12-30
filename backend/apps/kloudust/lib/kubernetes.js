@@ -5,8 +5,9 @@
  * the API (https://<IP>:6443) and LoadBalancer services. It is a kubernetes service in the services table whose
  * info is {token, servertoken, subnet, image, size, adminid}, token being the k3s agent token. Its nodes are the service's VMs.
  *
- * Each cluster in a project has its own Vnet range, 10.100.<subnet>.0/24: 3 is the master, 10 to 99 are for workers,
- * 100 onwards are free for secondary IPs.
+ * Each cluster in a project has its own Vnet range, <SUBNET_PREFIX>.<1 to 254>.0/24: 3 is the master, 10 to 99 are for workers,
+ * 100 onwards are free for secondary IPs. SUBNET_PREFIX is in CLOUD_SERVICES_VMTYPES.kubernetes in kloudust.json, eg 172.16.
+ * The cluster's range is saved in its info as subnet, eg 172.16.1, so changing SUBNET_PREFIX only affects new clusters.
  *
  * Once new nodes have booted, setupCluster gives them their tokens and IPs, and the master its firewall. A node is set up
  * when it has its Vnet IP. cmd/scripts/k8sNode.sh, which runs in each node, installs k3s once that IP is there,
@@ -187,11 +188,12 @@ async function _runInNode(consoleHandlers, node, command, waitSecs, stdin) {
             node.name, Buffer.from(command).toString("base64"), stdin ? Buffer.from(stdin).toString("base64") : "-", waitSecs]});
 }
 
-/** @returns The lowest Vnet range number none of the project's clusters use */
+/** @returns The lowest Vnet range none of the project's clusters use, eg 172.16.1 */
 async function _getFreeSubnet() {
+    const prefix = KLOUD_CONSTANTS.CONF.CLOUD_SERVICES_VMTYPES?.[VM_TYPE_K8S]?.SUBNET_PREFIX;
     const services = await dbAbstractor.listServices(); if (!services) throw new Error("Database error loading the clusters. Nothing was changed.");
     const used = services.filter(service => service.type == VM_TYPE_K8S).map(service => service.info.subnet);
-    for (let subnet = 1; subnet <= MAX_SUBNET; subnet++) if (!used.includes(subnet)) return subnet;
+    for (let subnet = 1; subnet <= MAX_SUBNET; subnet++) if (!used.includes(`${prefix}.${subnet}`)) return `${prefix}.${subnet}`;
     throw new Error("This project has no free network range for another Kubernetes cluster. Nothing was changed.");
 }
 
@@ -199,7 +201,7 @@ async function _getFreeSubnet() {
 const _names = name => ({vnet: `k8s${name}`, master: `k8s${name}m1`, ruleset: `k8s${name}fw`, worker: i => `k8s${name}w${i}`});
 const _nodeName = (name, i) => i ? _names(name).worker(i) : _names(name).master;
 const _publicIP = node => (node.ips||"").split(",")[0].trim();
-const _nodeIP = (subnet, i) => `10.100.${subnet}.${i ? 9+i : 3}`;
+const _nodeIP = (subnet, i) => `${subnet}.${i ? 9+i : 3}`;
 const _nodeNumber = (name, vm) => vm.name_raw == _names(name).master ? 0 : parseInt(vm.name_raw.slice(_names(name).worker("").length));
 
 /** @returns {nodes, info, workerNumbers} - the cluster's VMs with their number, ip and setupdone, its info, sorted worker numbers. Null if not found */
