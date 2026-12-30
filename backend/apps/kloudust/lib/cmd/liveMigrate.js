@@ -106,6 +106,6 @@ module.exports.exec = async function(params) {
                 params.consoleHandlers.LOGERROR(`Unable to delete the VM ${vm_name_raw} from the new host, cleanup failed.`);
             }
             return {...results, result: false}; 
-        } else return results;
+        } else return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `VM ${vm_name_raw} migrated to host ${hostToName}`);
     } else return results;
-}
+}

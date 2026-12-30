@@ -64,5 +64,5 @@ module.exports.exec = async function(params) {
         else params.consoleHandlers.LOGINFO(`Firewall ruleset ${ruleset.name} was removed from Vnet ${vnet.name} for VM ${vm_name_raw}`);
     }
     
-    return results;
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `Firewall ruleset ${ruleset_name_raw} removed from VM ${vm_name_raw} on Vnet ${vnet_name_raw}`);
 }

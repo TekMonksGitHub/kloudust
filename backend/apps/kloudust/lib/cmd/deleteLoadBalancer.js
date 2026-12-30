@@ -48,7 +48,7 @@ module.exports.exec = async function (params) {
     }
 
     if (!await dbAbstractor.removeAllLoadBalancerVnetIPRelationships(lb.name)) params.consoleHandlers.LOGERROR(`DB failed to delete all LoadBalancer-Vnets-IP for Load Balancer ${lb_name}`);
-    if (await dbAbstractor.deleteLoadBalancer(lb_name)) return results;
+    if (await dbAbstractor.deleteLoadBalancer(lb_name)) return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `Load balancer ${lb_name_raw} deleted`);
     
     params.consoleHandlers.LOGERROR(`DB failed to delete load balancer entry for ${lb_name}`); return { ...results, result: false };
 }

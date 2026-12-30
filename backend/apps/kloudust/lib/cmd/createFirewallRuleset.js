@@ -35,7 +35,7 @@ module.exports.exec = async function(params) {
 
     const operation = force_update ? 'Updated' : 'Added';
     params.consoleHandlers.LOGINFO(`${operation} ruleset ${ruleset_name}!`);
-    return CMD_CONSTANTS.TRUE_RESULT();
+    return {...CMD_CONSTANTS.TRUE_RESULT(), metadata: `Firewall ruleset ${ruleset_name_raw} created`};
 };
 
 

@@ -37,5 +37,5 @@ module.exports.exec = async function(params) {
         params.consoleHandlers.LOGERROR(err); return CMD_CONSTANTS.FALSE_RESULT(err);}  
     
     const result = await dbAbstractor.changeUserRole(email, role, org);
-    return {result, out: "", err: ""};
+    return {result, out: "", err: "", metadata: result ? `Role for user ${email} changed to ${role}` : undefined};
 }

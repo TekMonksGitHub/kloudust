@@ -44,7 +44,7 @@ module.exports.exec = async function(params) {
 
     const results = await xforge(xforgeArgs);
     if (results.result) {
-        if (await dbAbstractor.deleteSnapshot(vm_name, snapshot_name)) return results;
+        if (await dbAbstractor.deleteSnapshot(vm_name, snapshot_name)) return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `Snapshot ${snapshot_name} deleted from VM ${vm_name_raw}`);
         else {params.consoleHandlers.LOGERROR("DB failed"); return {...results, result: false};}
     } else return results;
 }

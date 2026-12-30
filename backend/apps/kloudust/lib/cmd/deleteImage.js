@@ -32,7 +32,7 @@ module.exports.exec = async function(params) {
         if (!deleteImgFromOrgData) {
             params.consoleHandlers.LOGERROR(`Error deleting image ${imgname} from org data.`);
             return CMD_CONSTANTS.FALSE_RESULT();
-        } return CMD_CONSTANTS.TRUE_RESULT();
+        } return {...CMD_CONSTANTS.TRUE_RESULT(), metadata: `Image ${imgname} deleted`};
     }
     
     let resource = await dbAbstractor.getHostResource(imgname);
@@ -40,11 +40,11 @@ module.exports.exec = async function(params) {
         resource = await dbAbstractor.getOrgResourceForProject(roleman.getCurrentOrg(), imgname);
         if (resource) {  // if it's an org catalog image, delete it from org catalog
             await dbAbstractor.deleteOrgResourceForProject(roleman.getCurrentOrg(), imgname);
-            return CMD_CONSTANTS.TRUE_RESULT();  // org catalog image deleted, no need to update hosts
+            return {...CMD_CONSTANTS.TRUE_RESULT(), metadata: `Image ${imgname} deleted`};  // org catalog image deleted, no need to update hosts
         }
         const warning = `No image named ${imgname} was found, treating the deletion as success.`;
         params.consoleHandlers.LOGWARN(warning);
-        return {...CMD_CONSTANTS.TRUE_RESULT(), out: warning};
+        return {...CMD_CONSTANTS.TRUE_RESULT(), out: warning, metadata: `Image ${imgname} was not present`};
     } else if (!await dbAbstractor.deleteHostResource(imgname)) {
         const error = `Database error in deleting the image ${imgname}.`;
         params.consoleHandlers.LOGERROR(error);
@@ -54,7 +54,7 @@ module.exports.exec = async function(params) {
     const hostinfos = await dbAbstractor.getHostsMatchingProcessorArchitecture(resource.processorarchitecture);
     if ((!hostinfos) || (!hostinfos.length)) {
         params.consoleHandlers.LOGWARN(`No hosts found matching processor architecture for image ${imgname}.`);
-        return CMD_CONSTANTS.TRUE_RESULT();
+        return {...CMD_CONSTANTS.TRUE_RESULT(), metadata: `Image ${imgname} deleted`};
     }
 
     const returnResult = {result: true, out: "", err: ""}, updateTimestamp = Date.now();
@@ -77,5 +77,5 @@ module.exports.exec = async function(params) {
         } else await dbAbstractor.updateHostSynctime(hostinfo.hostname, updateTimestamp);
     }
 
-    return returnResult;
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(returnResult, `Image ${imgname} deleted`);
 }

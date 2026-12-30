@@ -44,6 +44,7 @@ async function formSubmitted(element) {
 
     const retObject = {}; for (const formElement of allFormElements) 
         retObject[formElement.id] = (formElement.type != "password" ? formElement.value.trim() : formElement.value);
+    for (const select of shadowRoot.querySelectorAll("select[multiple]")) retObject[select.id] = [...select.selectedOptions].map(option => option.value).join(",");
     const onsubmit = await form_runner.getAttrValue(form_runner.getHostElement(element), "onsubmit");
     if (onsubmit && onsubmit.trim() != "") {
         const form = form_runner.getDataByContainedElement(element);

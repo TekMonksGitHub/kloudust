@@ -64,7 +64,7 @@ exports.exec = async function(params) {
     else if (vnetExpansionResult == "added") // remove host from VxLan if this failed and if this VM was the only reason to add Vnet to the host
         vnet.deleteVnetFromHost(vnet_name, hostInfo, params.consoleHandlers);  // no need to await as this is cleanup
 
-    return results;
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `VM ${vm_name_raw} added to Vnet ${vnet_name_raw}`);
 }
 
 /**

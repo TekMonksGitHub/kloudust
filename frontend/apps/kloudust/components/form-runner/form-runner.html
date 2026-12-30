@@ -327,7 +327,7 @@ span#submit:active {transform: scale(0.97);}
 
 {{#multioption}}
 <label for="{{id}}">{{label}}</label>
-<select id="{{id}}" name="{{id}}" {{#disabled}}disabled="{{.}}"{{/disabled}} {{#style}}style="{{{.}}}"{{/style}}>
+<select id="{{id}}" name="{{id}}" {{#disabled}}disabled="{{.}}"{{/disabled}} {{#required}}required{{/required}} {{#multiple}}multiple{{/multiple}} {{#style}}style="{{{.}}}"{{/style}}>
     {{#options}}
     <option value="{{value}}">{{label}}</option>
     {{/options}}

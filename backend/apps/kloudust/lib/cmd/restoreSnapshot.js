@@ -62,5 +62,5 @@ module.exports.exec = async function(params) {
     }
     if (results.result) await vmRecovery.saveVMMetadata(vm, hostInfo, params.consoleHandlers);
     if (results.result && start?.trim().toLowerCase() == "true") await dbAbstractor.setVMPowerState(vm.name, CMD_CONSTANTS.VM_POWER_STATES.BOOTING);
-    return results;
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `Snapshot ${snapshot_name} restored to VM ${vm_name_raw}`);
 }

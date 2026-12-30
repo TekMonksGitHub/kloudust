@@ -92,9 +92,9 @@ module.exports.exec = async function(params) {
     }
 
     results = await xforge(xforgeArgsVMIPCommand);
-    if (results.result) return results;
+    if (results.result) return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `IP ${ip} unassigned from VM ${vm_name_raw}`);
     else {
         params.consoleHandlers.LOGWARN(`IP ${ip} was removed from the VM ${vm_name_raw}. But internal VM command to configure the network card failed.`)
-        return {...results, ...(CMD_CONSTANTS.TRUE_RESULT())};
+        return {...results, ...(CMD_CONSTANTS.TRUE_RESULT()), metadata: `IP ${ip} unassigned from VM ${vm_name_raw}`};
     }
 }

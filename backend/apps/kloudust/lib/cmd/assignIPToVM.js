@@ -131,9 +131,9 @@ async function _assignIPToVM(params, quotaScope) {
     }
 
     results = await xforge(xforgeArgsVMIPCommand);
-    if (results.result) return results;
+    if (results.result) return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `IP ${ip} assigned to VM ${vm_name_raw}`);
     else {
         params.consoleHandlers.LOGWARN(`IP ${ip} was allocated to VM ${vm_name_raw}. But internal VM command to configure the network card failed. The user will need to manually configure.`)
-        return {...results, ...(CMD_CONSTANTS.TRUE_RESULT())};
+        return {...results, ...(CMD_CONSTANTS.TRUE_RESULT()), metadata: `IP ${ip} assigned to VM ${vm_name_raw}`};
     }
 }

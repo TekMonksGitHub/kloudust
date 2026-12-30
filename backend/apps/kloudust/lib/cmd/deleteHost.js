@@ -9,6 +9,7 @@
 
 const roleman = require(`${KLOUD_CONSTANTS.LIBDIR}/roleenforcer.js`);
 const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
+const CMD_CONSTANTS = require(`${KLOUD_CONSTANTS.LIBDIR}/cmd/cmdconstants.js`);
 
  /**
   * Removes the given host as a Kloudust hypervisor
@@ -27,8 +28,8 @@ const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
         params.consoleHandlers.LOGWARN(`Host ${hostname} machine is being cleaned.`);
         if (!hostInfo) {
             params.consoleHandlers.LOGERROR(`Bad hostname ${hostname} or host not found, skipping cleanhost`); 
-            return CMD_CONSTANTS.TRUE_RESULT(`Host ${hostname} has been deleted from Kloudust cloud.`, 
-                `Bad hostname ${hostname} or host not found, skipping cleanhost`);
+            return {...CMD_CONSTANTS.TRUE_RESULT(`Host ${hostname} has been deleted from Kloudust cloud.`, 
+                `Bad hostname ${hostname} or host not found, skipping cleanhost`), metadata: `Host ${hostname} deleted`};
         }
 
         const xforgeArgs = {
@@ -43,5 +44,5 @@ const dbAbstractor = require(`${KLOUD_CONSTANTS.LIBDIR}/dbAbstractor.js`);
         await xforge(xforgeArgs);
     }
 
-    return result;  // as long as it is gone from our DB, the result is positive
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(result, `Host ${hostname} deleted`);  // as long as it is gone from our DB, the result is positive
 }

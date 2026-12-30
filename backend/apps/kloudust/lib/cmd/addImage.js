@@ -49,7 +49,7 @@ module.exports.exec = async function(params) {
         if (!addImgToOrgData) {
             params.consoleHandlers.LOGERROR(`Error adding image ${imgname} to org data.`);
             return CMD_CONSTANTS.FALSE_RESULT();
-        } return CMD_CONSTANTS.TRUE_RESULT();
+        } return {...CMD_CONSTANTS.TRUE_RESULT(), metadata: `Image ${imgname} added`};
     }
 
     const hostinfos = await dbAbstractor.getHostsMatchingProcessorArchitecture(processorarchitecture.toLowerCase());
@@ -88,7 +88,7 @@ module.exports.exec = async function(params) {
         if (runAsJob) jobs.add(update_function, undefined, true); else await update_function();
     }
 
-    return returnResult;
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(returnResult, `Image ${imgname} added`);
 }
 
 /** VM Image DB type */

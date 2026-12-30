@@ -31,5 +31,5 @@ module.exports.exec = async function(params) {
         return CMD_CONSTANTS.FALSE_RESULT("Account already exists or unauthorized.");}  
 
     const result = await dbAbstractor.addUserToDB(email, name, org, role);
-    return {result, out: "", err: ""};
+    return {result, out: "", err: "", metadata: result ? `User ${email} added to ${org} as ${role}` : undefined};
 }

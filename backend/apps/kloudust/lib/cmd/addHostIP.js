@@ -42,5 +42,5 @@ module.exports.exec = async function(params) {
         return CMD_CONSTANTS.FALSE_RESULT();
     }
 
-    return {result : true, out: "", err: ""};
+    return {result: true, out: "", err: "", metadata: `IP range ${ip} added for host ${hostname}`};
 }

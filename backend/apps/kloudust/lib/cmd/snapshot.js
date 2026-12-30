@@ -45,7 +45,8 @@ module.exports.exec = async function(params) {
     const results = await xforge(xforgeArgs);
     if (results.result) {
         const disks = JSON.stringify(vm.disks.filter(disk => disk.attached !== false));
-        if (await dbAbstractor.addOrUpdateSnapshot(vm_name, snapshot_name, disks)) return results;
+        if (await dbAbstractor.addOrUpdateSnapshot(vm_name, snapshot_name, disks))
+            return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `Snapshot ${snapshot_name} created for VM ${vm_name_raw}`);
         else {params.consoleHandlers.LOGERROR("DB failed"); return {...results, result: false};}
     } else return results;
 }

@@ -32,7 +32,7 @@ module.exports.exec = async function(params) {
      if (results.result) {
         if (!await dbAbstractor.removeAllRouterVnetIPRelationships(router.name))
             params.consoleHandlers.LOGERROR("DB failed to delete all Router-Vnets-IP for Router "+router_name);
-        if (await dbAbstractor.deleteRouter(router_name)) return results;
+        if (await dbAbstractor.deleteRouter(router_name)) return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `Router ${router_name_raw} deleted`);
         else {params.consoleHandlers.LOGERROR("DB failed"); return {...results, result: false};}
     } else return results;
     

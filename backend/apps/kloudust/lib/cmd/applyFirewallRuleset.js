@@ -43,7 +43,7 @@ module.exports.exec = async function(params) {
     const vm_vnet_rulesets = await dbAbstractor.getVMVnetFirewall(vm.name, vnet.name);
     if (vm_vnet_rulesets.includes(ruleset.id)) {    // already applied, return true
         params.consoleHandlers.LOGWARN(`Vnet ${vnet.name} of VM ${vm.name} already has firewall ${ruleset.name} applied to it!`); 
-        return CMD_CONSTANTS.TRUE_RESULT(); 
+        return {...CMD_CONSTANTS.TRUE_RESULT(), metadata: `Firewall ruleset ${ruleset.name} applied to VM ${vm_name_raw} on Vnet ${vnet.name}`}; 
     }
 
     const vm_host = await dbAbstractor.getHostEntry(vm.hostname);
@@ -70,5 +70,5 @@ module.exports.exec = async function(params) {
         if (!insertResult) { params.consoleHandlers.LOGERROR("DB insert failed!"); return {...results, ...CMD_CONSTANTS.FALSE_RESULT()}}
     } else params.consoleHandlers.LOGERROR(`Firewall ruleset ${ruleset.name} could not be applied to Vnet ${vnet.name} for VM ${vm_name_raw}`);
 
-    return results;
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `Firewall ruleset ${ruleset.name} applied to VM ${vm_name_raw} on Vnet ${vnet.name}`);
 }

@@ -35,5 +35,6 @@ module.exports.exec = async function(params) {
         ]
     }
 
-    return await xforge(xforgeArgs);
+    const result = await xforge(xforgeArgs);
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(result, `Host ${hostname} migrated to the new layout`);
 }

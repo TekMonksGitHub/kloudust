@@ -33,5 +33,5 @@ module.exports.exec = async function(params) {
     }
 
     const results = await xforge(xforgeArgs);
-    return {...results, result: true};    // reboot always will return 1 as if successful, there is still a network error
+    return {...results, result: true, metadata: `Host ${hostname} reboot requested`};    // reboot always will return 1 as if successful, there is still a network error
 }

@@ -171,7 +171,7 @@ module.exports.exec = async function(params) {
     if (!assignIPResult) return handleFailure("Failed to assign IP to VxLAN bridge.", true);
 
     params.consoleHandlers.LOGINFO(`Load balancer ${lb_name} configured successfully.`);
-    return CMD_CONSTANTS.TRUE_RESULT("Load balancer configured successfully");
+    return {...CMD_CONSTANTS.TRUE_RESULT("Load balancer configured successfully"), metadata: `Load balancer ${lb_name} configured`};
 }
 
 /**

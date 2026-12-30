@@ -35,5 +35,6 @@ module.exports.exec = async function(params) {
         return CMD_CONSTANTS.FALSE_RESULT(error);
     }
 
-    return await vnet.deleteVnet(vnet_name, params.consoleHandlers);
+    const result = await vnet.deleteVnet(vnet_name, params.consoleHandlers);
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(result, `Vnet ${vnet_name_raw} deleted`);
 }

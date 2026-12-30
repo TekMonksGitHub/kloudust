@@ -125,7 +125,7 @@ async function _resizeVM(params, quotaScope) {
         await vmRecovery.saveVMMetadata(vm, hostInfo, params.consoleHandlers);
     }
 
-    return results;
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(results, `VM ${vm_name_raw} resize completed`);
 }
 
 /** Updates the VM's cores, memory and disks in the DB, and vm.disks, with its actual size read from the host */

@@ -38,7 +38,7 @@ module.exports.exec = async function(params) {
 
     const out = `Shared storage added as ${id}, add it to hosts with Add shared storage to host.`;
     params.consoleHandlers.LOGINFO(out);
-    return {result: true, err: "", out, stdout: out, storageid: id};
+    return {result: true, err: "", out, stdout: out, storageid: id, metadata: `Shared storage ${id} added with type ${storage.type}, address ${storage.address}, path ${storage.path}`};
 }
 
 /**

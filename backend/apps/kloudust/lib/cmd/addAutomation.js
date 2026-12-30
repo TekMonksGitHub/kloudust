@@ -33,5 +33,6 @@ module.exports.exec = async function(params) {
         return {...CMD_CONSTANTS.FALSE_RESULT(), out: "", err: error, stdout: "", stderr: error};
     }
 
-    return automations.addAutomation(params.consoleHandlers, name, parts[0], parts[1], parts[2]);
+    const result = await automations.addAutomation(params.consoleHandlers, name, parts[0], parts[1], parts[2]);
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(result, `Automation ${name} added`);
 }

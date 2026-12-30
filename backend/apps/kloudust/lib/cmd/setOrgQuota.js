@@ -51,5 +51,5 @@ module.exports.exec = async function(params) {
     }
 
     const out = `Quota for ${org} saved. ${JSON.stringify(rulesByType)}`;
-    params.consoleHandlers.LOGINFO(out); return CMD_CONSTANTS.TRUE_RESULT(out);
+    params.consoleHandlers.LOGINFO(out); return {...CMD_CONSTANTS.TRUE_RESULT(out), metadata: `Quota updated for org ${org}`};
 }

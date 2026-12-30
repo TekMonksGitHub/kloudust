@@ -39,8 +39,9 @@ module.exports.exec = async function(params) {
         params.consoleHandlers.LOGERROR(error); return CMD_CONSTANTS.FALSE_RESULT(error);
     }
 
-    return exports.addStorageToHost(hostname, hostInfo.hostaddress, hostInfo.rootid, hostInfo.rootpw, hostInfo.hostkey,
+    const result = await exports.addStorageToHost(hostname, hostInfo.hostaddress, hostInfo.rootid, hostInfo.rootpw, hostInfo.hostkey,
         hostInfo.port, storage, params.consoleHandlers);
+    return CMD_CONSTANTS.RESULT_WITH_METADATA(result, `Shared storage ${storage.id} added to host ${hostname}`);
 }
 
 /**
